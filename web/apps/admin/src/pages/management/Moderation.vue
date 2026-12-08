@@ -16,8 +16,7 @@ const rows=computed(()=>(resource.data.value?.items??[]).filter(item=>item!==nul
 function filter(){void router.push({path:route.path,query:{status:status.value,risk:risk.value||undefined,target_type:type.value||undefined,since:since.value||undefined}})}
 </script>
 <template>
- <AdminPage title="巡查记录" section="审核">
-  <p class="b-section__text">AI 巡查暂不可用，记录可人工复核。</p>
+ <AdminPage title="内容审核记录" section="审核">
   <form method="get" class="b-filters" @submit.prevent="filter">
    <select v-model="status" name="status" class="c-input" aria-label="状态" @change="filter"><option value="">全部状态</option><option v-for="(label,value) in statusLabels" :key="value" :value="value">{{ label }}</option></select>
    <select v-model="risk" name="risk" class="c-input" aria-label="风险" @change="filter"><option value="">全部风险</option><option v-for="(label,value) in riskLabels" :key="value" :value="value">{{ label }}</option></select>

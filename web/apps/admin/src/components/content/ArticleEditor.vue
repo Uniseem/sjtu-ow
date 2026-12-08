@@ -255,7 +255,6 @@ async function openPreview(): Promise<void> {
           <form v-if="props.detail?.capabilities.delete" @submit.prevent="destructive = 'delete'"><button type="submit" class="c-btn c-btn--danger c-btn--sm" :disabled="actionBlocked || !destroy.canStart.value">删除</button></form>
         </div>
       </section>
-      <section v-if="props.detail?.verdict" class="b-section" data-ai-verdict><h2 class="b-section__title">AI 巡查</h2><p>AI 判断：{{ props.detail.verdict.risk }}</p><p class="b-sub">{{ props.detail.verdict.checked_at || '还未巡查' }}</p><p v-if="props.detail.verdict.reason" class="b-section__text">理由：{{ props.detail.verdict.reason }}</p><p v-if="props.detail.verdict.quote" class="b-section__text">引用原文：{{ props.detail.verdict.quote }}</p><p class="b-sub">只是参考；AI 不会改动文章。</p><RouterLink class="c-link" :to="`/admin/moderation/${props.detail.verdict.id}/`">巡查详情</RouterLink></section>
     </aside>
   </div>
 </template>

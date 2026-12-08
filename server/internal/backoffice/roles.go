@@ -28,7 +28,7 @@ type RolesOut struct {
 }
 
 var standardRoles = []RoleGroup{
-	{ID: 1, Name: accounts.RoleContentEditor, Label: "内容编辑", Summary: "改和发布所有文章、撤下别人的文章，改网站页面、文章分类、成员分组，看 AI 巡查记录、撤下头像、隐藏评论。", Assignable: true},
+	{ID: 1, Name: accounts.RoleContentEditor, Label: "内容编辑", Summary: "改和发布所有文章、撤下别人的文章，改网站页面、文章分类、成员分组，查看和处理内容审核记录、撤下头像、隐藏评论。", Assignable: true},
 	{ID: 2, Name: accounts.RoleCertifiedAuthor, Label: "认证作者", Summary: "写文章直接发布，能设文章网址、搜索描述和定时上线下线。", Assignable: true},
 	{ID: 3, Name: accounts.RoleTournamentAdmin, Label: "赛事管理员", Summary: "建赛事、审核报名、编排队伍，能看报名者的联系方式。", Assignable: true},
 	{ID: 4, Name: accounts.RoleScrimAdmin, Label: "内战管理员", Summary: "建内战、勾选上场、调整分队，能看报名者的联系方式。", Assignable: true},

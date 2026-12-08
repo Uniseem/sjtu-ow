@@ -256,13 +256,6 @@ func runServe() error {
 	tournamentsSvc := newTournaments(d, cfg.SiteURL, acctSvc, teamsSvc)
 	scrimsSvc := newScrims(d, cfg.SiteURL, acctSvc)
 	moderationSvc := moderation.NewService(d, cfg.SiteURL)
-	// 各域改了内容就送审（规则 186）；开关没开或没配好时 Submit 什么都不做
-	acctSvc.SetModeration(moderationSvc)
-	commentsSvc.SetModeration(moderationSvc)
-	contentSvc.SetModeration(moderationSvc)
-	scrimsSvc.SetModeration(moderationSvc)
-	teamsSvc.SetModeration(moderationSvc)
-	tournamentsSvc.SetModeration(moderationSvc)
 	notifySvc := newNotify(d, cfg, contentSvc, tournamentsSvc, scrimsSvc)
 	agendaSvc := agenda.NewService(d, cfg.SiteURL, cfg.SigningKey)
 	settingsSvc := settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey)

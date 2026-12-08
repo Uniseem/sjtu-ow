@@ -246,8 +246,7 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 	}
 	var host, address, description, group, founded string
 	var hero sql.NullInt64
-	var moderationEnabled, moderationConfigured bool
-	err := q.QueryRowContext(ctx, `SELECT smtp_host, from_address, site_description, qq_group_url, founded_on, hero_image_id, moderation_enabled, moderation_configured FROM site_settings WHERE id = 1`).Scan(&host, &address, &description, &group, &founded, &hero, &moderationEnabled, &moderationConfigured)
+	err := q.QueryRowContext(ctx, `SELECT smtp_host, from_address, site_description, qq_group_url, founded_on, hero_image_id FROM site_settings WHERE id = 1`).Scan(&host, &address, &description, &group, &founded, &hero)
 	if err != nil {
 		return out, err
 	}
@@ -279,21 +278,13 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 		}
 		add(SetupCheck{Label: legal.title, Detail: detail, URL: href}, true, done)
 	}
-	aiDetail := "还没有填接口密钥（自建服务可以只填接口地址），AI 审核不会运行。在全站设置的「AI 审核」里填好，再点「试一下 AI」确认能连上。"
-	if moderationConfigured && !moderationEnabled {
-		aiDetail = "密钥已设置，但全站设置里「启用 AI 内容审核」关着。"
-	}
-	if moderationConfigured && moderationEnabled {
-		aiDetail = "在运行。可以在全站设置页上点「试一下 AI」确认能连上。"
-	}
-	add(SetupCheck{Label: "AI 内容审核", Detail: aiDetail, URL: "/admin/settings/site/"}, false, moderationConfigured && moderationEnabled)
 	var editors int
 	if err := q.QueryRowContext(ctx, `SELECT COUNT(DISTINCT ur.user_id) FROM user_roles ur JOIN users u ON u.id=ur.user_id WHERE ur.role=? AND u.is_active=1`, accounts.RoleContentEditor).Scan(&editors); err != nil {
 		return out, err
 	}
 	editorDetail := "已有人负责。"
 	if editors == 0 {
-		editorDetail = "还没有人在「内容编辑」组。查看巡查记录、撤下头像、隐藏评论都只有超级管理员能做。在「成员 → 用户与权限」里给社团干部勾上这个角色（赛事、内战管理员同理）。"
+		editorDetail = "还没有人在「内容编辑」组。处理内容审核记录、撤下头像、隐藏评论都只有超级管理员能做。在「成员 → 用户与权限」里给社团干部勾上这个角色（赛事、内战管理员同理）。"
 	}
 	add(SetupCheck{Label: "内容编辑", Detail: editorDetail, URL: "/admin/users/"}, false, editors > 0)
 	var aboutID int64

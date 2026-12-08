@@ -298,7 +298,7 @@
 | 成员 | `/admin/teams/`、`/edit/<id>/`、`/<id>/assign-captain/`、`/<id>/disband/` | `members/teams.html`、`team_edit.html`、`teams/admin/*` | 缺写；地址改了 |
 | 成员 | `/admin/member-groups/`、`/new/`、`/<id>/`（搜人加人、排序、头衔、移出） | `members/groups.html`、`group_edit.html`、`_people.html` | 缺写 |
 | 审核 | `/admin/registrations/`（筛选、批量通过、导出 CSV）、`/<id>/`（通过 / 驳回 / 撤销） | `tournaments/admin/review_index.html`、`review_detail.html` | 空壳；全局列表、批量、导出、撤销缺接口 |
-| 审核 | `/admin/moderation/`、`/<id>/`（处置、发信要作者改；AI 巡查按 D5 只读） | `moderation/index.html`、`detail.html` | 缺写 |
+| 审核 | `/admin/moderation/`、`/<id>/`（人工处置已有记录、发信要求作者修改） | `moderation/index.html`、`detail.html` | 缺写 |
 | 审核 | `/admin/avatars/`（三种状态的标签） | `moderation/avatars.html` | 半 |
 | 审核 | `/admin/comments/`（筛选、隐藏 / 恢复、置顶 / 取消） | `review/comments.html` | 缺写 |
 | 数据 | `/admin/activity/`（周期、CSV） | `core/admin/activity.html` | 半 |
@@ -448,7 +448,7 @@ F3–F7 可以在不遗漏依赖的前提下调整顺序；F9 依赖 F8。代码
 | 活动 | 赛事、内战的列表、创建、编辑、复制、删除、发布、结束、取消、通知 | 两类活动共用字段控件和编辑结构，各自的业务校验、状态动作与权限仍由服务端决定 |
 | 编排与审核 | 报名详情、批量通过、驳回、撤销、CSV；赛事编队；内战分队和分队文字 | 先审核与列表动作，再编排板。复用 `useSortable`，分别保留两种板的版本号、队列和保存协议 |
 | 成员 | 用户、角色、功能规则、战队、成员分组 | 复用确认、自动保存和搜人；逐页接能力门与动作 |
-| 巡查与数据 | 审核记录、头像、评论、活动数据、操作记录 | 巡查按 D5 保留只读记录；头像和评论的处置操作照设计实现；列表共用筛选、分页和动作处理 |
+| 巡查与数据 | 审核记录、头像、评论、活动数据、操作记录 | 内容审核保留已有记录和人工处置；头像和评论的处置操作照设计实现；列表共用筛选、分页和动作处理 |
 | 设置与手册 | 全站设置、字体库、排版、测试邮件、试异地备份、邮件样张、后台首页和手册 | 字体与排版按 D4；设置密钥不回显。首页、手册的入口随已完成页面校准，运行与外部验收依原授权边界执行 |
 
 六组覆盖第 7 节全部页面，不改变独立 SPA、后台旧地址、自动保存和 CSP 的已批准设计。F8 的共用能力以真实 API 和至少一个使用场景验证，F9 第一组再完成完整编辑旅程，避免只写组件而没有真实消费者。

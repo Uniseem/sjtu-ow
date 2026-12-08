@@ -145,7 +145,7 @@ func (w *Worker) runSchedules(ctx context.Context, now time.Time) error {
 		return err
 	}
 	var errs []error
-	for _, name := range []string{SchedPublish, SchedPatrol, SchedBackup, SchedCleanup, SchedOptimize, SchedAssets} {
+	for _, name := range []string{SchedPublish, SchedBackup, SchedCleanup, SchedOptimize, SchedAssets} {
 		if !Due(name, now, last[name]) {
 			continue
 		}

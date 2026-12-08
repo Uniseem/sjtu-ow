@@ -6,18 +6,18 @@ import { useAdminApi } from "../../core/api"
 import { useAdminAction } from "../../core/use-action"
 import ActionState from "./ActionState.vue"
 import ConfirmAction from "./ConfirmAction.vue"
-const props = defineProps<{ field: 'smtp_password' | 'moderation_api_key'; label: string; present: boolean; embedded?: boolean; beforeAction: () => Promise<boolean> }>()
+const props = defineProps<{ field: 'smtp_password'; label: string; present: boolean; embedded?: boolean; beforeAction: () => Promise<boolean> }>()
 const emit=defineEmits<{changed:[settings:NonNullable<Awaited<ReturnType<typeof patchApiAdminSettings>>["settings"]>];settled:[]}>()
 const api = useAdminApi()
 const value = ref("")
 const hasSecret = ref(props.present)
 const savedMessage = ref("")
 const action = useAdminAction<{ value: string; clear: boolean }, Awaited<ReturnType<typeof patchApiAdminSettings>>>((body, extras) => {
-  const changes = props.field === 'smtp_password' ? body.clear ? { clear_smtp_password: true } : { smtp_password: body.value } : body.clear ? { clear_moderation_api_key: true } : { moderation_api_key: body.value }
+  const changes = body.clear ? { clear_smtp_password: true } : { smtp_password: body.value }
   return patchApiAdminSettings(api, changes, extras)
 }, result => {
   if (!result.settings) throw new ApiError(0,"invalid_receipt","密钥保存回执无效，请重试。")
-  hasSecret.value = props.field === 'smtp_password' ? result.settings.has_smtp_password : result.settings.has_moderation_api_key
+  hasSecret.value = result.settings.has_smtp_password
   emit("changed",result.settings)
   value.value = ""
   savedMessage.value = '已保存。'

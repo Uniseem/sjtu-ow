@@ -4,7 +4,6 @@ import "time"
 
 const (
 	SchedPublish  = "publish"  // 每 30 秒：定时上线、到期撤下
-	SchedPatrol   = "patrol"   // 每 30 秒：AI 巡查是否到点
 	SchedBackup   = "backup"   // 每天 03:00
 	SchedCleanup  = "cleanup"  // 每天 04:00
 	SchedOptimize = "optimize" // 每周日 04:30
@@ -21,7 +20,7 @@ func Due(name string, now, last time.Time) bool {
 		return false
 	}
 	switch name {
-	case SchedPublish, SchedPatrol:
+	case SchedPublish:
 		return last.IsZero() || now.Sub(last) >= 30*time.Second
 	case SchedBackup:
 		return missed(now, last, dailySlot(now, 3, 0))

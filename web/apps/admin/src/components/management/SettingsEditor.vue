@@ -21,13 +21,8 @@ const save = useAdminSave({ initial, version: props.settings.version, readCurren
   transport: (body, key, signal) => patch(body, { key, signal }) })
 const email = useAdminAction<null, Awaited<ReturnType<typeof postApiAdminSettingsTestEmail>>>((_, extras) => postApiAdminSettingsTestEmail(api, extras), result => { emailMessage.value = result.message })
 import { ref, computed } from "vue"
-const orderedSections = computed(() => ["站点信息", "栏目横幅", "社区参数", "邮件发送", "AI 审核"].map(title => { const section = settingsSections.find(section => section.title === title); if (!section) return { title, fields: [] }; const orders: Record<string, string[]> = { "社区参数": ["team_max_members","team_max_captained","max_game_accounts","scrim_reminder_hours","tournament_reminder_hours"], "邮件发送": ["smtp_host","smtp_port","smtp_security","smtp_username","from_address","from_name","email_subject_prefix"], "AI 审核": ["moderation_enabled","moderation_base_url","moderation_model","moderation_notify_email","moderation_daily_limit","moderation_image_enabled","moderation_extra_params","moderation_timeout_seconds","moderation_max_tokens"] }; return { title, fields: [...section.fields].sort((a,b) => (orders[title]?.indexOf(a.name) ?? 0) - (orders[title]?.indexOf(b.name) ?? 0)) } }))
+const orderedSections = computed(() => ["站点信息", "栏目横幅", "社区参数", "邮件发送"].map(title => { const section = settingsSections.find(section => section.title === title); if (!section) return { title, fields: [] }; const orders: Record<string, string[]> = { "社区参数": ["team_max_members","team_max_captained","max_game_accounts","scrim_reminder_hours","tournament_reminder_hours"], "邮件发送": ["smtp_host","smtp_port","smtp_security","smtp_username","from_address","from_name","email_subject_prefix"] }; return { title, fields: [...section.fields].sort((a,b) => (orders[title]?.indexOf(a.name) ?? 0) - (orders[title]?.indexOf(b.name) ?? 0)) } }))
 const emailMessage = ref("")
-const fieldNames: Partial<Record<keyof SettingsValues, string>> = {
-  moderation_notify_email: 'moderation_alert_email', moderation_extra_params: 'moderation_extra_body',
-  moderation_timeout_seconds: 'moderation_timeout', moderation_max_tokens: 'moderation_max_output_tokens',
-}
-function fieldName(name: keyof SettingsValues) { return fieldNames[name] ?? name }
 const backup = ref<InstanceType<typeof BackupEditor>|null>(null)
 const sidePending=ref(false)
 async function beforeSide(){if(sidePending.value)return false;sidePending.value=true;if(!await save.flush()){sidePending.value=false;return false}return true}
@@ -52,17 +47,17 @@ function update(name: keyof SettingsValues, event: Event) {
           <template v-for="field in section.fields" :key="field.name"><div class="c-field" :class="{ 'is-invalid': save.fields.value[field.name]?.length }">
             <label v-if="field.kind !== 'checkbox'" class="c-field__label" :for="`setting-${field.name}`">{{ field.label }}<span v-if="field.required" class="c-field__req" aria-hidden="true">*</span></label>
             <label v-if="field.kind === 'checkbox'" class="c-check">
-              <input :name="fieldName(field.name)" :required="field.required" :maxlength="field.maxlength" :id="`setting-${field.name}`" type="checkbox" :checked="Boolean(save.values.value[field.name])" @change="update(field.name, $event)" /><span>{{ field.label }}<span v-if="field.required" class="c-field__req" aria-hidden="true">*</span></span></label>
-              <textarea v-else-if="field.kind === 'textarea'" :name="fieldName(field.name)" :required="field.required" :maxlength="field.maxlength" :id="`setting-${field.name}`" class="c-input" rows="3" :value="String(save.values.value[field.name])" @input="update(field.name, $event)" @blur="save.flush" />
-              <select v-else-if="field.kind === 'select'" :name="fieldName(field.name)" :required="field.required" :id="`setting-${field.name}`" class="c-input" :value="save.values.value[field.name]" @change="update(field.name, $event)">
+              <input :name="field.name" :required="field.required" :maxlength="field.maxlength" :id="`setting-${field.name}`" type="checkbox" :checked="Boolean(save.values.value[field.name])" @change="update(field.name, $event)" /><span>{{ field.label }}<span v-if="field.required" class="c-field__req" aria-hidden="true">*</span></span></label>
+              <textarea v-else-if="field.kind === 'textarea'" :name="field.name" :required="field.required" :maxlength="field.maxlength" :id="`setting-${field.name}`" class="c-input" rows="3" :value="String(save.values.value[field.name])" @input="update(field.name, $event)" @blur="save.flush" />
+              <select v-else-if="field.kind === 'select'" :name="field.name" :required="field.required" :id="`setting-${field.name}`" class="c-input" :value="save.values.value[field.name]" @change="update(field.name, $event)">
                 <option v-for="choice in field.choices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
               </select>
-              <input v-else :name="fieldName(field.name)" :required="field.required" :maxlength="field.maxlength" :id="`setting-${field.name}`" class="c-input" :type="field.kind" :value="save.values.value[field.name]" :min="field.min" :max="field.max" @input="update(field.name, $event)" @blur="save.flush" />
+              <input v-else :name="field.name" :required="field.required" :maxlength="field.maxlength" :id="`setting-${field.name}`" class="c-input" :type="field.kind" :value="save.values.value[field.name]" :min="field.min" :max="field.max" @input="update(field.name, $event)" @blur="save.flush" />
               <p v-if="field.help" class="c-field__help">{{ field.help }}</p>
               <p v-for="error in save.fields.value[field.name]" :key="error" class="c-field__error" role="alert">{{ error }}</p>
             </div>
 <SettingsImages v-if="field.name === 'site_description'" only="site" :version="()=>save.snapshot.value.version" :settings="settings" :before-action="beforeSide" @changed="sideChanged" @settled="sideSettled" />
-<SecretEditor v-if="field.name === 'smtp_username' || field.name === 'moderation_enabled'" embedded :field="field.name === 'smtp_username' ? 'smtp_password' : 'moderation_api_key'" :label="field.name === 'smtp_username' ? 'SMTP 密码' : '接口密钥'" :present="field.name === 'smtp_username' ? settings.has_smtp_password : settings.has_moderation_api_key" :before-action="beforeSide" @changed="sideChanged" @settled="sideSettled" />
+<SecretEditor v-if="field.name === 'smtp_username'" embedded field="smtp_password" label="SMTP 密码" :present="settings.has_smtp_password" :before-action="beforeSide" @changed="sideChanged" @settled="sideSettled" />
 </template>
 <SettingsImages v-if="section.title === '栏目横幅'" only="banners" :version="()=>save.snapshot.value.version" :settings="settings" :before-action="beforeSide" @changed="sideChanged" @settled="sideSettled" />
           </fieldset>
