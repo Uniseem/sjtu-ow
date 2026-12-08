@@ -1,8 +1,5 @@
 import { createMemoryHistory, createRouter, createWebHistory } from "vue-router"
-import { load as loadHome } from "./pages/Home.vue"
-import { load as loadTeams } from "./pages/Teams.vue"
-import Home from "./pages/Home.vue"
-import Teams from "./pages/Teams.vue"
+import { loadHome, loadTeams } from "./section-loaders"
 import { loadStyleguide } from "./specimen"
 import { PAGES } from "./routes"
 import type { Requester } from "@sjtu-ow/api"
@@ -50,6 +47,7 @@ export type Load = (ctx: LoadCtx) => Promise<PageData> | PageData
 declare module "vue-router" {
   interface RouteMeta {
     load?: Load
+    earlyLoad?: boolean
     auth?: "member" | "admin"
     guest?: boolean
     admin?: boolean
@@ -60,8 +58,8 @@ export function createSiteRouter(ssr: boolean) {
   return createRouter({
     history: ssr ? createMemoryHistory() : createWebHistory(),
     routes: [
-      { path: "/", component: Home, meta: { load: loadHome satisfies Load } },
-      { path: "/teams/", component: Teams, meta: { load: loadTeams satisfies Load } },
+      { path: "/", component: () => import("./pages/Home.vue"), meta: { load: loadHome, earlyLoad: true } },
+      { path: "/teams/", component: () => import("./pages/Teams.vue"), meta: { load: loadTeams, earlyLoad: true } },
       { path: "/_styleguide/", component: () => import("./pages/Styleguide.vue"), meta: { load: loadStyleguide satisfies Load } },
       { path: "/_styleguide/components/", component: () => import("./pages/ComponentSpecimen.vue"), meta: { load: loadStyleguide satisfies Load } },
       { path: "/_styleguide/interactions/", component: () => import("./pages/InteractionSpecimen.vue"), meta: { load: loadStyleguide satisfies Load } },

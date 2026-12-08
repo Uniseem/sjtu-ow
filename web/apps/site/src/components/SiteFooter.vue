@@ -25,7 +25,6 @@ const viewer = useViewer()
           <nav class="c-footer__col font-nav" aria-label="参与">
             <h2 class="c-eyebrow">参与</h2>
             <a href="/tournaments/">赛事</a>
-            <a href="/scrims/">内战</a>
             <a href="/submit/">我要投稿</a>
           </nav>
           <nav class="c-footer__col font-nav" aria-label="账号">

@@ -6,6 +6,7 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
+	"net/http"
 )
 
 // Module 负责内战域的路由。
@@ -215,19 +216,16 @@ func (m *Module) board(ctx *app.Ctx, in BoardIn) (*Board, error) {
 	return m.svc.GetBoard(ctx, int64(in.ID), in.Order)
 }
 
-func (m *Module) selection(ctx *app.Ctx, in SelectionIn) (*Board, error) {
-	value, err := m.svc.SetSelection(ctx, int64(in.ID), in.SignupIDs, in.BaseBoardVersion)
-	return value, m.svc.boardError(ctx, int64(in.ID), err)
+func (m *Module) selection(_ *app.Ctx, _ SelectionIn) (*Board, error) {
+	return nil, api.NewErr(http.StatusGone, "team_assignment_retired", "赛事分队已停用")
 }
 
-func (m *Module) generate(ctx *app.Ctx, in SelectionIn) (*GenerateResult, error) {
-	value, err := m.svc.Generate(ctx, int64(in.ID), in.SignupIDs, in.BaseBoardVersion)
-	return value, m.svc.boardError(ctx, int64(in.ID), err)
+func (m *Module) generate(_ *app.Ctx, _ SelectionIn) (*GenerateResult, error) {
+	return nil, api.NewErr(http.StatusGone, "team_assignment_retired", "赛事分队已停用")
 }
 
-func (m *Module) teams(ctx *app.Ctx, in TeamsIn) (*Board, error) {
-	value, err := m.svc.SaveTeams(ctx, int64(in.ID), in.Placements, in.BaseBoardVersion)
-	return value, m.svc.boardError(ctx, int64(in.ID), err)
+func (m *Module) teams(_ *app.Ctx, _ TeamsIn) (*Board, error) {
+	return nil, api.NewErr(http.StatusGone, "team_assignment_retired", "赛事分队已停用")
 }
 
 func (m *Module) copyPreview(ctx *app.Ctx, in IDIn) (*AdminGetOut, error) {

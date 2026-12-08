@@ -164,7 +164,7 @@ func (s *Service) Search(ctx context.Context, rawQuery string) (*Result, error) 
 	q, terms := parseQuery(rawQuery)
 	res := &Result{
 		Query:    q,
-		Groups:   []Group{{Key: "articles", Label: "文章", Hits: []Hit{}}, {Key: "events", Label: "赛事与内战", Hits: []Hit{}}, {Key: "teams", Label: "战队", Hits: []Hit{}}, {Key: "members", Label: "成员", Hits: []Hit{}}},
+		Groups:   []Group{{Key: "articles", Label: "文章", Hits: []Hit{}}, {Key: "events", Label: "赛事", Hits: []Hit{}}, {Key: "teams", Label: "战队", Hits: []Hit{}}, {Key: "members", Label: "成员", Hits: []Hit{}}},
 		Articles: []*ArticleResult{}, Teams: []*TeamResult{}, Members: []*MemberResult{}, Tournaments: []*TournamentResult{}, Scrims: []*ScrimResult{},
 	}
 	if len(terms) == 0 {
@@ -233,7 +233,7 @@ func (s *Service) Search(ctx context.Context, rawQuery string) (*Result, error) 
 		if !matches(text, terms) {
 			return false, nil
 		}
-		res.Groups[1].add(Hit{item.Title, fmt.Sprintf("/scrims/%d/", item.ID), excerpt(text, terms), "内战"})
+		res.Groups[1].add(Hit{item.Title, fmt.Sprintf("/scrims/%d/", item.ID), excerpt(text, terms), "赛事"})
 		if len(res.Scrims) < perTypeLimit {
 			res.Scrims = append(res.Scrims, item)
 		}

@@ -53,12 +53,12 @@ useHead({ title: "退订活动通知 · SJTU-OW", meta: [{ name: "robots", conte
       <div><a href="/me/security/" class="c-btn c-btn--secondary">去账号安全</a></div>
     </template>
     <template v-else-if="done">
-      <p>{{ nickname }}，已经退订：之后发布新赛事、新内战时不会再给你发信。</p>
+      <p>{{ nickname }}，已经退订：之后发布新赛事时不会再给你发信。</p>
       <p>报名、战队、审核结果这些和你本人有关的邮件照常会发。想重新收到活动通知，登录后在「个人中心 → 账号安全」里打开。</p>
       <div><a href="/" class="c-btn c-btn--secondary">回到首页</a></div>
     </template>
     <template v-else>
-      <p>{{ nickname }}，确定不再接收活动通知吗？之后发布新赛事、新内战时不会再给你发信；和你本人有关的邮件照常会发。</p>
+      <p>{{ nickname }}，确定不再接收活动通知吗？之后发布新赛事时不会再给你发信；和你本人有关的邮件照常会发。</p>
       <form method="post" :aria-busy="mutation.pending.value || undefined" @submit.prevent="mutation.submit(data.token)">
         <CMutationError
           :message="mutation.message.value"

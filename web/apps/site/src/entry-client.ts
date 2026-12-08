@@ -2,6 +2,7 @@ import "@sjtu-ow/styles/dist/site.css"
 import {syncFontCSS} from "@sjtu-ow/shared/font-css"
 import { createClient, getApiSession } from "@sjtu-ow/api"
 import { reactive } from "vue"
+import type { RouteLocationNormalized } from "vue-router"
 import { API } from "./api"
 import { createApp } from "./main"
 import { Loadbar, progressFromMatrix } from "./loadbar"
@@ -45,8 +46,24 @@ installDropdowns()
 const bar = new Loadbar(document.documentElement, () =>
   progressFromMatrix(getComputedStyle(document.querySelector(".c-loadbar") ?? document.body).transform),
 )
-router.beforeEach((_to, from) => {
-  if (from.matched.length) bar.start()
+let navigation = 0
+const earlyLoads = new WeakMap<RouteLocationNormalized, Promise<PageData>>()
+function loadPage(to: RouteLocationNormalized): Promise<PageData> {
+  return Promise.resolve().then(() => to.meta.load!({
+    params: flat(to.params), query: flat(to.query), url: to.fullPath,
+    api, viewer: async () => viewer, fetch, apiBase: "",
+  }))
+}
+
+router.beforeEach((to, from) => {
+  navigation++
+  if (!from.matched.length) return
+  bar.start()
+  if (to.meta.earlyLoad && to.meta.load) {
+    const pending = loadPage(to)
+    void pending.catch(() => {})
+    earlyLoads.set(to, pending)
+  }
 })
 router.afterEach((_to, from) => {
   if (from.matched.length) bar.arrive()
@@ -93,11 +110,14 @@ router.beforeResolve(async (to, from) => {
   if (to.meta.guest && viewer.user !== null) return leave(safeNext(to.query.next))
   const load = to.meta.load
   if (!load) return
+  const current = navigation
   let data: PageData
   try {
-    data = await load({ params: flat(to.params), query: flat(to.query), url: to.fullPath, api, viewer: async () => viewer, fetch, apiBase: "" })
+    data = await (earlyLoads.get(to) ?? loadPage(to))
+    if (current !== navigation) return false
     if (data.document) return leave(to.fullPath)
   } catch (err) {
+    if (current !== navigation) return false
     if (err instanceof PageRedirect) return leave(err.location)
     const status = statusOf(err)
     // 401: the client has already sent the browser to the login page.
@@ -111,7 +131,6 @@ router.beforeResolve(async (to, from) => {
     return leave(to.fullPath)
   }
   // Replace, not merge: keys from the previous page must not linger.
-  if (data.document) return leave(to.fullPath)
   for (const key of Object.keys(page)) {
     if (!(key in data)) delete page[key]
   }

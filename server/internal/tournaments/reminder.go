@@ -22,7 +22,7 @@ func reminderHours(ctx context.Context, q db.DBTX) time.Duration {
 // SendDueReminders 由 worker 每 30 秒跑一次（规则 138–140）：到点（开赛前 24 小时）而赛事一场只发一次。
 // 任务执行时重读赛事：时间后移就自我顺延；落在窗口内刚保存的，至少再等 10 分钟才发，免得管理员
 // 还在改的时候就发出去了（规则 139）。已通过名单上的每个活跃成员一封；一个都没发出去就不标记已发；
-// 散人池的人只有在已有人被编队后才收到提醒（规则 140）。返回发出的信数。
+// 个人报名者以自己的报名收到提醒。返回发出的信数。
 func (s *Service) SendDueReminders(ctx context.Context, now time.Time) (int, error) {
 	rd := s.d.ReadPool()
 	offset := reminderHours(ctx, rd)
@@ -74,7 +74,7 @@ func (s *Service) SendDueReminders(ctx context.Context, now time.Time) (int, err
 			if err := rows.Err(); err != nil {
 				return err
 			}
-			if len(items) == 0 {
+			if len(items) == 0 && !t.TakesIndividuals() {
 				return nil // 还没有人通过：不标记，之后保存赛事会再安排
 			}
 			for _, it := range items {
@@ -98,11 +98,17 @@ func (s *Service) SendDueReminders(ctx context.Context, now time.Time) (int, err
 				pool = append(pool, p)
 			}
 			prow.Close()
+			if err := prow.Err(); err != nil {
+				return err
+			}
 			for _, p := range pool {
-				if err := s.send(txCtx, tx, nil, s.unplacedReminderLetter(t), []mail.Person{p}, now); err != nil {
+				if err := s.send(txCtx, tx, nil, s.individualReminderLetter(t), []mail.Person{p}, now); err != nil {
 					return err
 				}
 				sent++
+			}
+			if sent == 0 {
+				return nil
 			}
 			_, err = tx.ExecContext(txCtx, `UPDATE tournaments SET reminder_sent_at = ? WHERE id = ? AND reminder_sent_at IS NULL`,
 				db.FormatUTC(now), t.ID)

@@ -2,6 +2,7 @@ import type { RouteRecordRaw } from "vue-router"
 import type { Component } from "vue"
 import Page from "./pages/Page.vue"
 import type { Load } from "./router"
+import { loadEvents, loadMembers, loadNews } from "./section-loaders"
 import { PageRedirect } from "@sjtu-ow/shared/navigation"
 
 // 02 号文档第 2、3 节里会打开成一页的地址，外加导航已经链到的四个说明页。
@@ -34,12 +35,16 @@ function dynamicPage(path: string, comp: () => Promise<PageModule>, title: strin
 const standardPage = () => import("./pages/StandardPage.vue")
 
 export const PAGES: RouteRecordRaw[] = [
-  dynamicPage("/news/", () => import("./pages/News.vue"), "资讯"),
+  { path: "/news/", component: () => import("./pages/News.vue"), meta: { load: loadNews, earlyLoad: true } },
   // The slug follows Wagtail's (word characters and hyphens, Unicode
   // allowed, so percent-encoded bytes too); never a dot.
   dynamicPage(`/news/:slug([\\w%\\u0080-\\uffff-]+)/`, () => import("./pages/ArticleDetail.vue"), "文章"),
   dynamicPage(`/admin/articles/${id}/preview/`, () => import("./pages/ArticleDetail.vue"), "文章预览", MEMBER),
-  dynamicPage(`/admin/scrims/${id}/split/text/`, () => import("./pages/ScrimPlainText.vue"), "分队文字", MEMBER),
+  {
+    path: `/admin/scrims/${id}/split/text/`,
+    component: Page,
+    meta: { ...MEMBER, load: ({ params }) => { throw new PageRedirect(`/admin/scrims/${params.id}/signups/`, 301) } },
+  },
   dynamicPage(`/admin/pages/${id}/preview/`, standardPage, "页面预览", MEMBER),
   dynamicPage("/about/", standardPage, "关于我们"),
   dynamicPage("/terms/", standardPage, "用户协议"),
@@ -61,20 +66,20 @@ export const PAGES: RouteRecordRaw[] = [
   dynamicPage("/me/delete/", () => import("./pages/DeleteAccount.vue"), "注销账号", MEMBER),
   dynamicPage("/me/teams/", () => import("./pages/MyTeams.vue"), "我的战队", MEMBER),
   dynamicPage("/me/registrations/", () => import("./pages/MyRegistrations.vue"), "我的报名", MEMBER),
-  dynamicPage("/me/scrims/", () => import("./pages/MyScrims.vue"), "我的内战", MEMBER),
+  redirected("/me/scrims/", "/me/registrations/", 301, MEMBER),
   dynamicPage("/teams/new/", () => import("./pages/TeamCreate.vue"), "创建战队", MEMBER),
   dynamicPage(`/teams/${id}/`, () => import("./pages/TeamDetail.vue"), "战队"),
   dynamicPage(`/teams/${id}/apply/`, () => import("./pages/TeamApply.vue"), "申请入队", MEMBER),
   dynamicPage(`/teams/${id}/manage/`, () => import("./pages/TeamManage.vue"), "管理战队", MEMBER),
-  dynamicPage("/members/", () => import("./pages/Members.vue"), "成员"),
+  { path: "/members/", component: () => import("./pages/Members.vue"), meta: { load: loadMembers, earlyLoad: true } },
   dynamicPage(`/members/${id}/`, () => import("./pages/MemberDetail.vue"), "成员"),
-  dynamicPage("/tournaments/", () => import("./pages/Tournaments.vue"), "赛事"),
+  { path: "/tournaments/", component: () => import("./pages/Tournaments.vue"), meta: { load: loadEvents, earlyLoad: true } },
   dynamicPage(`/tournaments/${id}/`, () => import("./pages/TournamentDetail.vue"), "赛事"),
   dynamicPage(`/tournaments/${id}/register/`, () => import("./pages/TournamentRegister.vue"), "战队报名", MEMBER),
   dynamicPage(`/tournaments/${id}/signup/`, () => import("./pages/TournamentSignup.vue"), "个人报名", MEMBER),
   dynamicPage(`/registrations/${id}/`, () => import("./pages/RegistrationDetail.vue"), "报名", MEMBER),
-  dynamicPage("/scrims/", () => import("./pages/Scrims.vue"), "内战"),
-  dynamicPage(`/scrims/${id}/`, () => import("./pages/ScrimDetail.vue"), "内战"),
+  redirected("/scrims/", "/tournaments/", 301),
+  dynamicPage(`/scrims/${id}/`, () => import("./pages/ScrimDetail.vue"), "赛事"),
   dynamicPage("/accounts/login/", () => import("./pages/Login.vue"), "登录", { guest: true }),
   dynamicPage("/accounts/logout/", () => import("./pages/Logout.vue"), "退出登录"),
   dynamicPage("/accounts/inactive/", () => import("./pages/AccountResult.vue"), "账号已停用"),

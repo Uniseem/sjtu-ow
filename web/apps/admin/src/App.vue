@@ -23,8 +23,12 @@ function retry(): void { failure.value = null; reloadKey.value++ }
 </script>
 <template>
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-surface focus:px-4 focus:py-2">跳到正文</a>
-  <AdminTop />
-  <AdminNotice v-if="session.message.value" :message="session.message.value" />
-  <AdminError v-if="failure" :failure="failure" :login-href="loginHref" @retry="retry" />
-  <RouterView v-else :key="routeViewKey + ':' + reloadKey" />
+  <div class="b-shell">
+    <AdminTop />
+    <div class="b-shell__content">
+      <AdminNotice v-if="session.message.value" :message="session.message.value" />
+      <AdminError v-if="failure" :failure="failure" :login-href="loginHref" @retry="retry" />
+      <RouterView v-else :key="routeViewKey + ':' + reloadKey" />
+    </div>
+  </div>
 </template>

@@ -31,7 +31,6 @@ function longDay(value:string) { const p=shanghaiParts(new Date(value)); return 
 </script>
 <template>
   <AdminPage title="活动数据" section="数据">
-    <p class="b-section__text">统计已发布和已结束的活动，人数按有效成员去重。</p>
     <form method="get" class="b-filters" data-activity-period @submit.prevent="filter">
       <RouterLink v-for="preset in presets" :key="preset.label" :to="{ path: route.path, query: { start: preset.start, end: preset.end } }" class="c-btn c-btn--secondary c-btn--sm">{{ preset.label }}</RouterLink>
       <label class="b-count" for="activity-start">从</label><input id="activity-start" v-model="start" type="date" name="start" required class="c-input" />
@@ -45,8 +44,7 @@ function longDay(value:string) { const p=shanghaiParts(new Date(value)); return 
         <h2 class="b-section__title">{{ longDay(resource.data.value.period.start) }} – {{ longDay(resource.data.value.period.end) }}</h2>
         <dl class="b-kv" data-activity-totals>
           <dt>新成员</dt><dd>{{ resource.data.value.totals.members }} 人（其中交大 {{ resource.data.value.totals.sjtu_members }} 人）</dd>
-          <dt>内战</dt><dd>{{ resource.data.value.totals.scrims }} 场 · 报名 {{ resource.data.value.totals.scrim_signups }} 人次 · 上场 {{ resource.data.value.totals.scrim_players }} 人次 · 参与 {{ resource.data.value.totals.scrim_people }} 人</dd>
-          <dt>赛事</dt><dd>{{ resource.data.value.totals.tournaments }} 项 · 通过 {{ resource.data.value.totals.tournament_teams }} 支队伍 · 参赛 {{ resource.data.value.totals.tournament_people }} 人</dd>
+          <dt>赛事</dt><dd>{{ resource.data.value.totals.scrims + resource.data.value.totals.tournaments }} 场</dd>
           <dt>文章</dt><dd>发布 {{ resource.data.value.totals.articles }} 篇 · 评论 {{ resource.data.value.totals.comments }} 条</dd>
           <dt>战队</dt><dd>新建 {{ resource.data.value.totals.teams }} 支</dd>
         </dl>
@@ -61,7 +59,7 @@ function longDay(value:string) { const p=shanghaiParts(new Date(value)); return 
             <td data-label="报名人次或队伍" class="is-num">{{ event.entries }}</td><td data-label="上场或参赛人数" class="is-num">{{ event.players }}</td>
           </tr></tbody>
         </table>
-        <p v-else class="b-section__text" data-activity-empty>这段时间没有内战和赛事。</p>
+        <p v-else class="b-section__text" data-activity-empty>这段时间没有赛事。</p>
       </section>
     </template>
   </AdminPage>

@@ -69,9 +69,6 @@ func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 	if viewer.HasCap(accounts.CapTournamentsManage) {
 		out.Actions = append(out.Actions, HomeAction{Label: "新建赛事", URL: "/admin/tournaments/new/", Primary: len(out.Actions) == 0})
 	}
-	if viewer.HasCap(accounts.CapScrimsManage) {
-		out.Actions = append(out.Actions, HomeAction{Label: "新建内战", URL: "/admin/scrims/new/", Primary: len(out.Actions) == 0})
-	}
 	out.Actions = append(out.Actions, HomeAction{Label: "打开网站", URL: "/"})
 	q := s.d.ReadPool()
 	now := ctx.Now().UTC()
@@ -85,11 +82,6 @@ func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 	}
 	if viewer.HasCap(accounts.CapTournamentsManage) {
 		if err := s.tournamentTodos(ctx.Context, q, now, &out); err != nil {
-			return out, err
-		}
-	}
-	if viewer.HasCap(accounts.CapScrimsManage) {
-		if err := s.scrimTodos(ctx.Context, q, now, &out); err != nil {
 			return out, err
 		}
 	}
@@ -147,25 +139,7 @@ func (s *Service) tournamentTodos(ctx context.Context, q db.DBTX, now time.Time,
 		return err
 	}
 	addTodo(out, pending, fmt.Sprintf("%d 份报名等待审核", pending), "/admin/registrations/?status=pending")
-	rows, err := q.QueryContext(ctx, `SELECT t.id, t.title, COUNT(i.id) FROM tournaments t JOIN individual_signups i ON i.tournament_id = t.id WHERE t.status = 'published' AND i.registration_id IS NULL GROUP BY t.id ORDER BY t.title, t.id`)
-	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var id int64
-		var title string
-		var count int
-		if err := rows.Scan(&id, &title, &count); err != nil {
-			rows.Close()
-			return err
-		}
-		addTodo(out, count, fmt.Sprintf("「%s」有 %d 人等待编队", title, count), fmt.Sprintf("/admin/tournaments/%d/teams/", id))
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	rows, err = q.QueryContext(ctx, `SELECT title FROM tournaments WHERE status = 'published' AND starts_at < ? ORDER BY starts_at, id`, db.FormatUTC(now.Add(-3*24*time.Hour)))
+	rows, err := q.QueryContext(ctx, `SELECT title FROM tournaments WHERE status = 'published' AND starts_at < ? ORDER BY starts_at, id`, db.FormatUTC(now.Add(-3*24*time.Hour)))
 	if err != nil {
 		return err
 	}
@@ -176,22 +150,6 @@ func (s *Service) tournamentTodos(ctx context.Context, q db.DBTX, now time.Time,
 			return err
 		}
 		addTodo(out, 1, fmt.Sprintf("「%s」开赛已经 3 天以上，打完了的话在赛事列表的「更多」里标记已结束", title), "/admin/tournaments/")
-	}
-	return rows.Err()
-}
-func (s *Service) scrimTodos(ctx context.Context, q db.DBTX, now time.Time, out *HomeOut) error {
-	rows, err := q.QueryContext(ctx, `SELECT s.id, s.title FROM scrims s WHERE s.status = 'published' AND s.signup_closes_at <= ? AND s.starts_at > ? AND NOT EXISTS (SELECT 1 FROM scrim_signups ss WHERE ss.scrim_id = s.id AND ss.team IN ('a','b')) ORDER BY s.starts_at, s.id`, db.FormatUTC(now), db.FormatUTC(now))
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		var title string
-		if err := rows.Scan(&id, &title); err != nil {
-			return err
-		}
-		addTodo(out, 1, fmt.Sprintf("「%s」报名已截止，还没分队", title), fmt.Sprintf("/admin/scrims/%d/split/", id))
 	}
 	return rows.Err()
 }

@@ -37,6 +37,11 @@ async function startServers() {
     let user = null;
     let flash = "";
     let flowEmail = "";
+    let signup = null;
+    const event = {
+      id: 7, title: "练习赛", starts_at: "2026-12-20T11:00:00Z", registration_closes_at: "2026-12-19T11:00:00Z",
+      registration_mode: "individual", status: "published", sjtu_only: false,
+    };
     require("node:http").createServer(async (req, res) => {
       let body = ""; for await (const chunk of req) body += chunk;
       const data = body ? JSON.parse(body) : {};
@@ -60,6 +65,25 @@ async function startServers() {
       }
       else if (req.url.startsWith("/api/page/home")) res.end(JSON.stringify({ stats: { member_count: 0, team_count: 0, scrims_held: 0 } }));
       else if (req.url.startsWith("/api/teams")) res.end(JSON.stringify({banner_image_id:null,teams:[],team_total:0,recruiting_total:0,role_counts:{tank:0,damage:0,support:0},max_members:10,recruiting_only:false,role:""}));
+      else if (req.url === "/api/tournaments") res.end(JSON.stringify({ groups: [{ phase: "open", tournaments: [event] }] }));
+      else if (req.url === "/api/scrims") res.end(JSON.stringify({ scrims: [] }));
+      else if (req.url === "/api/tournaments/7") res.end(JSON.stringify({
+        tournament: event, phase: "open", phase_label: "报名中", approved_teams: [],
+        viewer: { registration_open: true, my_signup: signup, individual_problems: [], captain_teams: [] },
+        pool: { total: signup ? 1 : 0, entries: [] },
+      }));
+      else if (req.url === "/api/tournaments/7/signup") {
+        if (req.method === "POST") {
+          signup = { id: 2, game_account_id: data.game_account_id, roles: data.roles, placed: false };
+          res.end(JSON.stringify({ signup }));
+        } else if (req.method === "DELETE") {
+          signup = null;
+          res.end(JSON.stringify({ result: "ok" }));
+        } else res.end(JSON.stringify({
+          tournament: event, game_accounts: [{ id: 14, battletag: "Fixture#1234" }],
+          my_signup: signup, problems: [], can_submit: true,
+        }));
+      }
       // Like Go: an editor's page that is not there (/<slug>/ asks for it, 270).
       else if (req.url.startsWith("/api/page/")) { res.statusCode = 404; res.end(JSON.stringify({ error: { code: "not_found", message: "页面不存在" } })); }
       else res.end(JSON.stringify({}));
@@ -205,7 +229,7 @@ async function main() {
   if (!home.jsReady) fail("激活", home)
   if (home.replaced?.length !== 0) fail("没有激活：服务端画的 #main 被换掉了", home)
   if ((home.h1 !== "SJTU-OW" && home.h1 !== "上海交通大学守望先锋社区") || home.title !== "首页 · SJTU-OW") fail("首页标题", home)
-  if (home.nav.join(",") !== "首页,资讯,赛事,内战,战队,成员") fail("导航", home)
+  if (home.nav.join(",") !== "首页,资讯,赛事,战队,成员") fail("导航", home)
   if (!home.footer) fail("页脚", home)
   if (home.account.join(",") !== "登录,注册") fail("账号区", home)
   if (!/\/assets\/.*\.js$/.test(home.entryScript ?? "")) fail("入口脚本不是构建产物", home)
@@ -374,6 +398,26 @@ async function main() {
     await waitJs()
     const completed = await evaluate(`({ path: location.pathname, notice: document.querySelector('.c-toast')?.textContent, stored: sessionStorage.getItem('ow-account-notice') })`)
     if (completed.path !== "/accounts/inactive/" || !completed.notice?.includes("欢迎加入社区") || completed.stored !== null) fail("注册验证完成与一次性提示", completed)
+    await go("/tournaments/")
+    await waitJs()
+    const reached = await evaluate(`(async () => {
+      window.__eventSPA = true;
+      document.querySelector('a[href="/tournaments/7/"]').click();
+      const until = async (selector) => {
+        for (let count = 0; count < 60; count++) {
+          const target = document.querySelector(selector);
+          if (target) return target;
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw new Error("Missing " + selector);
+      };
+      (await until('a[href="/tournaments/7/signup/"]')).click();
+      (await until('input[name=roles][value=tank]')).click();
+      (await until('#main form button[type=submit]')).click();
+      await until('#slot-tournament-actions button');
+      return { path: location.pathname, same: window.__eventSPA, text: document.querySelector('#slot-tournament-actions')?.textContent };
+    })()`)
+    if (reached.path !== "/tournaments/7/" || !reached.same || !reached.text?.includes("已报名")) fail("赛事报名", reached)
     const accountMessages = noted().filter(line => !/favicon/.test(line))
     if (accountMessages.length) fail("账号入口报错/CSP 违规", accountMessages)
   }

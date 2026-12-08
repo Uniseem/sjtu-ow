@@ -153,11 +153,12 @@ function date(name: "starts_at" | "registration_opens_at" | "registration_closes
 
   <fieldset class="b-fieldset" :disabled="disabled">
     <legend class="b-fieldset__legend">报名规则</legend>
+    <template v-if="values.registration_mode === 'team'">
     <ActivityField
       id="registration_mode"
       label="报名方式"
       :errors="fields.registration_mode"
-      help="个人报名后由管理员编队；整队报名由队长提交。有人报名后不可更改。"
+      help="已有报名时不可更改。"
       required
       v-slot="field"
     >
@@ -213,6 +214,7 @@ function date(name: "starts_at" | "registration_opens_at" | "registration_closes
         @blur="emit('blur')"
       >
     </ActivityField>
+    </template>
     <ActivityField id="sjtu_only" label="仅限交大" :errors="fields.sjtu_only" checkbox v-slot="field">
       <label class="c-check">
         <input
@@ -227,6 +229,7 @@ function date(name: "starts_at" | "registration_opens_at" | "registration_closes
       </label>
     </ActivityField>
     <ActivityField
+      v-if="values.registration_mode === 'team'"
       id="auto_approve"
       label="报名自动通过"
       :errors="fields.auto_approve"

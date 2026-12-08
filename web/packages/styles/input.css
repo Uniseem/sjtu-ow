@@ -5057,6 +5057,25 @@
 
   /* ---- 后台 (docs/admin.md 3, 5; v7.0) ------------------------------------------- */
 
+  .c-event-card__times {
+    display: grid;
+    gap: 0.35rem;
+    margin-block-start: 0.75rem;
+    color: var(--color-fg-2);
+    font-size: 0.875rem;
+  }
+
+  .c-event-card__times div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .c-event-card__times dd {
+    color: var(--color-fg);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* The back office is a page of this site: the same tokens, type and
      components. b-* is its own layout; forms, tables, buttons, tabs and
      notices are the c-* ones. */
@@ -5201,33 +5220,96 @@
     }
   }
 
-  /* Wide enough: the sections sit in the bar itself. */
+  .b-shell__content {
+    min-width: 0;
+  }
+
   @media (min-width: 1024px) {
+    .b-shell {
+      display: grid;
+      grid-template-columns: 11.5rem minmax(0, 1fr);
+      min-height: 100dvh;
+    }
+
+    .b-top {
+      align-self: start;
+      height: 100dvh;
+    }
+
     .b-top__bar {
+      flex-direction: column;
       flex-wrap: nowrap;
-      padding-inline: 2.5rem;
+      align-items: stretch;
+      gap: 1rem;
+      height: 100%;
+      padding: 0.75rem;
+    }
+
+    .b-brand {
+      padding-inline: 0.625rem;
     }
 
     .b-nav {
       order: 0;
+      flex-direction: column;
       width: auto;
-      margin-inline: 0;
+      min-height: 0;
+      margin: 0;
+      padding: 0.2rem;
+      overflow: auto;
     }
 
     .b-nav__link {
-      min-height: 3.5rem;
+      border-radius: var(--radius-md);
+    }
+
+    .b-nav__link:hover,
+    .b-nav__link[aria-current="page"] {
+      background: var(--color-surface-2);
+    }
+
+    .b-nav__link[aria-current="page"]::after {
+      inset: 0.7rem auto 0.7rem 0;
+      width: 3px;
+      height: auto;
+    }
+
+    .b-account {
+      flex-wrap: wrap;
+      margin: auto 0 0;
+      padding-block-start: 0.75rem;
+      border-top: 1px solid var(--color-control);
+    }
+
+    .b-account .c-menu,
+    .b-account .c-menu > summary {
+      width: 100%;
+    }
+
+    .b-account .c-menu > summary {
+      justify-content: space-between;
+    }
+
+    .b-account .c-menu__panel {
+      top: auto;
+      bottom: calc(100% + 0.375rem);
+    }
+
+    .b-account .c-theme .c-menu__panel {
+      inset-inline: 0 auto;
     }
   }
 
   /* The page head: the section, the title and its main action, the tabs. */
   .b-head {
+    border-bottom: 1px solid var(--color-control);
     background-color: var(--color-surface);
   }
 
   .b-head__inner {
     max-width: 80rem;
     margin-inline: auto;
-    padding: 1.25rem 1rem 0;
+    padding: 1rem 1rem 0;
   }
 
   .b-head__kicker,
@@ -5254,7 +5336,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem 1.5rem;
-    padding-bottom: 1.25rem;
+    padding-bottom: 1rem;
   }
 
   .b-head__title {
@@ -5377,7 +5459,7 @@
     gap: 1.5rem;
     max-width: 80rem;
     margin-inline: auto;
-    padding: 1.5rem 1rem 4rem;
+    padding: 1.25rem 1rem 4rem;
   }
 
   @media (min-width: 640px) {
@@ -5392,7 +5474,7 @@
     .b-head__inner,
     .b-main,
     .b-subtabs {
-      padding-inline: 2.5rem;
+      padding-inline: clamp(1.5rem, 3vw, 2.5rem);
     }
   }
 
@@ -5407,15 +5489,19 @@
     gap: 1.5rem;
   }
 
-  @media (min-width: 1024px) {
+  .b-split > * {
+    min-width: 0;
+  }
+
+  @media (min-width: 1180px) {
     .b-split {
-      grid-template-columns: minmax(0, 1fr) 22rem;
+      grid-template-columns: minmax(0, 1fr) clamp(14rem, 20vw, 19rem);
       align-items: start;
     }
 
     .b-aside {
       position: sticky;
-      top: 4.5rem;
+      top: 1.25rem;
     }
   }
 
@@ -5528,6 +5614,9 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 0.75rem;
+    padding: 0.625rem;
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
   }
 
   .b-filters .c-input {

@@ -1,3 +1,4 @@
+import { rankStrength } from "@sjtu-ow/shared/rank"
 import type { SaveCurrent } from "@sjtu-ow/shared/autosave"
 import { record, roleLabel, roleRequirements, teamSize } from "./domain"
 import type { ScrimBoard, ScrimSignup, Side } from "./domain"
@@ -27,7 +28,7 @@ export function orderedBoard(board: ScrimBoard, order: string): ScrimBoard {
   const requested = order === "rating" ? "rating" : "created"
   const signups = [...board.signups].sort((left, right) => {
     if (requested === "rating") {
-      const rating = (right.best_rating ?? 0) - (left.best_rating ?? 0)
+      const rating = rankStrength(right.best_rating ?? 0) - rankStrength(left.best_rating ?? 0)
       if (rating) return rating
     }
     return new Date(left.created_at).getTime() - new Date(right.created_at).getTime()
@@ -114,7 +115,7 @@ export function splitZones(board: ScrimBoard, values: SplitValues): SplitZone[] 
 
 export function sideTotal(zones: SplitZone[], team: Side): number {
   return zones.filter((zone) => zone.team === team).flatMap((zone) => zone.members)
-    .reduce((total, signup) => total + (signup.rating_used ?? 0), 0)
+    .reduce((total, signup) => total + rankStrength(signup.rating_used ?? 0), 0)
 }
 
 export function sideProblems(zones: SplitZone[], format: string, team: Side): string[] {

@@ -45,7 +45,7 @@ const numericFields = [{ key: 'size_rem', label: '字号（rem）', step: '0.001
 </script>
 <template>
   <div v-for="warning in data.warnings" :key="warning" class="c-notice c-notice--warn"><CIcon name="alert" /><div class="c-notice__body">{{ warning }}</div></div>
-  <p v-if="data.css_path" class="b-section__text">当前字体样式表：<span class="b-mono">{{ data.css_path }}</span>（{{ date(data.generated_at) }}）</p>
+  <p v-if="data.css_path" class="b-section__text">字体更新于 {{ date(data.generated_at) }}</p>
   <p v-else class="b-section__text">还没有生成字体样式表，全站使用系统字体。</p>
   <div class="typography-layout">
     <form id="typography-form" class="b-form" novalidate @submit.prevent="save.save">
@@ -89,7 +89,7 @@ const numericFields = [{ key: 'size_rem', label: '字号（rem）', step: '0.001
     </form>
     <aside class="typography-aside" aria-labelledby="typography-preview-heading">
       <h2 id="typography-preview-heading" class="b-section__title">实时预览</h2>
-      <p class="b-sub">预览随表单变化；改动自动保存后，前台一两分钟内跟着更新。</p>
+      <p class="b-sub">官网通常在保存后一两分钟更新。</p>
       <p v-if="preview.pending.value" class="b-sub" role="status">正在生成预览…</p>
       <p v-if="preview.message.value" class="c-field__error" role="alert">{{ preview.message.value }}</p>
       <div id="typography-preview">

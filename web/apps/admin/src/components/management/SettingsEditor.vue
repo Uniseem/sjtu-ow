@@ -69,12 +69,11 @@ function update(name: keyof SettingsValues, event: Event) {
       <aside class="b-aside">
         <section class="b-section">
           <h2 class="b-section__title">检查</h2>
-          <form class="b-form" @submit.prevent="testEmail"><button type="submit" class="c-btn c-btn--secondary c-btn--sm" :disabled="!email.canStart.value">发送测试邮件</button>
-          <p class="b-sub">发给当前账号的邮箱。</p>
+          <form class="b-form" @submit.prevent="testEmail"><button type="submit" class="c-btn c-btn--secondary c-btn--sm" :disabled="!email.canStart.value">给自己发测试邮件</button>
           </form>
           <p v-if="emailMessage" class="b-sub" role="status">{{ emailMessage }}</p>
           <form class="b-form" @submit.prevent="backup?.test()"><button type="submit" class="c-btn c-btn--secondary c-btn--sm" :disabled="sidePending">测试对象存储</button>
-          <p class="b-sub">保存设置后，写入并删除一个测试文件。</p>
+          <p class="b-sub">写入并删除测试文件。</p>
           </form>
           <ActionState :message="email.message.value" :pending="email.pending.value" :uncertain="email.uncertain.value" @retry="email.retry" />
         </section>

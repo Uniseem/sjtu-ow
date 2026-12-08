@@ -5,6 +5,7 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
+	"net/http"
 )
 
 // Module 负责赛事域的路由。
@@ -274,8 +275,8 @@ func (m *Module) board(ctx *app.Ctx, in IDIn) (*Board, error) {
 	return m.svc.GetBoard(ctx, int64(in.ID))
 }
 
-func (m *Module) formTeams(ctx *app.Ctx, in LayoutIn) (*FormResult, error) {
-	return m.svc.FormTeams(ctx, int64(in.ID), in.Teams, in.BasePoolVersion)
+func (m *Module) formTeams(_ *app.Ctx, _ LayoutIn) (*FormResult, error) {
+	return nil, api.NewErr(http.StatusGone, "team_assignment_retired", "赛事编队已停用")
 }
 
 func (m *Module) dissolve(ctx *app.Ctx, in IDIn) (OkOut, error) {

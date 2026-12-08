@@ -1,28 +1,5 @@
-<script lang="ts">
-import { getApiPageNews } from "@sjtu-ow/api"
-import type { LoadCtx } from "../router"
-import type { GetApiPageNewsOut as NewsList } from "@sjtu-ow/api"
-
-// content/templates/content/article_index_page.html (design 13.2.7): head
-// with the column intro, category filter, picture cards, pager. The filter is
-// links, so the list stays a plain GET page (13.7). Unknown categories render the old empty
-// state; a missing/unpublished column remains a 404.
-export async function load(ctx: LoadCtx) {
-  const category = (ctx.query.category ?? "").trim()
-  const rawPage = (ctx.query.page ?? "").trim()
-  const numeric = /^[-+]?\d+$/.test(rawPage) ? Number(rawPage) : 1
-  const page = Number.isSafeInteger(numeric) ? (numeric === 0 ? -1 : numeric) : Number.MAX_SAFE_INTEGER
-  const data: NewsList = await getApiPageNews(ctx.api, { category: category || undefined, page })
-  return {
-    title: data.title || "资讯",
-    description: data.search_description,
-    data,
-    category,
-    page: data.page,
-  }
-}
-</script>
 <script setup lang="ts">
+import type { GetApiPageNewsOut as NewsList } from "@sjtu-ow/api"
 import { computed, inject } from "vue"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"

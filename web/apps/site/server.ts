@@ -3,7 +3,10 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import { extname, join, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { render, type Rendered, type RenderOpts } from "./src/entry-server"
+import { assetsForPage, assetsFromManifest, type Assets, type ManifestEntry, type SSRManifest } from "./assets"
 import { ERROR_CSS, errorDocument, type ErrorStatus } from "./src/error-page"
+
+export { assetsForPage, assetsFromManifest, type Assets } from "./assets"
 
 const LOGIN = "/accounts/login/?next="
 // 12-architecture 6.9, verbatim. Caddy sends this on every page; the
@@ -60,28 +63,6 @@ export function escapeState(value: unknown): string {
     .replaceAll("\u2029", "\\u2029")
 }
 
-// What the Vite client manifest says this page needs: the entry chunk, its
-// stylesheets and the chunks to preload. Null in dev, where the entry stays
-// the source module and Vite's middleware serves everything.
-export type Assets = { entry: string; css: string[]; preloads: string[] } | null
-
-type ManifestEntry = { file: string; css?: string[]; imports?: string[]; isEntry?: boolean }
-
-export function assetsFromManifest(manifest: Record<string, ManifestEntry>): Assets {
-  // Vite keys the entry by index.html when the client build starts there (no
-  // dynamic imports: entry-client lands in the same chunk), and by the source
-  // module when the html is not the entry. Take either.
-  const entry = manifest["src/entry-client.ts"] ?? Object.values(manifest).find((chunk) => chunk.isEntry)
-  if (!entry?.file) return null
-  const preloads: string[] = []
-  for (const key of entry.imports ?? []) {
-    const chunk = manifest[key]
-    if (chunk?.file) preloads.push("/" + chunk.file)
-    for (const css of chunk.css ?? []) preloads.push("/" + css)
-  }
-  return { entry: "/" + entry.file, css: (entry.css ?? []).map((href) => "/" + href), preloads }
-}
-
 export function documentHTML(parts: { head: string; html: string; state: unknown | null; assets: Assets }): string {
   const links = parts.assets
     ? [
@@ -119,7 +100,7 @@ export type Incoming = { method: string; url: string; headers: { get(name: strin
 
 export async function handle(
   req: Incoming,
-  opts: Pick<RenderOpts, "apiBase" | "fetch" | "load"> & { assets?: Assets },
+  opts: Pick<RenderOpts, "apiBase" | "fetch" | "load"> & { assets?: Assets; ssrManifest?: SSRManifest },
 ): Promise<{ status: number; headers: Record<string, string>; body: string }> {
   const method = req.method.toUpperCase()
   if (method !== "GET" && method !== "HEAD") {
@@ -127,7 +108,9 @@ export async function handle(
   }
   let out: { status: number; headers: Record<string, string>; body: string }
   try {
-    out = toResponse(await render(req.url, { ...opts, headers: req.headers }), opts.assets ?? null, req)
+    const rendered = await render(req.url, { ...opts, headers: req.headers })
+    const assets = opts.assets ?? null
+    out = toResponse(rendered, rendered.kind === "page" ? assetsForPage(assets, rendered.modules, opts.ssrManifest) : assets, req)
   } catch (err) {
     // A bug while rendering: the 500 page, never a hanging request.
     console.error("render failed", req.url, err)
@@ -236,6 +219,10 @@ if (isMain) {
     process.env.NODE_ENV === "production" && existsSync(manifestPath)
       ? assetsFromManifest(JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, ManifestEntry>)
       : null
+  const ssrManifestPath = join(dist, ".vite/ssr-manifest.json")
+  const ssrManifest = assets && existsSync(ssrManifestPath)
+    ? JSON.parse(readFileSync(ssrManifestPath, "utf8")) as SSRManifest
+    : undefined
   const strict = process.env.STRICT_CSP === "1"
   console.log(`site ssr on :${port} (api ${apiBase}, ${assets ? "built assets" : "dev entry"})`)
   createServer((req, res) => {
@@ -261,7 +248,7 @@ if (isMain) {
         return Array.isArray(value) ? (value[0] ?? null) : (value ?? null)
       },
     }
-    handle({ method: req.method ?? "GET", url: req.url ?? "/", headers }, { apiBase, fetch, assets }).then((out) => {
+    handle({ method: req.method ?? "GET", url: req.url ?? "/", headers }, { apiBase, fetch, assets, ssrManifest }).then((out) => {
       if (strict && (out.headers["content-type"] ?? "").startsWith("text/html")) {
         out.headers["content-security-policy"] ??= CSP
       }

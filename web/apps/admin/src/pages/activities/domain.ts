@@ -1,3 +1,4 @@
+import { rankLabel } from "@sjtu-ow/shared/rank"
 import type {
   GetApiAdminScrimsIdBoardOut,
   GetApiAdminScrimsIdOut,
@@ -69,10 +70,7 @@ export function roleLabel(role: string): string {
 
 /** Board rows use the legacy rank_pairs labels, including score 0. */
 export function boardRank(score: number | null | undefined): string {
-  if (score == null || !Number.isInteger(score) || score < 0 || score > 40) return "未填段位"
-  if (score === 40) return "前 500"
-  const tiers = ["青铜", "白银", "黄金", "白金", "钻石", "大师", "宗师", "英杰"]
-  return `${tiers[Math.floor(score / 5)]} ${5 - score % 5}`
+  return rankLabel(score) ?? "未填段位"
 }
 
 export function shortTimestamp(value: string): string {
@@ -80,8 +78,8 @@ export function shortTimestamp(value: string): string {
   return formatted === "—" ? formatted : formatted.slice(5)
 }
 
-export function activityLabel(kind: ActivityKind): string {
-  return kind === "tournaments" ? "赛事" : "内战"
+export function activityLabel(_kind: ActivityKind): string {
+  return "赛事"
 }
 
 export function actionLabel(action: ActivityAction, kind: ActivityKind): string {

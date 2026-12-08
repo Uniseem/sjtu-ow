@@ -1487,7 +1487,7 @@ func (s *Service) AddGameAccount(ctx *app.Ctx, in AddGameAccountInput) (*GameAcc
 	}
 
 	for field, score := range map[string]*int{"rank_tank": in.RankTank, "rank_damage": in.RankDamage, "rank_support": in.RankSupport} {
-		if score != nil && (*score < 0 || *score > Top500Score) {
+		if score != nil && !ValidRankScore(*score) {
 			return nil, api.InvalidFields(map[string][]string{field: {"非法段位分数"}})
 		}
 	}
@@ -1546,7 +1546,7 @@ func (s *Service) UpdateGameAccount(ctx *app.Ctx, in UpdateGameAccountInput) (*G
 	}
 
 	for field, score := range map[string]*int{"rank_tank": in.RankTank, "rank_damage": in.RankDamage, "rank_support": in.RankSupport} {
-		if score != nil && (*score < 0 || *score > Top500Score) {
+		if score != nil && !ValidRankScore(*score) {
 			return nil, api.InvalidFields(map[string][]string{field: {"非法段位分数"}})
 		}
 	}

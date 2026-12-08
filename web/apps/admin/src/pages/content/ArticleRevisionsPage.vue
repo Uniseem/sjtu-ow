@@ -27,7 +27,6 @@ watch(() => route.params.id, () => { void resource.load() })
     <template v-if="resource.data.value">
       <section class="b-section">
         <h2 class="b-section__title">{{ resource.data.value.article.article?.title || '（无标题）' }}</h2>
-        <p class="b-section__text">这里只列出新站中实际保存的修订。旧站没有迁入的历史仍保留在旧库存档。</p>
         <p v-if="resource.data.value.revisions.has_unpublished_changes" class="b-sub">最新草稿里有改动还没发布。</p>
       </section>
       <table v-if="resource.data.value.revisions.items.length" class="c-table c-table--stack">

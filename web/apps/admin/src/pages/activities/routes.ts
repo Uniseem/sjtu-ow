@@ -25,13 +25,6 @@ function actionRoute(kind: ActivityKind, action: ActivityAction): RouteRecordRaw
 function activityRoutes(kind: ActivityKind): RouteRecordRaw[] {
   return [
     {
-      path: `/admin/${kind}/`,
-      name: `admin-${kind}`,
-      component: list,
-      props: { kind },
-      meta: { section: "activities", tab: kind },
-    },
-    {
       path: `/admin/${kind}/new/`,
       name: `admin-${kind}-new`,
       component: edit,
@@ -57,26 +50,21 @@ function activityRoutes(kind: ActivityKind): RouteRecordRaw[] {
 }
 
 export const activitiesRoutes: RouteRecordRaw[] = [
+  { path: "/admin/tournaments/", name: "admin-tournaments", component: list, meta: { section: "activities" } },
+  { path: "/admin/scrims/", redirect: "/admin/tournaments/" },
   ...activityRoutes("tournaments"),
-  ...activityRoutes("scrims"),
-  {
-    path: `/admin/tournaments/${digits}/teams/`,
-    name: "admin-tournament-teams",
-    component: () => import("./TournamentTeams.vue"),
-    meta: { section: "activities", tab: "tournaments" },
-  },
-  {
-    path: `/admin/scrims/${digits}/split/`,
-    name: "admin-scrim-split",
-    component: () => import("./ScrimSplit.vue"),
-    meta: { section: "activities", tab: "scrims" },
-  },
-  {
-    path: `/admin/scrims/${digits}/split/text/`,
-    name: "admin-scrim-text",
-    component: () => import("./ScrimText.vue"),
-    meta: { section: "activities", tab: "scrims" },
-  },
+  ...activityRoutes("scrims").filter((route) => route.name !== "admin-scrims-new"),
+  { path: "/admin/scrims/new/", redirect: "/admin/tournaments/new/" },
+  ...(["tournaments", "scrims"] as const).map((kind) => ({
+    path: `/admin/${kind}/${digits}/signups/`,
+    name: `admin-${kind}-signups`,
+    component: () => import("./ActivitySignups.vue"),
+    props: { kind },
+    meta: { section: "activities", cap: kind + ".manage" },
+  })),
+  { path: `/admin/tournaments/${digits}/teams/`, redirect: (to) => `/admin/tournaments/${to.params.id}/signups/` },
+  { path: `/admin/scrims/${digits}/split/`, redirect: (to) => `/admin/scrims/${to.params.id}/signups/` },
+  { path: `/admin/scrims/${digits}/split/text/`, redirect: (to) => `/admin/scrims/${to.params.id}/signups/` },
   {
     path: `/admin/announce/tournament/${digits}/`,
     name: "admin-tournament-notice",

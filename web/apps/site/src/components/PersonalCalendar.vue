@@ -27,7 +27,7 @@ watch(() => props.calendar, (calendar) => { current.value = calendar })
 <template>
   <section aria-labelledby="me-calendar" data-calendar>
     <SectionHead title="订阅到手机日历" heading-id="me-calendar" />
-    <p class="text-fg-2">把你报名的内战和赛事放进手机日历，时间改了日历也会跟着变，提醒用日历自己的。</p>
+    <p class="text-fg-2">把你报名的赛事放进手机日历，时间改了日历也会跟着变，提醒用日历自己的。</p>
     <p class="mt-4 flex flex-wrap gap-3">
       <a :href="current.webcal" class="c-btn c-btn--secondary"><CIcon name="calendar" />订阅到日历</a>
     </p>

@@ -16,9 +16,9 @@ func tournamentSamples() []Sample {
 	entries := []Sample{
 		specimen("unplaced-reminder", "赛事", "赛事开始提醒（还没编进队伍）", "散人池里还没编进的人", "西瓜", "server/internal/tournaments/notify.go", mail.Letter{
 			Subject:    "赛事提醒：" + tournamentName,
-			Lead:       "「" + tournamentName + "」将在 2026-11-08 14:00 开始，你还在散人池里，没有被编进队伍。",
+			Lead:       "「" + tournamentName + "」将在 2026-11-08 14:00 开始，你已报名参赛。",
 			Facts:      facts,
-			Paragraphs: []string{"赛事管理员可能还在编队，编进队伍时你会另外收到一封邮件。到开赛还没编进的话，这次可能没有位置；有疑问请联系赛事管理员。"},
+			Paragraphs: []string{"请以赛事页面上的安排为准。临时无法参加时，请尽早联系赛事管理员。"},
 			Action:     []string{"查看赛事页面", link},
 			Reason:     "你收到这封邮件，是因为你个人报名了「" + tournamentName + "」。",
 		}),

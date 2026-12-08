@@ -28,7 +28,7 @@ router.afterEach(to=> {
 function startupError(error: unknown): void {
  console.error("Admin route failed",error)
  const main=document.getElementById("admin-app")
- if (!main || main.childElementCount) return
+ if (!main?.querySelector("[data-admin-startup]")) return
  const paragraph=document.createElement("p")
  paragraph.className="b-main"
  paragraph.textContent="后台暂时无法打开，请刷新后再试。"

@@ -106,7 +106,7 @@ func Items(ctx context.Context, q db.DBTX, userID int64, now time.Time, limit in
 		if note == "" {
 			note = "已报名"
 		}
-		items = append(items, Item{Kind: "内战", Title: m.sc.Title, URL: "/scrims/" + itoa(m.sc.ID) + "/", When: m.sc.StartsAt, Note: note})
+		items = append(items, Item{Kind: "赛事", Title: m.sc.Title, URL: "/scrims/" + itoa(m.sc.ID) + "/", When: m.sc.StartsAt, Note: note})
 	}
 
 	// 赛事：在有效名单上的，和还在散人池里的。
@@ -156,7 +156,7 @@ func Items(ctx context.Context, q db.DBTX, userID int64, now time.Time, limit in
 		if when != nil && when.Before(now) {
 			continue
 		}
-		items = append(items, Item{Kind: "赛事", Title: title, URL: "/tournaments/" + itoa(tid) + "/", When: when, Note: "等待编队"})
+		items = append(items, Item{Kind: "赛事", Title: title, URL: "/tournaments/" + itoa(tid) + "/", When: when, Note: "已报名"})
 	}
 	err = ps.Err()
 	_ = ps.Close()

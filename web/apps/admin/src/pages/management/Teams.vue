@@ -27,7 +27,6 @@ function filter() { void router.push({ path: route.path, query: { q: search.valu
       <label class="c-check"><input v-model="stopped" type="checkbox" name="captain" value="gone" @change="filter" />只看队长已停用的</label>
       <button type="submit" class="c-btn c-btn--secondary c-btn--sm">筛选</button>
     </form>
-    <p class="b-section__text">战队由队长在网站上建，结束时解散；后台只改资料、指定队长和解散。</p>
     <ResourceState :pending="resource.pending.value" :message="resource.message.value" :status="resource.status.value" @retry="resource.refresh" />
     <table v-if="rows.length" class="c-table c-table--stack">
       <thead><tr><th>队名</th><th>队长</th><th class="is-num">人数</th><th>招募</th><th>状态</th><th><span class="sr-only">操作</span></th></tr></thead>

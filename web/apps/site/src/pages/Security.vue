@@ -103,7 +103,7 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
         <li class="c-row c-row--plain">
           <div class="c-row__main">
             <h3 class="c-row__title">活动通知：{{ accepts ? '开着' : '关着' }}</h3>
-            <p class="c-row__text">发布新赛事、新内战时，管理员可以给全体成员发信。报名、战队、审核结果这些和你本人有关的邮件不受影响。</p>
+            <p class="c-row__text">发布新赛事时，管理员可以给全体成员发信。报名、战队、审核结果这些和你本人有关的邮件不受影响。</p>
           </div>
           <form method="post" action="/me/notifications/" @submit.prevent="toggle">
             <input type="hidden" name="accepts_announcements" :value="accepts ? '0' : '1'">

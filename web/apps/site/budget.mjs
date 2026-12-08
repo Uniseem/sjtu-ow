@@ -10,6 +10,7 @@ const SHELL_GZIP_MAX = 300 * 1024
 
 const dist = join(import.meta.dirname, "dist/client")
 const manifest = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf8"))
+const ssrManifest = JSON.parse(readFileSync(join(dist, ".vite/ssr-manifest.json"), "utf8"))
 const { assetsFromManifest, handle, staticImgPath, staticImgRoot } = await import("./dist/server/server.js")
 const imgRoot = staticImgRoot()
 if (!staticImgPath("/static/img/placeholders/cover-07.svg", imgRoot)) {
@@ -33,6 +34,7 @@ const out = await handle(
     apiBase: "http://api.test",
     fetch: async () => new Response(JSON.stringify({ user: null }), { status: 200 }),
     assets,
+    ssrManifest,
   },
 )
 if (out.status !== 200) {
@@ -41,8 +43,12 @@ if (out.status !== 200) {
 }
 
 const html = gzipSync(Buffer.from(out.body)).length
-const scripts = [assets.entry, ...assets.preloads.filter((href) => href.endsWith(".js"))]
-const styles = [...assets.css, ...assets.preloads.filter((href) => href.endsWith(".css"))]
+const scripts = [...new Set([
+  assets.entry, ...[...out.body.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((match) => match[1]),
+])]
+const styles = [...new Set([
+  ...[...out.body.matchAll(/<link rel="stylesheet" href="(\/assets\/[^"]+)">/g)].map((match) => match[1]),
+])]
 const js = scripts.reduce((sum, href) => sum + gz(href), 0)
 const css = styles.reduce((sum, href) => sum + gz(href), 0)
 const shell = html + css + js

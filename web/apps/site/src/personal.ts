@@ -1,3 +1,4 @@
+import { rankTiers, validRankScore } from "@sjtu-ow/shared/rank"
 import type { LoadCtx } from "./router"
 import { httpError } from "./router"
 import { useViewer } from "./viewer"
@@ -20,7 +21,6 @@ export const PERSONAL_NAV = [
   { href: "/me/contacts/", label: "联系方式", available: true, icon: "phone" },
   { href: "/me/teams/", label: "我的战队", available: true, icon: "shield" },
   { href: "/me/registrations/", label: "我的报名", available: true, icon: "trophy" },
-  { href: "/me/scrims/", label: "我的内战", available: true, icon: "calendar" },
   { href: "/me/security/", label: "账号安全", available: true, icon: "lock" },
 ]
 
@@ -108,10 +108,9 @@ export function rankChoices(): { value: string; label: string }[] {
     { value: "", label: "未定级" },
     { value: "40", label: "前 500" },
   ]
-  const labels = ["青铜", "白银", "黄金", "白金", "钻石", "大师", "宗师", "英杰"]
-  labels.forEach((tier, index) => {
+  rankTiers.forEach(({ start, label }) => {
     for (let division = 5; division >= 1; division -= 1) {
-      choices.push({ value: String(index * 5 + 5 - division), label: `${tier} ${division}` })
+      choices.push({ value: String(start + 5 - division), label: `${label} ${division}` })
     }
   })
   return choices
@@ -124,7 +123,7 @@ export function rankValue(value: number | null): string {
 export function parseRank(value: string): number | null {
   if (value === "") return null
   const number = Number(value)
-  if (!Number.isInteger(number) || number < 0 || number > 40) throw new Error("非法段位")
+  if (!validRankScore(number)) throw new Error("非法段位")
   return number
 }
 
@@ -166,7 +165,7 @@ export function readGameCurrent(value: unknown): SaveCurrent<GameValues> | null 
   if (!current) return null
   const values = current.values
   const validRank = (rank: unknown): rank is number | null => rank === null
-    || typeof rank === "number" && Number.isInteger(rank) && rank >= 0 && rank <= 40
+    || validRankScore(rank)
   if (!validRank(values.rank_tank) || !validRank(values.rank_damage) || !validRank(values.rank_support)) return null
   return {
     version: current.version,

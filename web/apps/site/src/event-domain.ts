@@ -24,4 +24,4 @@ export function eventDateTime(value: string | null | undefined, weekday = false)
 export function eventShortTime(value: string | null | undefined, weekday = true): string { return value ? owMd(new Date(value)) + (weekday ? " " + owWeekday(new Date(value)) : "") + " " + owTime(new Date(value)) : "待定" }
 export function eventCover(id: number, kind: "tournament" | "scrim", image: number | null | undefined): string { return image ? imageUrl(image,"fill-2400x900-c50") : coverPlaceholder(id,kind) }
 export function modeLabel(mode: string): string { return mode === "individual" ? "个人报名" : "整队报名" }
-export function modeSummary(mode: string): string { return mode === "individual" ? "每人报名，管理员编队" : "队长为全队报名" }
+export function modeSummary(mode: string): string { return mode === "individual" ? "每人自行报名" : "队长为全队报名" }

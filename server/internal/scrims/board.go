@@ -2,7 +2,6 @@ package scrims
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"math/rand"
 	"sort"
@@ -73,7 +72,7 @@ func (r signupRow) rating(role string) *int { return r.acct.Rank(role) }
 func (r signupRow) best() *int {
 	var best *int
 	for _, role := range r.Roles() {
-		if v := r.rating(role); v != nil && (best == nil || *v > *best) {
+		if v := r.rating(role); v != nil && (best == nil || accounts.RankStrength(*v) > accounts.RankStrength(*best)) {
 			best = v
 		}
 	}
@@ -154,7 +153,7 @@ func teamTotal(rows []signupRow) int {
 	t := 0
 	for _, r := range rows {
 		if r.RatingUsed != nil {
-			t += *r.RatingUsed
+			t += accounts.RankStrength(*r.RatingUsed)
 		}
 	}
 	return t
@@ -275,10 +274,10 @@ func (s *Service) buildBoard(ctx context.Context, q db.DBTX, scrimID int64, orde
 		sort.SliceStable(display, func(i, j int) bool {
 			bi, bj := 0, 0
 			if b := display[i].best(); b != nil {
-				bi = *b
+				bi = accounts.RankStrength(*b)
 			}
 			if b := display[j].best(); b != nil {
-				bj = *b
+				bj = accounts.RankStrength(*b)
 			}
 			if bi != bj {
 				return bi > bj
@@ -638,18 +637,4 @@ func (s *Service) SaveTeams(ctx *app.Ctx, scrimID int64, in []PlacementIn, baseB
 // saveTeamsChecked 和 saveTeams 一样，但在同一个事务里再核对一次板版本，防止两个管理员同时保存互相覆盖。
 func (s *Service) saveTeamsChecked(ctx *app.Ctx, scrimID int64, placements []Placement, now time.Time, base int64) error {
 	return s.saveTeams(ctx, scrimID, placements, now, base)
-}
-
-// boardError returns a current board only to a still-authorized manager.
-func (s *Service) boardError(ctx *app.Ctx, id int64, failure error) error {
-	var stale *api.Error
-	if !errors.As(failure, &stale) || (stale.Status != 409 && stale.Status != 422) {
-		return failure
-	}
-	current, err := s.GetBoard(ctx, id, "")
-	if err != nil {
-		return failure
-	}
-	stale.Current = current
-	return stale
 }

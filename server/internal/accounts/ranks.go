@@ -20,35 +20,39 @@ import (
 // 30..34: Grandmaster 5..1
 // 35..39: Champion 5..1
 // 40: Top 500
+// 41..45: Emerald 5..1
 
 type TierDef struct {
 	Key   string
 	Label string
-	Index int
+	Start int
 }
 
 var TierDefs = []TierDef{
-	{Key: "bronze", Label: "青铜", Index: 0},
-	{Key: "silver", Label: "白银", Index: 1},
-	{Key: "gold", Label: "黄金", Index: 2},
-	{Key: "platinum", Label: "白金", Index: 3},
-	{Key: "diamond", Label: "钻石", Index: 4},
-	{Key: "master", Label: "大师", Index: 5},
-	{Key: "grandmaster", Label: "宗师", Index: 6},
-	{Key: "champion", Label: "英杰", Index: 7},
+	{Key: "bronze", Label: "青铜", Start: 0},
+	{Key: "silver", Label: "白银", Start: 5},
+	{Key: "gold", Label: "黄金", Start: 10},
+	{Key: "platinum", Label: "白金", Start: 15},
+	{Key: "emerald", Label: "翡翠", Start: emeraldStart},
+	{Key: "diamond", Label: "钻石", Start: 20},
+	{Key: "master", Label: "大师", Start: 25},
+	{Key: "grandmaster", Label: "宗师", Start: 30},
+	{Key: "champion", Label: "英杰", Start: 35},
 }
 
 const (
 	Top500Score   = 40
+	emeraldStart  = 41
+	emeraldEnd    = 45
 	Top500Tier    = "top500"
 	UnrankedLabel = "未定级"
 	Top500Label   = "前 500"
 )
 
-var tierIndexMap = func() map[string]int {
+var tierStartMap = func() map[string]int {
 	m := make(map[string]int)
 	for _, td := range TierDefs {
-		m[td.Key] = td.Index
+		m[td.Key] = td.Start
 	}
 	return m
 }()
@@ -61,13 +65,22 @@ var tierLabelMap = func() map[string]string {
 	return m
 }()
 
-var indexTierMap = func() map[int]string {
-	m := make(map[int]string)
-	for _, td := range TierDefs {
-		m[td.Index] = td.Key
+// ValidRankScore checks the stored encoding rather than the competitive order.
+func ValidRankScore(score int) bool {
+	return score >= 0 && score <= emeraldEnd
+}
+
+// RankStrength orders the persistent rank codes for comparisons and team totals.
+func RankStrength(score int) int {
+	switch {
+	case score >= emeraldStart && score <= emeraldEnd:
+		return score - emeraldStart + 20
+	case score >= 20 && score <= Top500Score:
+		return score + 5
+	default:
+		return score
 	}
-	return m
-}()
+}
 
 // EncodeRank 编码 (tier, division) 到分数值。未定级为 nil。
 func EncodeRank(tier string, division int) (*int, error) {
@@ -78,14 +91,14 @@ func EncodeRank(tier string, division int) (*int, error) {
 		s := Top500Score
 		return &s, nil
 	}
-	idx, ok := tierIndexMap[tier]
+	start, ok := tierStartMap[tier]
 	if !ok {
 		return nil, fmt.Errorf("未知段位梯级: %s", tier)
 	}
 	if division < 1 || division > 5 {
 		return nil, errors.New("段位小阶必须是 1 到 5")
 	}
-	score := idx*5 + (5 - division)
+	score := start + (5 - division)
 	return &score, nil
 }
 
@@ -98,16 +111,12 @@ func DecodeRank(score *int) (tier string, division int, err error) {
 	if s == Top500Score {
 		return Top500Tier, 0, nil
 	}
-	if s < 0 || s > 39 {
-		return "", 0, fmt.Errorf("未知段位分数: %d", s)
+	for _, t := range TierDefs {
+		if s >= t.Start && s < t.Start+5 {
+			return t.Key, 5 - (s - t.Start), nil
+		}
 	}
-	tierIdx := s / 5
-	rem := s % 5
-	t, ok := indexTierMap[tierIdx]
-	if !ok {
-		return "", 0, fmt.Errorf("未知段位分数: %d", s)
-	}
-	return t, 5 - rem, nil
+	return "", 0, fmt.Errorf("未知段位分数: %d", s)
 }
 
 // FormatRank 格式化段位分数为人读中文。
@@ -254,19 +263,19 @@ func CalculatePublicRanks(gas []GameAccount, showRank bool, now time.Time) Publi
 
 	for _, ga := range gas {
 		if ga.RankTank != nil {
-			if maxTank == nil || *ga.RankTank > *maxTank {
+			if maxTank == nil || RankStrength(*ga.RankTank) > RankStrength(*maxTank) {
 				maxTank = ga.RankTank
 				tankUpdated = ga.RanksUpdatedAt
 			}
 		}
 		if ga.RankDamage != nil {
-			if maxDamage == nil || *ga.RankDamage > *maxDamage {
+			if maxDamage == nil || RankStrength(*ga.RankDamage) > RankStrength(*maxDamage) {
 				maxDamage = ga.RankDamage
 				damageUpdated = ga.RanksUpdatedAt
 			}
 		}
 		if ga.RankSupport != nil {
-			if maxSupport == nil || *ga.RankSupport > *maxSupport {
+			if maxSupport == nil || RankStrength(*ga.RankSupport) > RankStrength(*maxSupport) {
 				maxSupport = ga.RankSupport
 				supportUpdated = ga.RanksUpdatedAt
 			}
@@ -299,20 +308,20 @@ func ParseRankScore(val any) (*int, error) {
 	}
 	switch v := val.(type) {
 	case int:
-		if v < 0 || v > Top500Score {
+		if !ValidRankScore(v) {
 			return nil, fmt.Errorf("非法段位分数: %d", v)
 		}
 		return &v, nil
 	case int64:
 		i := int(v)
-		if i < 0 || i > Top500Score {
+		if !ValidRankScore(i) {
 			return nil, fmt.Errorf("非法段位分数: %d", i)
 		}
 		return &i, nil
 	case float64:
 		i := int(v)
-		if i < 0 || i > Top500Score {
-			return nil, fmt.Errorf("非法段位分数: %d", i)
+		if float64(i) != v || !ValidRankScore(i) {
+			return nil, fmt.Errorf("非法段位分数: %g", v)
 		}
 		return &i, nil
 	case string:
@@ -321,7 +330,7 @@ func ParseRankScore(val any) (*int, error) {
 			return nil, nil
 		}
 		i, err := strconv.Atoi(v)
-		if err != nil || i < 0 || i > Top500Score {
+		if err != nil || !ValidRankScore(i) {
 			return nil, fmt.Errorf("非法段位分数: %s", v)
 		}
 		return &i, nil

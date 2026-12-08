@@ -371,7 +371,7 @@ func (s *Service) Cancel(ctx *app.Ctx, id int64) (*Scrim, error) {
 			Facts:      [][2]string{{"开始时间", when}, {"规格", FormatLabels[sc.Format]}},
 			Paragraphs: []string{"之后有新的内战会在网站上公布。"},
 			Action:     []string{"查看活动页面", s.scrimURL(id)},
-			Reason:     fmt.Sprintf("你收到这封邮件，是因为你报名了内战「%s」。", sc.Title),
+			Reason:     fmt.Sprintf("你收到这封邮件，是因为你报名了「%s」。", sc.Title),
 		}, people, now)
 		return StatusCancelled, err
 	})
@@ -550,7 +550,7 @@ func (s *Service) updateLetter(sc *Scrim, note string) mail.Letter {
 		Facts:      [][2]string{{"开始时间", when}, {"规格", FormatLabels[sc.Format]}},
 		Paragraphs: paragraphs,
 		Action:     []string{"查看活动页面", s.scrimURL(sc.ID)},
-		Reason:     fmt.Sprintf("你收到这封邮件，是因为你报名了内战「%s」。", sc.Title),
+		Reason:     fmt.Sprintf("你收到这封邮件，是因为你报名了「%s」。", sc.Title),
 	}
 }
 
@@ -665,12 +665,12 @@ func (s *Service) SendDueReminders(ctx context.Context, now time.Time) (int, err
 					facts = append(facts, [2]string{"社团 QQ 群", group})
 				}
 				if err := s.send(txCtx, tx, nil, mail.Letter{
-					Subject:    "内战提醒：" + sc.Title,
-					Lead:       fmt.Sprintf("内战「%s」就要开始了，请提前上线。", sc.Title),
+					Subject:    "赛事提醒：" + sc.Title,
+					Lead:       fmt.Sprintf("「%s」就要开始了，请提前上线。", sc.Title),
 					Facts:      facts,
-					Paragraphs: []string{"分队结果由管理员发到群里。临时来不了的话，请尽早告诉管理员。"},
+					Paragraphs: []string{"临时无法参加时，请尽早联系赛事管理员。"},
 					Action:     []string{"查看活动页面", s.scrimURL(id)},
-					Reason:     fmt.Sprintf("你收到这封邮件，是因为你报名了内战「%s」。", sc.Title),
+					Reason:     fmt.Sprintf("你收到这封邮件，是因为你报名了「%s」。", sc.Title),
 				}, []mail.Person{{Address: email, Name: nick}}, now); err != nil {
 					return err
 				}

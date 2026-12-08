@@ -109,7 +109,7 @@ function fieldChange(name: keyof TournamentValues, value: string | number | bool
       @blur="save.flush()"
     />
     <div v-if="id === null" class="b-formbar">
-      <span v-if="id === null" class="b-formbar__note">改一处就建成草稿，必填项空着也存；填好以后在「更多」里发布。</span>
+      <span v-if="id === null" class="b-formbar__note">填写后自动保存为草稿。</span>
     </div>
   </form>
   <aside v-if="id !== null" class="b-aside">
@@ -118,10 +118,10 @@ function fieldChange(name: keyof TournamentValues, value: string | number | bool
       <dl class="b-kv">
         <dt>状态</dt><dd>{{ statusLabel(state) }}</dd>
         <template v-if="detail?.tournament?.published_at"><dt>首次发布</dt><dd>{{ timestamp(detail.tournament.published_at) }}</dd></template>
-        <dt>报名</dt><dd>{{ detail?.registration_count ?? 0 }} 份</dd>
+        <template v-if="values.registration_mode === 'team'"><dt>报名</dt><dd>{{ detail?.registration_count ?? 0 }} 份</dd></template>
         <template v-if="detail?.creator_nickname"><dt>建立人</dt><dd>{{ detail.creator_nickname }}</dd></template>
       </dl>
-      <a v-if="state !== 'draft'" class="c-btn c-btn--secondary c-btn--sm" :href="`/tournaments/${id}/`" target="_blank" rel="noopener">看活动页<CIcon name="external" class="size-4" /></a>
+      <a v-if="state !== 'draft'" class="c-btn c-btn--secondary c-btn--sm" :href="`/tournaments/${id}/`" target="_blank" rel="noopener">查看赛事<CIcon name="external" class="size-4" /></a>
     </section>
     <section class="b-section">
       <h2 class="b-section__title">接下来</h2>
@@ -133,7 +133,7 @@ function fieldChange(name: keyof TournamentValues, value: string | number | bool
         <li v-if="state === 'published'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="notifyHref('tournaments', id)">通知全体成员</RouterLink></li>
         <li v-if="state === 'published'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="notifyHref('tournaments', id, true)">通知报名的人</RouterLink></li>
         <li v-if="state === 'published'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="actionHref('tournaments', id, 'finish')">标记为已结束</RouterLink></li>
-        <li><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/registrations/?tournament=${id}&status=pending`">审核报名</RouterLink></li><li v-if="values.registration_mode === 'individual'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/tournaments/${id}/teams/`">队伍编排</RouterLink></li>
+        <li v-if="state !== 'draft'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="values.registration_mode === 'individual' ? `/admin/tournaments/${id}/signups/` : `/admin/registrations/?tournament=${id}`">报名名单</RouterLink></li>
         <li><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/tournaments/copy/${id}/`">复制</RouterLink></li>
         <li v-if="state !== 'cancelled' && (state !== 'draft' || !missing.length)"><RouterLink class="c-btn c-btn--quiet c-btn--sm is-danger" :to="actionHref('tournaments', id, 'cancel')">取消赛事</RouterLink></li>
         <li v-if="detail?.can_delete"><RouterLink class="c-btn c-btn--quiet c-btn--sm is-danger" :to="actionHref('tournaments', id, 'delete')">删除</RouterLink></li>

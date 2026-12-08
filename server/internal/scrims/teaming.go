@@ -6,6 +6,8 @@ import (
 	"math/rand"
 	"sort"
 	"strings"
+
+	"github.com/Uniseem/sjtu-ow/server/internal/accounts"
 )
 
 // 分队算法（设计 9.4，规则 159–163）。
@@ -160,7 +162,7 @@ func assignments(team []Player, req map[string]int) []Assignment {
 				by[role] = append([]int64(nil), ids...)
 				t := 0
 				for _, id := range ids {
-					t += rating[id].Rating(role)
+					t += accounts.RankStrength(rating[id].Rating(role))
 				}
 				totals[role] = t
 				sum += t
@@ -332,7 +334,7 @@ func openSplits(players []Player, yield func(candidate)) {
 			t := 0
 			ids := make([]int64, len(ps))
 			for i, p := range ps {
-				t += p.Best
+				t += accounts.RankStrength(p.Best)
 				ids[i] = p.SignupID
 			}
 			return t, ids

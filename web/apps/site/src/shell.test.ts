@@ -1,6 +1,6 @@
 import {emptyTeams} from "./public-fixtures"
 import { expect, test } from "vitest"
-import { assetsFromManifest, documentHTML, type Assets } from "../server"
+import { assetsForPage, assetsFromManifest, documentHTML, type Assets } from "../server"
 import { render } from "./entry-server"
 import { sectionOf } from "./sections"
 import { shanghaiYear } from "./time"
@@ -52,7 +52,6 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
     ["首页", "/"],
     ["资讯", "/news/"],
     ["赛事", "/tournaments/"],
-    ["内战", "/scrims/"],
     ["战队", "/teams/"],
     ["成员", "/members/"],
   ] as const) {
@@ -60,6 +59,7 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
     // 在首页上，当前项是首页，其余都不是
     expect(a.includes('aria-current="page"')).toBe(item[1] === "/")
   }
+  expect(nav).not.toContain('href="/scrims/"')
   expect(html).toContain('action="/search/"')
   expect(html).toContain('href="/accounts/login/"')
   expect(html).toContain('href="/accounts/signup/"')
@@ -81,7 +81,7 @@ test("the current nav item follows the start of the path", async () => {
   expect(sectionOf("/registrations/3/")).toBe("tournaments")
   expect(sectionOf("/me/teams/")).toBe(null)
   expect(sectionOf("/news/文章/")).toBe("news")
-  expect(sectionOf("/scrims/")).toBe("scrims")
+  expect(sectionOf("/scrims/")).toBe("tournaments")
 })
 
 test("a member sees their own account area and footer column", async () => {
@@ -133,8 +133,8 @@ test("the built assets replace the source entry", () => {
   const assets: Assets = assetsFromManifest(manifest)
   expect(assets).toEqual({
     entry: "/assets/entry-a1.js",
-    css: ["/assets/entry-a1.css"],
-    preloads: ["/assets/vue-9.js", "/assets/vue-9.css"],
+    css: ["/assets/entry-a1.css", "/assets/vue-9.css"],
+    preloads: ["/assets/vue-9.js"],
   })
   // 源码模块作入口键时也一样认
   const bySource = assetsFromManifest({
@@ -183,4 +183,12 @@ test("every icon this round has its paths", () => {
     expect(ICONS[name]?.length, name).toBeGreaterThan(0)
     for (const path of ICONS[name] ?? []) expect(path).toMatch(/^M/)
   }
+})
+
+test("SSR adds only asset dependencies of rendered modules", () => {
+  const assets = { entry: "/assets/entry.js", css: ["/assets/base.css"], preloads: ["/assets/vue.js"] }
+  expect(assetsForPage(assets, new Set(["page"]), {
+    page: ["/assets/entry.js", "/assets/vue.js", "/assets/page.js", "/assets/page.css", "/assets/icon.svg"],
+    other: ["/assets/other.js"],
+  })).toEqual({ entry: assets.entry, css: ["/assets/base.css", "/assets/page.css"], preloads: ["/assets/vue.js", "/assets/page.js"] })
 })

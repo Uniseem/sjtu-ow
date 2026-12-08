@@ -1,18 +1,3 @@
-<script lang="ts">
-import type { LoadCtx } from "../router"
-import { getApiTeams } from "@sjtu-ow/api"
-import { validTeamRole } from "../team-domain"
-
-export async function load(ctx: LoadCtx) {
-  const role = validTeamRole(ctx.query.role ?? "")
-  const list = await getApiTeams(ctx.api, {
-    recruiting: ctx.query.recruiting === "1",
-    role: role || undefined,
-  })
-  return { title: "战队", list }
-}
-</script>
-
 <script setup lang="ts">
 import { computed, inject } from "vue"
 import { useHead } from "@unhead/vue"

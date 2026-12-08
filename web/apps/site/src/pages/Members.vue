@@ -1,11 +1,3 @@
-<script lang="ts">
-import type { LoadCtx } from "../router"
-import { getApiMembers } from "@sjtu-ow/api"
-export async function load(ctx: LoadCtx) {
-  const roster = await getApiMembers(ctx.api, { role: ctx.query.role || undefined, free: ctx.query.free === "1" })
-  return { title: "成员", roster }
-}
-</script>
 <script setup lang="ts">
 import { inject, onMounted, ref } from "vue"
 import { useHead } from "@unhead/vue"

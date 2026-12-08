@@ -89,12 +89,12 @@ func (s *Service) reminderLetter(t *Tournament, regName string, adhoc bool, batt
 	}
 }
 
-func (s *Service) unplacedReminderLetter(t *Tournament) mail.Letter {
+func (s *Service) individualReminderLetter(t *Tournament) mail.Letter {
 	return mail.Letter{
 		Subject:    "赛事提醒：" + t.Title,
-		Lead:       fmt.Sprintf("「%s」将在 %s 开始，你还在散人池里，没有被编进队伍。", t.Title, moment(*t.StartsAt)),
+		Lead:       fmt.Sprintf("「%s」将在 %s 开始，你已报名参赛。", t.Title, moment(*t.StartsAt)),
 		Facts:      append([][2]string{{"比赛时间", moment(*t.StartsAt)}}, contactFact(t)...),
-		Paragraphs: []string{"赛事管理员可能还在编队，编进队伍时你会另外收到一封邮件。到开赛还没编进的话，这次可能没有位置；有疑问请联系赛事管理员。"},
+		Paragraphs: []string{"请以赛事页面上的安排为准。临时无法参加时，请尽早联系赛事管理员。"},
 		Action:     []string{"查看赛事页面", s.tournamentURL(t.ID)},
 		Reason:     fmt.Sprintf("你收到这封邮件，是因为你个人报名了「%s」。", t.Title),
 	}

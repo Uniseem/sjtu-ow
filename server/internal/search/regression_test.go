@@ -160,7 +160,7 @@ func TestSearchGroupLimits(t *testing.T) {
 					t.Fatalf("count=%d group=%+v", count, g)
 				}
 			}
-			if res.Groups[1].Hits[0].Meta != "赛事" || res.Groups[1].Hits[10].Meta != "内战" {
+			if !strings.HasPrefix(res.Groups[1].Hits[0].URL, "/tournaments/") || !strings.HasPrefix(res.Groups[1].Hits[10].URL, "/scrims/") {
 				t.Fatal("events no longer tournaments then scrims")
 			}
 		})

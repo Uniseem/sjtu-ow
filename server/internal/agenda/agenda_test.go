@@ -103,14 +103,14 @@ func TestAgendaMineAndLimit(t *testing.T) {
 	e.exec(`INSERT INTO registration_members (registration_id, tournament_id, user_id, nickname, battletag, is_active)
 		VALUES (100, 10, ?, '选手A', 'BT#1', 1)`, u1)
 
-	// 5. Tournament 2: 开始于 8 小时后，个人散人池 -> "等待编队"
+	// 5. Tournament 2: 开始于 8 小时后，个人散人池 -> "已报名"
 	tPlus8 := db.FormatUTC(now.Add(8 * time.Hour))
 	e.exec(`INSERT INTO tournaments (id, title, starts_at, status, created_at, updated_at)
 		VALUES (20, '水友趣味赛', ?, 'published', ?, ?)`, tPlus8, sNow, sNow)
 	e.exec(`INSERT INTO individual_signups (tournament_id, user_id, role_support, created_at, updated_at)
 		VALUES (20, ?, 1, ?, ?)`, u1, sNow, sNow)
 
-	// 6. Tournament 3: 无开始时间，个人散人池 -> "等待编队"，When == nil，排在最后
+	// 6. Tournament 3: 无开始时间，个人散人池 -> "已报名"，When == nil，排在最后
 	e.exec(`INSERT INTO tournaments (id, title, starts_at, status, created_at, updated_at)
 		VALUES (30, '待定友谊赛', NULL, 'published', ?, ?)`, sNow, sNow)
 	e.exec(`INSERT INTO individual_signups (tournament_id, user_id, role_tank, created_at, updated_at)
@@ -147,7 +147,7 @@ func TestAgendaMineAndLimit(t *testing.T) {
 	if items[2].Title != "高校锦标赛" || items[2].Note != "烈火战队 · 已通过" {
 		t.Errorf("第 3 项不符: %+v", items[2])
 	}
-	if items[3].Title != "水友趣味赛" || items[3].Note != "等待编队" {
+	if items[3].Title != "水友趣味赛" || items[3].Note != "已报名" {
 		t.Errorf("第 4 项不符: %+v", items[3])
 	}
 	if items[4].Title != "待定友谊赛" || items[4].When != nil {

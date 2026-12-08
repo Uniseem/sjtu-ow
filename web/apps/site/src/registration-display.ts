@@ -44,6 +44,6 @@ export function registrationLabel(status: string, label?: string): string {
 export function signupStatus(signup: PersonalSignup): { kind: string; label: string } {
   if (signup.registration_id !== null) return { kind: "ok", label: `已编入「${signup.registration_team_name}」` }
   if (signup.tournament_status === "cancelled") return { kind: "off", label: "赛事已取消" }
-  if (signup.tournament_status === "finished") return { kind: "done", label: "赛事已结束，没有编队" }
-  return { kind: "warn", label: "等待编队" }
+  if (signup.tournament_status === "finished") return { kind: "done", label: "赛事已结束" }
+  return { kind: "ok", label: "已报名" }
 }

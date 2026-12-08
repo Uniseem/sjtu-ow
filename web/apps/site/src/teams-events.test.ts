@@ -321,6 +321,21 @@ describe("F6 SSR public/private team and member projections", () => {
 })
 
 describe("F7 SSR event projections and explicit registration forms", () => {
+  test("one event index lists both historic sources and keeps their detail URLs", async () => {
+    const tournament = tournamentPage().card
+    const scrim = scrimPage().card
+    const result = await page("/tournaments/", null, {
+      "/api/tournaments": { data: { groups: [{ phase: "open", label: "报名中", tournaments: [tournament] }] } },
+      "/api/scrims": { data: { scrims: [scrim] } },
+    })
+    expect(result.status).toBe(200)
+    expect(main(result.body)).toContain('href="/tournaments/7/"')
+    expect(main(result.body)).toContain('href="/scrims/8/"')
+    const old = await page("/scrims/", null, {})
+    expect(old.status).toBe(301)
+    expect(old.headers.location).toBe("/tournaments/")
+  })
+
   test("visitor reads server-rendered tournament rules and public pool, with login action", async () => {
     const result = await page("/tournaments/7/", null, { "/api/tournaments/7": { data: tournamentPage() } })
     expect(result.status).toBe(200)
@@ -353,7 +368,7 @@ describe("F7 SSR event projections and explicit registration forms", () => {
     const closed = await page("/tournaments/7/", session().user, { "/api/tournaments/7": { data } })
     expect(closed.status).toBe(200)
     const visible = main(closed.body)
-    expect(visible).toContain("已个人报名，等待编队")
+    expect(visible).toContain("已报名")
     expect(visible).not.toContain("修改报名")
     expect(visible).not.toContain("取消报名")
   })
@@ -564,7 +579,7 @@ describe("scrim SSR public roster and private placement", () => {
     expect(visible).not.toContain('id="scrim-8-account"')
   })
 
-  test("only own mine field renders game ID, placement and cancellation", async () => {
+  test("own signup renders game ID and cancellation", async () => {
     const data = scrimForMember()
     addOwnPublicSignup(data)
     data.group_url = "https://qm.qq.com/example-test-club"
@@ -576,15 +591,15 @@ describe("scrim SSR public roster and private placement", () => {
     })
     expect(result.status).toBe(200)
     const visible = main(result.body)
-    expect(text(visible)).toContain("当前分队： A 队 · 坦克")
+    expect(visible).not.toContain("当前分队")
     expect(visible).toContain(privateGame)
-    expect(visible).toContain('href="https://qm.qq.com/example-test-club"')
+    expect(visible).not.toContain('href="https://qm.qq.com/example-test-club"')
     expect(visible).toContain("取消报名")
     expect(visible).not.toContain("B 队 · 输出")
     expect(result.asked).not.toContain("/api/admin/scrims/8/board")
   })
 
-  test("closed scrim keeps own placement but removes edits/cancellation", async () => {
+  test("closed event retains signup status and removes edits or cancellation", async () => {
     const data = scrimForMember()
     data.card.signup_open = false
     data.scrim!.starts_at = "2026-10-10T16:30:00Z"
@@ -599,7 +614,7 @@ describe("scrim SSR public roster and private placement", () => {
     })
     expect(result.status).toBe(200)
     const visible = main(result.body)
-    expect(visible).toContain("替补")
+    expect(visible).not.toContain("替补")
     expect(visible).toContain("报名已截止，不能再修改")
     expect(visible).not.toContain("取消报名")
     expect(visible).not.toContain("保存修改")

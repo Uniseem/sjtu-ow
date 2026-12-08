@@ -79,7 +79,7 @@ function fieldChange(name: keyof ScrimValues, value: string | boolean | null, ki
     <div v-if="mode === 'copy' && id === null && source" class="c-notice c-notice--info"><CIcon name="copy" /><div class="c-notice__body">从「{{ source.title }}」复制：内容和规则照抄，时间按整周挪到将来。改一处就建成一份新的草稿。</div></div>
     <AdminNotice
       v-if="id !== null && mode !== 'edit'"
-      :message="mode === 'copy' ? '已复制为一项新的草稿，原来的内战不变。' : '草稿已建立。'"
+      :message="mode === 'copy' ? '已复制为一项新的草稿，原来的赛事不变。' : '草稿已建立。'"
       kind="info"
     />
     <ScrimFields
@@ -115,9 +115,9 @@ function fieldChange(name: keyof ScrimValues, value: string | boolean | null, ki
         <li v-if="state === 'published'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="notifyHref('scrims', id)">通知全体成员</RouterLink></li>
         <li v-if="state === 'published'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="notifyHref('scrims', id, true)">通知报名的人</RouterLink></li>
         <li v-if="state === 'published'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="actionHref('scrims', id, 'finish')">标记为已结束</RouterLink></li>
-        <li v-if="state !== 'draft'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/scrims/${id}/split/`">分队</RouterLink></li>
+        <li v-if="state !== 'draft'"><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/scrims/${id}/signups/`">报名名单</RouterLink></li>
         <li><RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/scrims/copy/${id}/`">复制</RouterLink></li>
-        <li v-if="state !== 'cancelled' && (state !== 'draft' || !missing.length)"><RouterLink class="c-btn c-btn--quiet c-btn--sm is-danger" :to="actionHref('scrims', id, 'cancel')">取消内战</RouterLink></li>
+        <li v-if="state !== 'cancelled' && (state !== 'draft' || !missing.length)"><RouterLink class="c-btn c-btn--quiet c-btn--sm is-danger" :to="actionHref('scrims', id, 'cancel')">取消赛事</RouterLink></li>
         <li v-if="detail?.row?.can_delete"><RouterLink class="c-btn c-btn--quiet c-btn--sm is-danger" :to="actionHref('scrims', id, 'delete')">删除</RouterLink></li>
       </ul>
     </section>

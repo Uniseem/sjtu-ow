@@ -2,12 +2,14 @@
 import type { LoadCtx } from "../router"
 import { httpError } from "../router"
 import { getApiMeRegistrations } from "@sjtu-ow/api"
-import { personalRegistrations } from "../personal-list-schema"
+import { getPersonalScrims } from "../pending-api"
+import { personalRegistrations, personalScrims } from "../personal-list-schema"
 
 export async function load(ctx: LoadCtx) {
   const viewer = await ctx.viewer()
   if (!viewer.user) throw httpError(401)
-  return { title: "我的报名", user: viewer.user, registrations: personalRegistrations(await getApiMeRegistrations(ctx.api)) }
+  const [registrations, scrims] = await Promise.all([getApiMeRegistrations(ctx.api), getPersonalScrims(ctx.api)])
+  return { title: "我的报名", user: viewer.user, registrations: personalRegistrations(registrations), scrims: personalScrims(scrims) }
 }
 </script>
 
@@ -16,6 +18,8 @@ import { inject, reactive, ref, watch } from "vue"
 import { useHead } from "@unhead/vue"
 import { deleteApiTournamentsIdSignup } from "@sjtu-ow/api"
 import { useConfirm } from "@sjtu-ow/shared/confirm"
+import { eventDateTime } from "../event-domain"
+import type { PersonalScrims } from "../pending-api"
 import { owDate } from "@sjtu-ow/shared/time"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
 import CStatus from "@sjtu-ow/ui/CStatus.vue"
@@ -32,7 +36,7 @@ import type { PersonalRegistrations } from "../registration-display"
 import { useApi } from "../api"
 import { useMutation } from "../use-mutation"
 
-const data = requirePageData(inject<{ user: ViewerUser; registrations: PersonalRegistrations }>("page-data"))
+const data = requirePageData(inject<{ user: ViewerUser; registrations: PersonalRegistrations; scrims: PersonalScrims }>("page-data"))
 const registrations = reactive({ ...data.registrations })
 const api = useApi()
 const confirm = useConfirm()
@@ -60,9 +64,9 @@ useHead({ title: "我的报名 · SJTU-OW", meta: [{ name: "robots", content: "n
 <template>
   <PersonalSessionLayout title="我的报名" current="/me/registrations/" :user="data.user">
     <p v-if="notice" class="text-sm text-fg-2" role="status">{{ notice }}</p>
-    <section aria-labelledby="me-regs">
-      <SectionHead title="赛事报名" heading-id="me-regs" />
-      <table v-if="registrations.registrations.length" class="c-table c-table--stack">
+    <section v-if="registrations.registrations.length" aria-labelledby="me-regs">
+      <SectionHead title="战队报名" heading-id="me-regs" />
+      <table class="c-table c-table--stack">
         <thead>
           <tr><th scope="col">赛事</th><th scope="col">比赛时间</th><th scope="col">队伍</th><th scope="col">状态</th><th scope="col" class="is-num">提交</th></tr>
         </thead>
@@ -81,11 +85,10 @@ useHead({ title: "我的报名 · SJTU-OW", meta: [{ name: "robots", content: "n
           </tr>
         </tbody>
       </table>
-      <CEmpty v-else title="还没有参加赛事报名" message="战队报名由队长提交，名单里有你就会出现在这里。" action-url="/tournaments/" action-label="去看看赛事" />
     </section>
-    <section v-if="registrations.individual_signups !== undefined" aria-labelledby="me-individual">
+    <section v-if="registrations.individual_signups?.length || data.scrims.signups.length" aria-labelledby="me-individual">
       <SectionHead title="个人报名" heading-id="me-individual" />
-      <table v-if="registrations.individual_signups.length" class="c-table c-table--stack">
+      <table class="c-table c-table--stack">
         <thead>
           <tr><th scope="col">赛事</th><th scope="col">比赛时间</th><th scope="col">游戏 ID</th><th scope="col">位置</th><th scope="col">状态</th><th scope="col" class="is-num">操作</th></tr>
         </thead>
@@ -103,15 +106,19 @@ useHead({ title: "我的报名 · SJTU-OW", meta: [{ name: "robots", content: "n
               </form>
             </td>
           </tr>
+          <tr v-for="signup in data.scrims.signups" :key="'legacy-' + signup.id">
+            <td data-label="赛事"><a :href="'/scrims/' + signup.scrim_id + '/'" class="font-semibold hover:text-primary-text">{{ signup.title }}</a></td>
+            <td data-label="比赛时间" class="font-numeric">{{ eventDateTime(signup.starts_at) }}</td>
+            <td data-label="游戏 ID">—</td>
+            <td data-label="位置"><CRoleIcon :tank="signup.role_tank" :damage="signup.role_damage" :support="signup.role_support" /></td>
+            <td data-label="状态"><CStatus :kind="signup.status === 'cancelled' ? 'off' : 'ok'" :label="signup.status === 'cancelled' ? '已取消' : signup.status === 'finished' ? '已结束' : '已报名'" /></td>
+            <td data-label="操作" class="is-num"><a :href="'/scrims/' + signup.scrim_id + '/'" class="c-btn c-btn--secondary c-btn--sm">查看赛事</a></td>
+          </tr>
         </tbody>
       </table>
-      <CEmpty v-else title="没有个人报名" message="标着「个人报名」的赛事，在赛事页就能报名。" />
       <CMutationError :message="cancel.message.value" :uncertain="cancel.uncertain.value" :pending="cancel.pending.value" @retry="cancel.retry" />
     </section>
-    <section aria-labelledby="me-scrim-link">
-      <SectionHead title="内战报名" heading-id="me-scrim-link" />
-      <p class="text-fg-2">内战报名在<a href="/me/scrims/" class="c-link">我的内战</a>里查看。</p>
-    </section>
+    <CEmpty v-if="!registrations.registrations.length && !registrations.individual_signups?.length && !data.scrims.signups.length" title="还没有报名" action-url="/tournaments/" action-label="查看赛事" />
     <PersonalCalendar v-if="registrations.calendar" :calendar="registrations.calendar" />
   </PersonalSessionLayout>
 </template>

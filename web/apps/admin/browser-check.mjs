@@ -446,42 +446,19 @@ async function main() {
   assert("plain internal admin link uses SPA navigation", marker === await evaluate("window.__adminDocumentMarker"))
   await quiet("theme and SPA navigation remain error-free")
 
-  stage = "Sortable board"
+  stage = "event signups and workspace layout"
   await navigate("/admin/scrims/8/split/")
-  await waitFor("document.querySelector('[data-split-board] [data-signup=\"1\"]')")
-  await sleep(400)
-  assert("Sortable binds real zone instances", await evaluate("Object.keys(document.querySelector('[data-board-zone]')).some(key => key.startsWith('Sortable'))"))
-  await evaluate("document.querySelector('[data-signup=\"1\"]').focus()")
-  await key("ArrowDown", "ArrowDown", 1, 40)
-  await waitFor("document.querySelector('[data-board-zone=buffer] [data-signup=\"1\"]')")
-  await waitFor("document.querySelector('[data-autosave-status]')?.textContent.includes('已保存')")
-  assert("board keyboard move reaches stub persistence", placements.find(value => value.signup_id === 1)?.team === "")
-  await evaluate("document.querySelector('[data-signup=\"1\"]').scrollIntoView({block:'center',behavior:'instant'})")
-  await evaluate("document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
-  await send("Input.setInterceptDrags", { enabled: true })
-  dragData = null
-  const coords = await evaluate("(() => {const from=document.querySelector('[data-signup=\"1\"] [data-drag-handle]').getBoundingClientRect();const to=document.querySelector('[data-board-zone=\"a:tank\"]')?.getBoundingClientRect() || document.querySelector('[data-team-panel=a] [data-board-zone]')?.getBoundingClientRect();return {from:{x:from.x+from.width/2,y:from.y+from.height/2},to:to?{x:to.x+to.width/2,y:to.y+Math.max(5,to.height/2)}:null}})()")
-  const viewport = await evaluate("({width:innerWidth,height:innerHeight,screenWidth:screen.width,screenHeight:screen.height})")
-  assert("Sortable drag endpoints are inside the browser viewport", !!coords.to && [coords.from,coords.to].every(point => point.x > 0 && point.x < Math.min(viewport.width,viewport.screenWidth) && point.y > 0 && point.y < Math.min(viewport.height,viewport.screenHeight)), {coordinates:coords,viewport})
-  if (coords.to) {
-    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: coords.from.x, y: coords.from.y })
-    await send("Input.dispatchMouseEvent", { type: "mousePressed", button: "left", buttons: 1, clickCount: 1, x: coords.from.x, y: coords.from.y })
-    for (let part = 1; part <= 12; part++) {
-      await send("Input.dispatchMouseEvent", { type: "mouseMoved", button: "left", buttons: 1, x: coords.from.x + (coords.to.x - coords.from.x) * part / 12, y: coords.from.y + (coords.to.y - coords.from.y) * part / 12 })
-      await sleep(25)
-    }
-    if (dragData) {
-      await send("Input.dispatchDragEvent", { type: "dragEnter", x: coords.to.x, y: coords.to.y, data: dragData })
-      await send("Input.dispatchDragEvent", { type: "dragOver", x: coords.to.x, y: coords.to.y, data: dragData })
-      await send("Input.dispatchDragEvent", { type: "drop", x: coords.to.x, y: coords.to.y, data: dragData })
-    }
-    await send("Input.dispatchMouseEvent", { type: "mouseReleased", button: "left", buttons: 0, clickCount: 1, x: coords.to.x, y: coords.to.y })
-    await sleep(200)
-    assert("Sortable pointer drag returns card to A team", await evaluate("!!document.querySelector('[data-team-panel=a] [data-signup=\"1\"]')"), { coordinates: coords })
-    await waitFor("document.querySelector('[data-autosave-status]')?.textContent.includes('已保存')")
-  } else recordFailure("Sortable target zone missing", coords)
-  await send("Input.setInterceptDrags", { enabled: false })
-  await quiet("Sortable keyboard/pointer behavior stays under strict CSP")
+  await waitFor("location.pathname === '/admin/scrims/8/signups/' && document.querySelector('tbody tr')")
+  assert("old board opens a read-only signup list", await evaluate(
+    "document.querySelector('h1')?.textContent === '报名名单' && document.querySelector('tbody')?.textContent.includes('Fixture1#1234') && !document.querySelector('[data-split-board]')"
+  ))
+  assert("desktop menu is in its own left column", await evaluate(
+    "document.querySelector('.b-top').getBoundingClientRect().right <= document.querySelector('main').getBoundingClientRect().left"
+  ))
+  await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: true })
+  assert("mobile signup page fits the viewport", await evaluate("document.documentElement.scrollWidth <= innerWidth"))
+  await send("Emulation.clearDeviceMetricsOverride")
+  await quiet("signup list and workspace layout remain error-free")
 
   stage = "permissions and 404"
   identity = "contributor"

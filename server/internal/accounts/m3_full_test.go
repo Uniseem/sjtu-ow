@@ -696,3 +696,24 @@ func TestImportLegacyAccounts(t *testing.T) {
 		t.Fatalf("导入单人规则校验失败: %+v", rules)
 	}
 }
+
+func TestEmeraldRanksKeepStoredCodesAndCompetitiveOrder(t *testing.T) {
+	emerald, err := EncodeRank("emerald", 1)
+	if err != nil || *emerald != 45 || FormatRank(emerald) != "翡翠 1" {
+		t.Fatalf("emerald encoding: %v %v", emerald, err)
+	}
+	diamond, platinum := 20, 19
+	if FormatRank(&diamond) != "钻石 5" || !(RankStrength(platinum) < RankStrength(*emerald) && RankStrength(*emerald) < RankStrength(diamond)) {
+		t.Fatal("expected platinum, emerald, diamond with the original diamond code")
+	}
+	ranks := CalculatePublicRanks([]GameAccount{{RankTank: emerald, RankSupport: &platinum}, {RankTank: &diamond, RankSupport: emerald}}, true, time.Now())
+	if ranks.Tank.Label != "钻石 5" || ranks.Support.Label != "翡翠 1" {
+		t.Fatalf("incorrect highest ranks: %+v", ranks)
+	}
+	if _, err := ParseRankScore("45"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ParseRankScore(45.5); err == nil {
+		t.Fatal("accepted a fractional rank")
+	}
+}

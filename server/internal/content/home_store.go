@@ -182,12 +182,8 @@ func featureOut(t *tournaments.Tournament, approved int, now time.Time, loc *tim
 			facts += " · " + t.StartsAt.In(loc).Format("01.02") + " 比赛"
 		}
 	}
-	if phase != "upcoming" {
-		label := "已通过"
-		if t.TakesIndividuals() {
-			label = "已编成"
-		}
-		facts += fmt.Sprintf(" · %s %d 队", label, approved)
+	if phase != "upcoming" && !t.TakesIndividuals() {
+		facts += fmt.Sprintf(" · 已通过 %d 队", approved)
 	}
 	out := &HomeFeatureTournament{ID: t.ID, Title: t.Title, Phase: phase, PhaseLabel: labels[phase], RegistrationMode: t.RegistrationMode, TakesIndividuals: t.TakesIndividuals(), ApprovedTeams: approved, CoverImageID: t.CoverImageID, DefaultCoverImageID: cover, Facts: facts}
 	if t.StartsAt != nil {

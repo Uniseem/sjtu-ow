@@ -121,7 +121,7 @@ const results = {
   query: "截图",
   groups: [
     { key: "articles", label: "文章", hits: [{ title: "截图攻略", url: "/news/screens-guide/", excerpt: "截图攻略 新人入门。", meta: "攻略" }], truncated: true },
-    { key: "events", label: "赛事与内战", hits: [], truncated: false },
+    { key: "events", label: "赛事", hits: [], truncated: false },
     { key: "teams", label: "战队", hits: [{ title: "截图战队", url: "/teams/1/", excerpt: "", meta: "招募中" }], truncated: false },
     { key: "members", label: "成员", hits: [], truncated: false },
   ],
@@ -138,7 +138,7 @@ test("empty search keeps its form and does not call Go", async () => {
 test("search results: count, groups in order with the old ids, excerpt, tag, the 20-hit note", async () => {
   const { body } = await page("/search/?q=%E6%88%AA%E5%9B%BE", { "/api/search": { body: results } })
   expect(body).toContain("<title>搜索：截图 · 站内搜索 · SJTU-OW</title>")
-  expect(body).toContain('<meta name="description" content="搜索文章、赛事与内战、战队和成员。">')
+  expect(body).toContain('<meta name="description" content="搜索文章、赛事、战队和成员。">')
   expect(body).toContain("「截图」共 2 条结果")
   expect(body).toContain('<section aria-labelledby="search-1">')
   expect(body).toContain('<section aria-labelledby="search-3">')
@@ -338,7 +338,7 @@ test("the home page: hero, figures, sections; a visitor has no agenda", async ()
   expect(body).toContain('<h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>')
   expect(body).toContain('<a href="/accounts/signup/" class="c-btn c-btn--primary">加入社区</a>')
   expect(body).toContain("注册成员</dt><dd>0</dd>")
-  expect(body).toContain("全部内战")
+  expect(body).toContain("全部赛事")
   expect(body).not.toContain("我的安排")
 })
 
@@ -363,7 +363,7 @@ test("the home page paints the real blocks and the member's agenda", async () =>
   expect(body).toContain("已报 7 / 10")
   expect(body).toContain("我的安排")
   expect(body).toContain('<a href="/scrims/8/" class="c-stretch">周五内战</a>')
-  expect(body).toContain("内战 · 周五 20:00 · 已报名")
+  expect(body).toContain("赛事 · 周五 20:00 · 已报名")
   // News with its pinned tag, the notice row, the team tile.
   expect(body).toContain('<span class="c-tag c-tag--accent">置顶</span>')
   expect(body).toContain('<a href="/news/site-open/" class="c-stretch">网站开放注册</a>')

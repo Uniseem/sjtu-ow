@@ -52,7 +52,7 @@ onUnmounted(() => { revision++; flight?.abort(); if (timer) clearTimeout(timer) 
 <template>
   <section class="b-section" data-memberships>
     <h2 class="b-section__title">组里的成员（{{ members.length }} 人）</h2>
-    <p class="b-section__text">职务选填，多个用顿号分开，每个最多 10 字。</p>
+    <p class="b-section__text">职务最多 10 字，多项用顿号隔开。</p>
     <form class="b-filters" role="search" @submit.prevent="find">
       <input v-model="search" name="q" type="search" class="c-input" autocomplete="off" :placeholder="session.user.value?.superuser ? '搜昵称或邮箱，加进这个分组' : '搜昵称，加进这个分组'" :aria-label="session.user.value?.superuser ? '搜昵称或邮箱' : '搜昵称'" />
       <button class="c-btn c-btn--secondary c-btn--sm" :disabled="searching">搜索</button>
@@ -83,7 +83,7 @@ onUnmounted(() => { revision++; flight?.abort(); if (timer) clearTimeout(timer) 
     </span>
   </li>
   </ol>
-  <p v-else class="b-section__text">组里还没有人，用上面的搜索框加。</p>
+  <p v-else class="b-section__text">暂无成员。</p>
   <ActionState :message="action.message.value" :pending="action.pending.value" :uncertain="action.uncertain.value" @retry="action.retry" />
   </section>
 </template>

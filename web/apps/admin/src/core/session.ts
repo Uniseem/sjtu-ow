@@ -22,20 +22,32 @@ export function createAdminSession(api: Requester): AdminSession {
   const message = shallowRef("")
   let generation = 0
 
-  async function refresh(): Promise<void> {
+  let initial: Promise<void> | undefined
+
+  async function read(): Promise<void> {
     const current = ++generation
+    const navigation = getAdminNavigation(api, { unauthorized: "throw" }).catch(() => null)
     const result = await getApiSession(api, { refresh: ready.value }, { unauthorized: "throw" })
     if (current !== generation) return
-    syncFontCSS((result as typeof result & {font_css_path?:string}).font_css_path)
- user.value = result.user
+    syncFontCSS((result as typeof result & { font_css_path?: string }).font_css_path)
+    if (user.value?.id !== result.user?.id) nav.value = []
+    user.value = result.user
     message.value = result.flash ?? ""
     const enters = result.user && (result.user.superuser || result.user.caps.includes("admin.enter"))
-    if (enters) {
-      const navigation = await getAdminNavigation(api, { unauthorized: "throw" })
-      if (current !== generation) return
-      nav.value = navigation.sections
-    } else nav.value = []
     ready.value = true
+    if (!enters) {
+      nav.value = []
+      return
+    }
+    void navigation.then((result) => {
+      if (current === generation && result) nav.value = result.sections
+    })
+  }
+
+  function refresh(): Promise<void> {
+    if (ready.value) return read()
+    initial ??= read().finally(() => { initial = undefined })
+    return initial
   }
 
   function can(capability: string): boolean {

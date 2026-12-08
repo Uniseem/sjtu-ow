@@ -147,7 +147,7 @@ func (s *Service) patchGame(ctx *app.Ctx, in UpdateGameAccountInput) (*GameAccou
 			if !provided {
 				continue
 			}
-			if rank.value != nil && (*rank.value < 0 || *rank.value > Top500Score) {
+			if rank.value != nil && !ValidRankScore(*rank.value) {
 				out.Fields[rank.name] = []string{"非法段位分数"}
 				continue
 			}

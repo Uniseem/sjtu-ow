@@ -1,239 +1,165 @@
 <script setup lang="ts">
-import { showReadError } from "../../core/read-error"
-import { computed, onMounted, onUnmounted, shallowRef, watch } from "vue"
+import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { getApiAdminScrims, getApiAdminTournaments } from "@sjtu-ow/api"
+import { ApiError, getApiAdminScrims, getApiAdminTournaments } from "@sjtu-ow/api"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
 import { useAdminApi } from "../../core/api"
+import { useAdminSession } from "../../core/session"
+import { showReadError } from "../../core/read-error"
 import AdminPage from "../../components/AdminPage.vue"
 import AdminNotice from "../../components/AdminNotice.vue"
 import ActivityPager from "../../components/activities/ActivityPager.vue"
-import {
-  actionHref,
-  activityHref,
-  activityLabel,
-  formatLabel,
-  modeLabel,
-  modeOptions,
-  notifyHref,
-  queryText,
-  record,
-  statusLabel,
-  statusOptions,
-  timestamp,
-} from "./domain"
-import type { ActivityKind, ScrimRow, TournamentRow } from "./domain"
+import { actionHref, activityHref, notifyHref, queryText, statusLabel, statusOptions, timestamp, type ActivityKind } from "./domain"
 
-const props = defineProps<{ kind: ActivityKind }>()
+type Row = {
+  kind: ActivityKind
+  id: number
+  title: string
+  description: string
+  status: string
+  start?: string | null
+  deadline?: string | null
+  listHref: string
+  canCancel: boolean
+  canDelete: boolean
+}
+
 const api = useAdminApi()
+const can = useAdminSession().can
 const route = useRoute()
 const router = useRouter()
-const tournaments = shallowRef<TournamentRow[]>([])
-const scrims = shallowRef<ScrimRow[]>([])
-const pending = shallowRef(true)
-const message = shallowRef("")
-const search = shallowRef(queryText(route.query.q))
-const status = shallowRef(queryText(route.query.status))
-const mode = shallowRef(queryText(route.query.mode))
-let sequence = 0
-let request: AbortController | null = null
-// Form edits take effect after submitting, as on the legacy GET form.
-const appliedSearch = computed(() => Array.from(queryText(route.query.q).trim()).slice(0, 50).join("").toLocaleLowerCase())
-const appliedStatus = computed(() => statusOptions.some((option) => option.value === route.query.status) ? queryText(route.query.status) : "")
-const appliedMode = computed(() => modeOptions.some((option) => option.value === route.query.mode) ? queryText(route.query.mode) : "")
-const filteredTournaments = computed(() => tournaments.value.filter((item) => {
-  return (!appliedSearch.value || `${item.title} ${item.summary}`.toLocaleLowerCase().includes(appliedSearch.value))
-    && (!appliedStatus.value || item.status === appliedStatus.value)
-    && (!appliedMode.value || item.registration_mode === appliedMode.value)
-}))
-const filteredScrims = computed(() => scrims.value.filter((item) => {
-  return (!appliedSearch.value || `${item.title} ${record(item)?.description_plain ?? record(item)?.description ?? ""}`.toLocaleLowerCase().includes(appliedSearch.value))
-    && (!appliedStatus.value || item.status === appliedStatus.value)
-}))
-const perPage = 30
-const pageNumber = computed(() => {
-  const requested = Number(route.query.page)
-  return Number.isSafeInteger(requested) && requested > 0 ? requested : 1
+const events = shallowRef<Row[]>([])
+const pending = ref(true)
+const message = ref("")
+const search = ref(queryText(route.query.q))
+const status = ref(queryText(route.query.status))
+const filtered = computed(() => {
+  const query = queryText(route.query.q).trim().toLocaleLowerCase()
+  const state = queryText(route.query.status)
+  return events.value.filter((item) => (!query || `${item.title} ${item.description}`.toLocaleLowerCase().includes(query))
+    && (!state || state === item.status))
 })
-const count = computed(() => props.kind === "tournaments" ? filteredTournaments.value.length : filteredScrims.value.length)
-
-const pageCount = computed(() => Math.max(1, Math.ceil(count.value / perPage)))
-const currentPage = computed(() => Math.min(pageNumber.value, pageCount.value))
-const visibleTournaments = computed(() => filteredTournaments.value.slice((currentPage.value - 1) * perPage, currentPage.value * perPage))
-const visibleScrims = computed(() => filteredScrims.value.slice((currentPage.value - 1) * perPage, currentPage.value * perPage))
-function pageHref(page: number) {
-  return { path: activityHref(props.kind), query: { ...route.query, page: String(page) } }
-}
-
-function compareActivityTime(a: string | null | undefined, b: string | null | undefined): number {
-  if (!a) return b ? -1 : 0
-  if (!b) return 1
-  return Date.parse(b) - Date.parse(a)
-}
+const perPage = 30
+const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / perPage)))
+const page = computed(() => {
+  const requested = Number(route.query.page)
+  return Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, pageCount.value) : 1
+})
+const visible = computed(() => filtered.value.slice((page.value - 1) * perPage, page.value * perPage))
+let request: AbortController | undefined
 
 async function load(): Promise<void> {
   request?.abort()
-  request = new AbortController()
-  const token = ++sequence
+  const controller = new AbortController()
+  request = controller
   pending.value = true
   message.value = ""
+  const options = { signal: controller.signal }
   try {
-    if (props.kind === "tournaments") {
-      const result = await getApiAdminTournaments(api, { signal: request.signal })
-      if (sequence !== token) return
-      tournaments.value = [...result.tournaments].sort((a, b) => compareActivityTime(a.registration_opens_at, b.registration_opens_at) || b.id - a.id)
-    } else {
-      const result = await getApiAdminScrims(api, { signal: request.signal })
-      if (sequence !== token) return
-      scrims.value = [...result.scrims].sort((a, b) => compareActivityTime(a.starts_at, b.starts_at) || b.id - a.id)
+    if (!can("tournaments.manage") && !can("scrims.manage")) throw new ApiError(403, "forbidden", "没有权限")
+    const [tournaments, scrims] = await Promise.all([
+      can("tournaments.manage") ? getApiAdminTournaments(api, options) : null,
+      can("scrims.manage") ? getApiAdminScrims(api, options) : null,
+    ])
+    if (controller.signal.aborted) return
+    const rows: Row[] = (tournaments?.tournaments ?? []).map((item) => ({
+      kind: "tournaments",
+      id: item.id,
+      title: item.title,
+      description: item.summary,
+      status: item.status,
+      start: item.starts_at,
+      deadline: item.registration_closes_at,
+      listHref: item.registration_mode === "individual"
+        ? `/admin/tournaments/${item.id}/signups/` : `/admin/registrations/?tournament=${item.id}`,
+      canCancel: item.status !== "cancelled" && (item.status !== "draft" || !item.missing.length),
+      canDelete: item.can_delete,
+    }))
+    for (const item of scrims?.scrims ?? []) {
+      rows.push({
+        kind: "scrims",
+        id: item.id,
+        title: item.title,
+        description: (item as typeof item & { description_plain?: string }).description_plain ?? "",
+        status: item.status,
+        start: item.starts_at,
+        deadline: item.signup_deadline,
+        listHref: `/admin/scrims/${item.id}/signups/`,
+        canCancel: item.status !== "cancelled" && (item.status !== "draft" || !item.missing.length),
+        canDelete: item.can_delete,
+      })
     }
+    events.value = rows.sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "") || b.id - a.id)
   } catch (error) {
-    if (sequence !== token || request.signal.aborted) return
+    if (controller.signal.aborted) return
     showReadError(error)
     message.value = error instanceof Error ? error.message : "暂时无法加载，请稍后再试。"
   } finally {
-    if (sequence === token) pending.value = false
+    if (!controller.signal.aborted) pending.value = false
   }
 }
 
-async function filter(): Promise<void> {
-  const query: Record<string, string> = {}
-  if (search.value.trim()) query.q = Array.from(search.value.trim()).slice(0, 50).join("")
-  if (status.value) query.status = status.value
-  if (props.kind === "tournaments" && mode.value) query.mode = mode.value
-  await router.replace({ path: activityHref(props.kind), query })
+function pageHref(number: number) {
+  return { path: "/admin/tournaments/", query: { ...route.query, page: String(number) } }
 }
 
-function noticeSuffix(item: unknown, field: string): string {
-  const count = Number(record(item)?.[field])
-  return Number.isSafeInteger(count) && count > 0 ? `（发过 ${count} 次）` : ""
+function filter(): void {
+  const q = Array.from(search.value.trim()).slice(0, 50).join("")
+  void router.replace({ path: "/admin/tournaments/", query: { q: q || undefined, status: status.value || undefined } })
 }
 
-watch(() => route.query, (query) => {
-  search.value = queryText(query.q)
-  status.value = queryText(query.status)
-  mode.value = queryText(query.mode)
-})
-watch(() => props.kind, load)
 onMounted(load)
-onUnmounted(() => { sequence += 1; request?.abort() })
+onUnmounted(() => request?.abort())
 </script>
 
 <template>
-  <AdminPage :title="activityLabel(kind)" section="activities">
+  <AdminPage title="赛事" section="activities">
     <template #actions>
-      <RouterLink class="c-btn c-btn--primary c-btn--sm" :to="`${activityHref(kind)}new/`"><CIcon name="plus" />新建{{ activityLabel(kind) }}</RouterLink>
+      <RouterLink v-if="can('tournaments.manage')" class="c-btn c-btn--primary" to="/admin/tournaments/new/"><CIcon name="plus" />新建赛事</RouterLink>
     </template>
     <form class="b-filters" role="search" @submit.prevent="filter">
-      <input v-model="search" class="c-input" type="search" name="q" :maxlength="50" :placeholder="kind === 'tournaments' ? '搜标题、简介' : '搜标题、说明'" :aria-label="kind === 'tournaments' ? '搜赛事' : '搜内战'">
+      <input v-model="search" class="c-input" type="search" name="q" :maxlength="50" placeholder="搜索赛事" aria-label="搜索赛事">
       <select v-model="status" class="c-input" name="status" aria-label="状态" @change="filter">
         <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
       </select>
-      <select v-if="kind === 'tournaments'" v-model="mode" class="c-input" name="mode" aria-label="报名方式" @change="filter">
-        <option value="">全部报名方式</option>
-        <option v-for="option in modeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-      </select>
-      <button class="c-btn c-btn--secondary c-btn--sm" type="submit">筛选</button>
+      <button class="c-btn c-btn--secondary" type="submit">搜索</button>
     </form>
     <p v-if="pending" role="status">正在加载…</p>
     <AdminNotice v-else-if="message" :message="message" kind="error" />
-    <template v-else>
-      <table v-if="kind === 'tournaments' && filteredTournaments.length" class="c-table c-table--stack">
-        <thead>
-          <tr>
-            <th scope="col">{{ activityLabel(kind) }}</th>
-            <th scope="col">状态</th>
-            <th scope="col">报名开始</th>
-            <th scope="col">报名截止</th>
-            <th scope="col">待审核</th>
-            <th scope="col"><span class="sr-only">操作</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in visibleTournaments" :key="item.id" :data-tournament-row="item.id">
-            <td>
-              <RouterLink class="b-title" :to="activityHref('tournaments', item.id)">{{ item.title || '（未命名赛事）' }}</RouterLink><span class="b-sub">{{ modeLabel(item.registration_mode) }}</span>
-            </td>
-            <td data-label="状态">{{ statusLabel(item.status) }}</td>
-            <td data-label="报名开始">{{ item.registration_opens_at ? timestamp(item.registration_opens_at) : '' }}</td>
-            <td data-label="报名截止">{{ item.registration_closes_at ? timestamp(item.registration_closes_at) : '' }}</td>
-            <td data-label="待审核">
-              <RouterLink v-if="item.pending_count" class="c-link" data-pending :to="`/admin/registrations/?tournament=${item.id}&status=pending`">{{ item.pending_count }} 份</RouterLink>
-              <span v-else>—</span>
-            </td>
-            <td>
-              <div class="b-rowacts">
-                <RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="activityHref('tournaments', item.id)">编辑</RouterLink>
-                <details class="b-more c-menu">
-                  <summary aria-label="更多操作">更多<CIcon name="chevron-down" class="size-4" /></summary>
-                  <div class="c-menu__panel">
-                    <RouterLink v-if="item.status === 'draft'" :to="actionHref('tournaments', item.id, 'publish')">发布</RouterLink>
-                    <RouterLink v-if="item.status === 'published'" :to="notifyHref('tournaments', item.id)">通知全体成员{{ noticeSuffix(item, 'everyone_notices') }}</RouterLink>
-                    <RouterLink v-if="item.status === 'published'" :to="notifyHref('tournaments', item.id, true)">通知报名的人{{ noticeSuffix(item, 'participant_notices') }}</RouterLink>
-                    <RouterLink v-if="item.status === 'published'" :to="actionHref('tournaments', item.id, 'finish')">标记为已结束</RouterLink>
-                    <RouterLink :to="`/admin/registrations/?tournament=${item.id}&status=pending`">审核报名</RouterLink>
-                    <RouterLink v-if="item.registration_mode === 'individual'" :to="`/admin/tournaments/${item.id}/teams/`">队伍编排</RouterLink>
-                    <RouterLink :to="`/admin/tournaments/copy/${item.id}/`">复制</RouterLink>
-                    <RouterLink v-if="item.status !== 'cancelled' && (item.status !== 'draft' || !item.missing.length)" class="is-danger" :to="actionHref('tournaments', item.id, 'cancel')">取消赛事</RouterLink>
-                    <RouterLink v-if="record(item)?.can_delete === true" class="is-danger" :to="actionHref('tournaments', item.id, 'delete')">删除</RouterLink>
-                  </div>
-                </details>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <table v-else-if="kind === 'scrims' && filteredScrims.length" class="c-table c-table--stack">
-        <thead>
-          <tr>
-            <th scope="col">{{ activityLabel(kind) }}</th>
-            <th scope="col">状态</th>
-            <th scope="col">规格</th>
-            <th scope="col">开始</th>
-            <th scope="col">报名截止</th>
-            <th scope="col" class="is-num">报名</th>
-            <th scope="col"><span class="sr-only">操作</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in visibleScrims" :key="item.id" :data-scrim-row="item.id">
-            <td><RouterLink class="b-title" :to="activityHref('scrims', item.id)">{{ item.title || '（未命名内战）' }}</RouterLink></td>
-            <td data-label="状态">{{ statusLabel(item.status) }}</td>
-            <td data-label="规格">{{ item.format_label || formatLabel(item.format) }}</td>
-            <td data-label="开始">{{ item.starts_at ? timestamp(item.starts_at) : '' }}</td>
-            <td data-label="报名截止">{{ item.signup_deadline ? timestamp(item.signup_deadline) : '' }}</td>
-            <td data-label="报名" class="is-num">{{ item.signup_total }}</td>
-            <td>
-              <div class="b-rowacts">
-                <RouterLink class="c-btn c-btn--quiet c-btn--sm" :to="activityHref('scrims', item.id)">编辑</RouterLink>
-                <details class="b-more c-menu">
-                  <summary aria-label="更多操作">更多<CIcon name="chevron-down" class="size-4" /></summary>
-                  <div class="c-menu__panel">
-                    <RouterLink v-if="item.status === 'draft'" :to="actionHref('scrims', item.id, 'publish')">发布</RouterLink>
-                    <RouterLink v-if="item.status === 'published'" :to="notifyHref('scrims', item.id)">通知全体成员{{ noticeSuffix(item, 'everyone_notices') }}</RouterLink>
-                    <RouterLink v-if="item.status === 'published'" :to="notifyHref('scrims', item.id, true)">通知报名的人{{ noticeSuffix(item, 'participant_notices') }}</RouterLink>
-                    <RouterLink v-if="item.status === 'published'" :to="actionHref('scrims', item.id, 'finish')">标记为已结束</RouterLink>
-                    <RouterLink v-if="item.status !== 'draft'" :to="`/admin/scrims/${item.id}/split/`">分队</RouterLink>
-                    <RouterLink :to="`/admin/scrims/copy/${item.id}/`">复制</RouterLink>
-                    <RouterLink v-if="item.status !== 'cancelled' && (item.status !== 'draft' || !item.missing.length)" class="is-danger" :to="actionHref('scrims', item.id, 'cancel')">取消内战</RouterLink>
-                    <RouterLink v-if="item.can_delete" class="is-danger" :to="actionHref('scrims', item.id, 'delete')">删除</RouterLink>
-                  </div>
-                </details>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <CEmpty
-        v-if="!count"
-        :title="kind === 'tournaments' ? '没有赛事' : '没有内战'"
-        :message="kind === 'tournaments' ? '换个筛选条件，或者新建一项。' : '换个筛选条件，或者新建一场。'"
-        :action-url="`${activityHref(kind)}new/`"
-        :action-label="kind === 'tournaments' ? '新建赛事' : '新建内战'"
-      />
-      <ActivityPager :page="currentPage" :pages="pageCount" :previous="pageHref(currentPage - 1)" :next="pageHref(currentPage + 1)" />
-    </template>
+    <table v-else-if="visible.length" class="c-table c-table--stack">
+      <thead><tr><th scope="col">赛事</th><th scope="col">状态</th><th scope="col">比赛时间</th><th scope="col">报名截止</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+      <tbody>
+        <tr v-for="item in visible" :key="item.kind + ':' + item.id">
+          <td><RouterLink class="b-title" :to="activityHref(item.kind, item.id)">{{ item.title || '（未命名赛事）' }}</RouterLink></td>
+          <td data-label="状态">{{ statusLabel(item.status) }}</td>
+          <td data-label="比赛时间">{{ timestamp(item.start) }}</td>
+          <td data-label="报名截止">{{ timestamp(item.deadline) }}</td>
+          <td>
+            <div class="b-rowacts">
+              <RouterLink v-if="item.status !== 'draft'" class="c-btn c-btn--secondary c-btn--sm" :to="item.listHref">报名名单</RouterLink>
+              <details class="b-more c-menu">
+                <summary aria-label="更多操作">更多<CIcon name="chevron-down" class="size-4" /></summary>
+                <div class="c-menu__panel">
+                  <RouterLink :to="activityHref(item.kind, item.id)">编辑</RouterLink>
+                  <RouterLink v-if="item.status === 'draft'" :to="actionHref(item.kind, item.id, 'publish')">发布</RouterLink>
+                  <template v-if="item.status === 'published'">
+                    <RouterLink :to="notifyHref(item.kind, item.id)">通知全体成员</RouterLink>
+                    <RouterLink :to="notifyHref(item.kind, item.id, true)">通知报名者</RouterLink>
+                    <RouterLink :to="actionHref(item.kind, item.id, 'finish')">标记为已结束</RouterLink>
+                  </template>
+                  <RouterLink :to="`/admin/${item.kind}/copy/${item.id}/`">复制</RouterLink>
+                  <RouterLink v-if="item.canCancel" class="is-danger" :to="actionHref(item.kind, item.id, 'cancel')">取消赛事</RouterLink>
+                  <RouterLink v-if="item.canDelete" class="is-danger" :to="actionHref(item.kind, item.id, 'delete')">删除</RouterLink>
+                </div>
+              </details>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <CEmpty v-else title="没有符合条件的赛事" />
+    <ActivityPager v-if="!pending && !message" :page="page" :pages="pageCount" :previous="pageHref(page - 1)" :next="pageHref(page + 1)" />
     <button v-if="message" type="button" class="c-btn c-btn--secondary" @click="load">重试</button>
   </AdminPage>
 </template>

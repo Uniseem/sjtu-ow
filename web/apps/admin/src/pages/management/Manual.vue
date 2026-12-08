@@ -10,7 +10,6 @@ const resource = useResource(() => true, signal => getApiAdminManual(api, { sign
 </script>
 <template>
   <AdminPage title="后台手册" section="手册">
-    <p class="b-section__text">下面只列和你的身份有关的部分。每一步写了做什么、在哪儿、会发生什么。</p>
     <ResourceState :pending="resource.pending.value" :message="resource.message.value" :status="resource.status.value" :empty="!resource.data.value?.parts.length" empty-text="没有与你的权限相关的手册内容。" @retry="resource.refresh" />
     <nav v-if="(resource.data.value?.parts.length ?? 0) > 1" class="b-chips" aria-label="目录">
       <a v-for="part in resource.data.value?.parts" :key="part.key" :href="`#manual-${part.key}`">{{ part.title }}</a>

@@ -24,6 +24,7 @@ export type Rendered =
       head: string
       state: { data: PageData | null; viewer: Viewer } | null
       viewer: Viewer
+      modules: Set<string>
     }
 
 export type RenderOpts = {
@@ -109,9 +110,10 @@ export async function render(url: string, opts: RenderOpts): Promise<Rendered> {
  app.provide(VIEWER, viewer)
   app.provide(API, api)
   app.provide("page-data", loadR.value)
-  const html = await renderToString(app)
+  const modules = new Set<string>()
+  const html = await renderToString(app, { modules })
   const tags = await renderSSRHead(head)
-  return { kind: "page", status: loadR.value.status ?? 200, html, head: tags.headTags, state: { data: loadR.value, viewer }, viewer }
+  return { kind: "page", status: loadR.value.status ?? 200, html, head: tags.headTags, state: { data: loadR.value, viewer }, viewer, modules }
 }
 
 // Which error page a failed call becomes: 403, 404 and 429 as they are; Go

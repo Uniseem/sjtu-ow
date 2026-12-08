@@ -1,4 +1,4 @@
-import type { Router } from "vue-router"
+import { loadRouteLocation, type Router } from "vue-router"
 import { flushBeforeLeave } from "@sjtu-ow/shared/leave"
 
 /** Plain links retain the legacy address and work without interception. Only
@@ -19,6 +19,19 @@ export function installAdminLinks(router: Router): () => void {
     await router.push(url.pathname + url.search + url.hash)
   }
   const listener = (event: MouseEvent) => { void navigate(event) }
+  function warm(event: Event): void {
+    if (!(event.target instanceof Element)) return
+    const link = event.target.closest<HTMLAnchorElement>(".b-nav a[href], .b-tabs a[href]")
+    if (!link || link.origin !== location.origin || !link.pathname.startsWith("/admin/")) return
+    const target = router.resolve(link.pathname + link.search)
+    if (target.fullPath !== router.currentRoute.value.fullPath) void loadRouteLocation(target).catch(() => {})
+  }
   document.addEventListener("click", listener)
-  return () => document.removeEventListener("click", listener)
+  document.addEventListener("pointerover", warm)
+  document.addEventListener("focusin", warm)
+  return () => {
+    document.removeEventListener("click", listener)
+    document.removeEventListener("pointerover", warm)
+    document.removeEventListener("focusin", warm)
+  }
 }

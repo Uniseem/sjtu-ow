@@ -118,7 +118,7 @@ useHead({ title: "联系方式 · SJTU-OW", meta: [{ name: "robots", content: "n
       <CEmpty
         v-if="!profile.contacts.length"
         title="还没有联系方式"
-        message="至少填写 1 种联系方式后才能报名赛事和内战。"
+        message="至少填写 1 种联系方式后才能报名赛事。"
       />
       <div id="create-contact">
         <ContactCreate v-if="newItem" @created="created" />

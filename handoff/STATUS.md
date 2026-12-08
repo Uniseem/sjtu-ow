@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 309 正式站已在 Bero 启用第三方登录，镜像 309-d91bd5e，公网经德国 Zgo 回源。
-round: 309-social-login（已发布）
-next_frontend: 正式站登录页仅提供微信、Google 与 GitHub。业务认证页使用 SJTU-OW 显示信息。
-next_backend: 登录使用独立 OIDC 应用、授权码与 PKCE。原超管和既有两篇文章、一场赛事、一场内战已清理。新账号默认普通权限。
-updated: 2026-12-08
-blocked_on: 真实账户同意第三方授权和返回本站的流程未代验
+milestone: 310 已发布至 Bero，镜像 310-7ca773f，通过德国 Zgo 公网入口。
+round: 310-events-and-navigation（已发布，自查通过）
+next_frontend: 统一赛事入口与个人报名，支持翡翠段位。后台使用响应式工作区，缩短首屏及换页资源等待。
+next_backend: 历史报名仍可查询，编队和分队写入关闭。公开页面、后台访客门禁、worker 与四项健康检查通过。
+updated: 2026-12-09
+blocked_on: 公网真实账号第三方授权和报名未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**310 已发布**。统一赛事和报名，增加翡翠，减少前台及后台串行等待。见 [310 报告](rounds/310-events-and-navigation/report.md)。
 
 **309 已发布**。只保留三种第三方登录，旧邮箱密码入口关闭。正式数据清理及验收见 [309 报告](rounds/309-social-login/report.md)。
 
@@ -213,14 +215,14 @@ blocked_on: 真实账户同意第三方授权和返回本站的流程未代验
 
 ## 最近轮次
 
-**307（2026-11-09，正式部署完成）**：复用306-564bb9a制品，按当前Bero私有生产JSON只更新三个应用image。原库/媒体备份留生产，schema36/库inode/业务计数/密码哈希、私有环境/卷/网络/端口保持，proxy未重建；新worker启动/心跳、健康四项及260资产/二进制摘要通过。17:08:12服务校验完成，公网复验76视图/16次入口摘要通过，验证会话全部注销；首次脚本异步跳转误判保留。自查通过，未做全量迁移验收。见 rounds/307-production-ui-rollout/。
+**310（2026-12-09，正式发布）**：统一赛事和报名、支持翡翠、优化页面加载及后台布局。远端整组、浏览器及公网检查通过。见 [310 报告](rounds/310-events-and-navigation/report.md)。
 
-**306（2026-11-09，正式发布准备，部分完成）**：用户已授权部署；精确564bb9a导出构建Go/Web镜像306-564bb9a，非root260资产复制及Go1.26.10核对通过。真实镜像/Caddy/独立虚构库20视图通过，制品78MB及证据取回。生产SSH主机身份与旧记录不一致，已请求用户确认；未跳过校验、未登录生产，实际备份/部署/上线验收未执行。见 rounds/306-production-ui-release/。
+**309（2026-12-08，正式发布）**：三个第三方登录入口、独立统一认证客户端与授权范围内的旧数据清理。见 [309 报告](rounds/309-social-login/report.md)。
 
-**305（2026-11-09，前后台组件打磨）**：统一控件、焦点、触屏、浮层动效、减少动态效果、卡片和反馈，修编辑器、排版、表格、标签分组与单标签导航。VPS整组、300视图/570样张、管理6组合、Chromium145和WebKit1.63的100项专项通过；最后图片减少动态效果修正后的Web及双引擎图片/按下/门禁/导航退出0。242仅为源码盘点，自查通过；WebKit1.64上游回归/所有原始失败保留，项目依赖及CSP不改，未部署。见 rounds/305-frontend-component-polish/。
+**308（2026-12-08，正式发布）**：移除 AI 巡查任务与设置，保留人工复核。见 [308 报告](rounds/308-retire-ai-patrol/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 [307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
