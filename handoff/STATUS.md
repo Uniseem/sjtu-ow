@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 正式站在 Bero 运行 Vue3 SSR + Go。308 于 2026-12-08 北京时间 20:41 完成发布，镜像 308-1118d40，公网仍经德国 Zgo 回源。
-round: 308-retire-ai-patrol（已正式部署，自查通过）
-next_frontend: 全站设置、上线清单和文章编辑页撤下 AI 巡查入口。保留已有内容审核记录、人工复核和 SMTP 设置。
-next_backend: 生产 Go 1.26.11、Node 24.23.0，停止自动送审和巡查定时。健康四项通过，新 worker 已推进定时发布。原数据卷和 schema36 保留。
+milestone: 309 正式站已在 Bero 启用第三方登录，镜像 309-d91bd5e，公网经德国 Zgo 回源。
+round: 309-social-login（已发布）
+next_frontend: 正式站登录页仅提供微信、Google 与 GitHub。业务认证页使用 SJTU-OW 显示信息。
+next_backend: 登录使用独立 OIDC 应用、授权码与 PKCE。原超管和既有两篇文章、一场赛事、一场内战已清理。新账号默认普通权限。
 updated: 2026-12-08
-blocked_on: 无
+blocked_on: 真实账户同意第三方授权和返回本站的流程未代验
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**309 已发布**。只保留三种第三方登录，旧邮箱密码入口关闭。正式数据清理及验收见 [309 报告](rounds/309-social-login/report.md)。
 
 **308 已正式发布**。自动送审、巡查排程和 AI 后台设置已撤下。旧审核记录可人工复核。公网首页、后台设置资源及生产健康通过。见 [308 报告](rounds/308-retire-ai-patrol/report.md)。
 

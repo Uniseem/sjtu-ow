@@ -1,7 +1,11 @@
 <script lang="ts">
 import type { LoadCtx } from "../router"
 import { safeNext } from "@sjtu-ow/shared/navigation"
-export function load(ctx: LoadCtx) { return { title: "注册", next: safeNext(ctx.query.next, "/me/") } }
+import { PageRedirect } from "@sjtu-ow/shared/navigation"
+export async function load(ctx: LoadCtx) {
+  if ((await ctx.viewer()).site?.social_login === true) throw new PageRedirect("/accounts/login/")
+  return { title: "注册", next: safeNext(ctx.query.next, "/me/") }
+}
 </script>
 <script setup lang="ts">
 import { computed, inject, ref } from "vue"

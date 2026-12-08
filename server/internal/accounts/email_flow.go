@@ -29,7 +29,7 @@ func (s *Service) EmailChangeState(ctx *app.Ctx) (*EmailState, error) {
 	if u == nil || !u.IsActive {
 		return nil, api.Unauthorized("账号不存在或已停用")
 	}
-	out := &EmailState{Email: u.Email}
+	out := &EmailState{Email: visibleAccountEmail(u.Email)}
 	sess, err := s.sessions.Lookup(ctx.Context, ctx.SessionToken)
 	if err != nil {
 		return nil, err

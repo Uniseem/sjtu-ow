@@ -7,11 +7,13 @@ import (
 )
 
 func (m *Module) registerAccountFlows(r *api.Registry) {
-	api.Get(r, "/api/auth/verify-email/state", api.Public, m.signupCodeState)
-	api.Get(r, "/api/auth/reset-password/code-state", api.Public, m.resetCodeState)
-	api.Post(r, "/api/auth/reset-password/verify", api.Public, m.verifyResetCode, api.Limit(ratelimit.AuthResetPasswordConfirm))
-	api.Get(r, "/api/auth/reset-password/state", api.Public, m.resetState, api.Limit(ratelimit.AuthResetPasswordConfirm))
-	api.Post(r, "/api/auth/reset-password/complete", api.Public, m.completeReset, api.Limit(ratelimit.AuthResetPasswordConfirm))
+	if m.svc.oidcLogin == nil {
+		api.Get(r, "/api/auth/verify-email/state", api.Public, m.signupCodeState)
+		api.Get(r, "/api/auth/reset-password/code-state", api.Public, m.resetCodeState)
+		api.Post(r, "/api/auth/reset-password/verify", api.Public, m.verifyResetCode, api.Limit(ratelimit.AuthResetPasswordConfirm))
+		api.Get(r, "/api/auth/reset-password/state", api.Public, m.resetState, api.Limit(ratelimit.AuthResetPasswordConfirm))
+		api.Post(r, "/api/auth/reset-password/complete", api.Public, m.completeReset, api.Limit(ratelimit.AuthResetPasswordConfirm))
+	}
 	api.Get(r, "/api/auth/email/state", api.Member, m.emailState)
 	api.Delete(r, "/api/auth/email/change", api.Member, m.cancelEmailChange, api.NoLimit("只删除当前账号的待验证邮箱"))
 }

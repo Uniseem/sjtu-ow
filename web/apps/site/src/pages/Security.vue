@@ -6,7 +6,7 @@ import { httpError } from "../router"
 export async function load(ctx: LoadCtx) {
   const viewer = await ctx.viewer()
   if (!viewer.user) throw httpError(401)
-  return { title: "账号安全", user: viewer.user, announcements: await getApiMeAnnouncements(ctx.api) }
+  return { title: "账号安全", user: viewer.user, social: viewer.site?.social_login === true, announcements: await getApiMeAnnouncements(ctx.api) }
 }
 </script>
 
@@ -29,7 +29,7 @@ import { useMutation } from "../use-mutation"
 import { useAccountForm, finishAccountAction } from "../account-form"
 import { downloadJSON } from "../upload"
 
-const data = requirePageData(inject<{ user: ViewerUser; announcements: { accepts: boolean } }>("page-data"))
+const data = requirePageData(inject<{ user: ViewerUser; social: boolean; announcements: { accepts: boolean } }>("page-data"))
 const api = useApi()
 const accepts = ref(data.announcements.accepts)
 const notice = ref("")
@@ -66,7 +66,7 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
     <section aria-labelledby="me-login">
       <SectionHead title="登录" heading-id="me-login" />
       <ul class="c-rows max-w-3xl">
-        <li class="c-row c-row--plain">
+        <li v-if="!data.social" class="c-row c-row--plain">
           <div class="c-row__main">
             <h3 class="c-row__title">密码</h3>
             <p class="c-row__text">登录时用的密码。</p>
@@ -76,7 +76,7 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
         <li class="c-row c-row--plain">
           <div class="c-row__main">
             <h3 class="c-row__title">邮箱</h3>
-            <p class="c-row__text">用于登录和接收验证码，只有你自己和超级管理员能看到。</p>
+            <p class="c-row__text">{{ data.social ? "用于接收网站通知。" : "用于登录和接收验证码，只有你自己和超级管理员能看到。" }}</p>
           </div>
           <a href="/accounts/email/" class="c-btn c-btn--secondary">修改邮箱</a>
         </li>

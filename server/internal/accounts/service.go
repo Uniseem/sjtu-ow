@@ -38,6 +38,7 @@ type AvatarUploader interface {
 
 // Service 是账号域的业务服务。
 type Service struct {
+	oidcLogin     *oidcLogin
 	fontCSSReader func(context.Context) (string, error)
 	d             *db.DB
 	store         *Store
@@ -1067,7 +1068,7 @@ func (s *Service) BuildViewer(ctx context.Context, userID int64) (*app.Viewer, e
 	return &app.Viewer{
 		ID:            u.ID,
 		Nickname:      u.Nickname,
-		Email:         u.Email,
+		Email:         visibleAccountEmail(u.Email),
 		Disabled:      false,
 		EmailVerified: u.EmailVerified(),
 		Superuser:     u.IsSuperuser,
@@ -1325,7 +1326,7 @@ func (s *Service) GetProfile(ctx *app.Ctx) (*ProfileResult, error) {
 		PersonalContext: personal,
 		ID:              u.ID,
 		Nickname:        u.Nickname,
-		Email:           u.Email,
+		Email:           visibleAccountEmail(u.Email),
 		IsSJTU:          u.IsSJTU,
 		Motto:           u.Motto,
 		MainRole:        u.MainRole,
@@ -1787,9 +1788,16 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAcc
 		return nil, api.Unauthorized("账号不存在或已停用")
 	}
 
-	match, _, err := auth.Verify(ctx.Context, u.PasswordHash, in.Password)
-	if err != nil || !match {
-		return nil, api.InvalidFields(map[string][]string{"password": {"当前密码不正确。"}})
+	if s.oidcLogin != nil {
+		sess, err := s.sessions.Lookup(ctx.Context, ctx.SessionToken)
+		if err != nil || sess == nil || sess.UserID != u.ID || !sess.RecentlyReauthed(s.clock.Now()) {
+			return nil, api.NewErr(400, "reauth_required", "请先重新确认身份。")
+		}
+	} else {
+		match, _, err := auth.Verify(ctx.Context, u.PasswordHash, in.Password)
+		if err != nil || !match {
+			return nil, api.InvalidFields(map[string][]string{"password": {"当前密码不正确。"}})
+		}
 	}
 
 	// 在任队长的用户不能注销（规则 29）
@@ -1808,6 +1816,11 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAcc
 		keepBatch = ctx.Letters.Key
 	}
 	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
+		if s.oidcLogin != nil {
+			if _, err := tx.ExecContext(txCtx, "DELETE FROM oidc_identities WHERE user_id = ?", u.ID); err != nil {
+				return err
+			}
+		}
 		var active, captain int
 		if err := tx.QueryRowContext(txCtx, `SELECT is_active FROM users WHERE id = ?`, u.ID).Scan(&active); err != nil {
 			return err

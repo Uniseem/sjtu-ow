@@ -2,8 +2,8 @@
 import type { LoadCtx } from "../router"
 import { loadPersonal } from "../personal"
 
-export function load(ctx: LoadCtx) {
-  return loadPersonal(ctx, "注销账号")
+export async function load(ctx: LoadCtx) {
+  return { ...await loadPersonal(ctx, "注销账号"), social: (await ctx.viewer()).site?.social_login === true }
 }
 </script>
 
@@ -22,7 +22,7 @@ import { useMutation } from "../use-mutation"
 import { useAccountForm, finishAccountAction } from "../account-form"
 import { downloadJSON } from "../upload"
 
-const data = requirePageData(inject<PersonalPageData>("page-data"))
+const data = requirePageData(inject<PersonalPageData & { social: boolean }>("page-data"))
 const user = usePersonalUser(data.profile)
 const api = useApi()
 const password = ref("")
@@ -63,7 +63,7 @@ useHead({ title: "注销账号 · SJTU-OW", meta: [{ name: "robots", content: "n
             <li>邮箱、游戏 ID、联系方式会被删除，昵称改为「已注销用户」</li>
             <li>你会退出所有战队，内战报名会被取消</li>
             <li>已经提交的赛事报名名单会保留提交时的记录；你署名的文章会保留，署名显示「已注销用户」</li>
-            <li>之后可以用同一个邮箱重新注册一个新账号</li>
+            <li>之后可以重新注册一个新账号</li>
           </ul>
         </div>
       </div>
@@ -92,7 +92,8 @@ useHead({ title: "注销账号 · SJTU-OW", meta: [{ name: "robots", content: "n
           :pending="mutation.pending.value"
           @retry="mutation.retry"
         />
-        <CField label="当前密码" input-id="id_password" required :errors="mutation.fields.value.password">
+        <p v-if="data.social"><a href="/accounts/reauthenticate/?next=/me/delete/" class="c-link">重新确认第三方登录</a>后可以注销账号。</p>
+        <CField v-if="!data.social" label="当前密码" input-id="id_password" required :errors="mutation.fields.value.password">
           <input
             id="id_password"
             v-model="password"

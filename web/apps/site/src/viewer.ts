@@ -12,7 +12,7 @@ export type Viewer = {
   user: ViewerUser | null
   flash?: string
   font_css_path?: string
-  site?: { url: string; description: string; default_share_image_id: number | null }
+  site?: { url: string; description: string; default_share_image_id: number | null; social_login?: boolean }
 }
 
 export const VIEWER: InjectionKey<Viewer> = Symbol("viewer")

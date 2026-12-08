@@ -244,6 +244,9 @@ func runServe() error {
 	}
 	defer d.Close()
 	acctSvc := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), ratelimit.NewEnforcer(d, nil))
+	if err := acctSvc.ConfigureOIDC(context.Background(), os.Getenv("OIDC_ISSUER"), os.Getenv("OIDC_CLIENT_ID"), os.Getenv("OIDC_CLIENT_SECRET")); err != nil {
+		return err
+	}
 	contentStore := content.NewStore(d)
 	contentSvc := content.NewService(contentStore, cfg.SiteURL).WithTestEnvironment(cfg.TestEnvironment)
 	commentsStore := comments.NewStore(d)
@@ -278,6 +281,7 @@ func runServe() error {
 	todoSvc := todo.NewService(d)
 
 	reg := buildRegistry(acctSvc, contentSvc, commentsSvc, searchSvc, mediaSvc, teamsSvc, membersSvc, tournamentsSvc, scrimsSvc, moderationSvc, notifySvc, agendaSvc, settingsSvc, auditMod, activitySvc, manualMod, todoSvc, registryOptions{data: d, mediaDir: cfg.MediaDir, dataDir: cfg.DataDir, previewResolver: viewerOf(d, acctSvc), testEnvironment: cfg.TestEnvironment})
+	acctSvc.OIDCRoutes(reg)
 	h := serve.Handler(d, cfg.DataDir, reg, viewerOf(d, acctSvc),
 		api.WithTrustedProxies(cfg.TrustedProxies),
 		api.WithLimiter(ratelimit.NewEnforcer(d, nil)),

@@ -3,6 +3,7 @@ import type { LoadCtx } from "../router"
 import { getApiAuthResetPasswordCodeState } from "@sjtu-ow/api"
 import { PageRedirect } from "@sjtu-ow/shared/navigation"
 export async function load(ctx: LoadCtx) {
+  if ((await ctx.viewer()).site?.social_login === true) throw new PageRedirect("/accounts/login/")
   const state = await getApiAuthResetPasswordCodeState(ctx.api)
   if (!state.active || !state.email) throw new PageRedirect("/accounts/login/")
   const email = state.email

@@ -1,5 +1,10 @@
 <script lang="ts">
-export function load() { return { title: "修改密码" } }
+import { PageRedirect } from "@sjtu-ow/shared/navigation"
+import type { LoadCtx } from "../router"
+export async function load(ctx: LoadCtx) {
+  if ((await ctx.viewer()).site?.social_login === true) throw new PageRedirect("/me/security/")
+  return { title: "修改密码" }
+}
 </script>
 <script setup lang="ts">
 import { ref } from "vue"

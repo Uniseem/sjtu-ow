@@ -38,6 +38,7 @@ type SessionOut struct {
 // SessionSite is the public metadata needed by every document, including guests.
 // SMTP and business credentials never belong in this projection.
 type SessionSite struct {
+	SocialLogin         bool   `json:"social_login,omitempty"`
 	URL                 string `json:"url"`
 	Description         string `json:"description"`
 	DefaultShareImageID *int64 `json:"default_share_image_id"`
@@ -325,26 +326,30 @@ func (m *Module) Routes(r *api.Registry) {
 	m.registerAccountFlows(r)
 	// 会话与认证
 	api.Get(r, "/api/session", api.Public, m.getSession)
-	api.Post(r, "/api/auth/register", api.Public, m.register,
-		api.Limit(ratelimit.AuthSignup))
-	api.Post(r, "/api/auth/verify-email", api.Public, m.verifyEmail,
-		api.Limit(ratelimit.AuthVerifyEmail))
-	api.Post(r, "/api/auth/resend-code", api.Public, m.resendCode,
-		api.Limit(ratelimit.AuthResendEmailCode))
-	api.Post(r, "/api/auth/reset-password", api.Public, m.resetPassword,
-		api.Limit(ratelimit.AuthResetPassword))
-	api.Post(r, "/api/auth/reset-password/confirm", api.Public, m.resetPasswordConfirm,
-		api.Limit(ratelimit.AuthResetPasswordConfirm))
-	api.Post(r, "/api/auth/change-password", api.Member, m.changePassword,
-		api.Limit(ratelimit.AuthChangePassword))
 	api.Post(r, "/api/auth/logout", api.Member, m.logout,
 		api.NoLimit("退出登录无需限流"))
-	api.Post(r, "/api/auth/login", api.Public, m.login,
-		api.Limit(ratelimit.AuthLogin))
+	if m.svc.oidcLogin == nil {
+		api.Post(r, "/api/auth/register", api.Public, m.register,
+			api.Limit(ratelimit.AuthSignup))
+		api.Post(r, "/api/auth/verify-email", api.Public, m.verifyEmail,
+			api.Limit(ratelimit.AuthVerifyEmail))
+		api.Post(r, "/api/auth/resend-code", api.Public, m.resendCode,
+			api.Limit(ratelimit.AuthResendEmailCode))
+		api.Post(r, "/api/auth/reset-password", api.Public, m.resetPassword,
+			api.Limit(ratelimit.AuthResetPassword))
+		api.Post(r, "/api/auth/reset-password/confirm", api.Public, m.resetPasswordConfirm,
+			api.Limit(ratelimit.AuthResetPasswordConfirm))
+		api.Post(r, "/api/auth/change-password", api.Member, m.changePassword,
+			api.Limit(ratelimit.AuthChangePassword))
+		api.Post(r, "/api/auth/login", api.Public, m.login,
+			api.Limit(ratelimit.AuthLogin))
+	}
 
 	// 重认证与改邮箱 (规则 6、7)
-	api.Post(r, "/api/auth/reauthenticate", api.Member, m.reauthenticate,
-		api.Limit(ratelimit.AuthReauthenticate))
+	if m.svc.oidcLogin == nil {
+		api.Post(r, "/api/auth/reauthenticate", api.Member, m.reauthenticate,
+			api.Limit(ratelimit.AuthReauthenticate))
+	}
 	api.Post(r, "/api/auth/email/change", api.Member, m.requestEmailChange,
 		api.Limit(ratelimit.AuthManageEmail))
 	api.Post(r, "/api/auth/email/change/confirm", api.Member, m.confirmEmailChange,
@@ -409,7 +414,7 @@ func (m *Module) Routes(r *api.Registry) {
 }
 
 func (m *Module) getSession(ctx *app.Ctx, in SessionIn) (SessionOut, error) {
-	site := SessionSite{URL: m.svc.siteURL}
+	site := SessionSite{URL: m.svc.siteURL, SocialLogin: m.svc.oidcLogin != nil}
 	if err := m.svc.d.ReadPool().QueryRowContext(ctx.Context, `SELECT site_description,default_share_image_id FROM site_settings WHERE id=1`).Scan(&site.Description, &site.DefaultShareImageID); err != nil {
 		return SessionOut{}, err
 	}
@@ -459,7 +464,7 @@ func (m *Module) getSession(ctx *app.Ctx, in SessionIn) (SessionOut, error) {
 			PersonalContext:  personal,
 			ID:               u.ID,
 			Nickname:         u.Nickname,
-			Email:            u.Email,
+			Email:            visibleAccountEmail(u.Email),
 			Admin:            RunsAdmin(u, ctx.Viewer),
 			Superuser:        u.IsSuperuser || (ctx.Viewer != nil && ctx.Viewer.Superuser),
 			Caps:             caps,

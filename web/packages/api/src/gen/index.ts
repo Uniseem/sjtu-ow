@@ -1481,7 +1481,7 @@ export interface GetApiSessionQuery {
 
 export interface GetApiSessionOut {
   font_css_path?: string;
-  site?: {   url: string;   description: string;   default_share_image_id: number | null; };
+  site?: {   social_login?: boolean;   url: string;   description: string;   default_share_image_id: number | null; };
   user: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   avatar_can_upload: boolean;   avatar_denied: string;   avatar_turned_down: {   status: string;   reason_display: string;   note: string; } | null;   max_game_accounts: number;   profile_gaps: {   label: string;   href: string;   hint: string; }[];   waiting_letters: number;   deletion_blockers: string[];   id: number;   nickname: string;   email: string;   admin: boolean;   superuser: boolean;   caps: string[];   email_verified: boolean;   is_sjtu: boolean;   can_submit_article: boolean;   can_comment: boolean; } | null;
   flash?: string;
 }
