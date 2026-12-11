@@ -15,9 +15,11 @@ const (
 	StatusPublished = "published"
 	StatusFinished  = "finished"
 	StatusCancelled = "cancelled"
-
-	NotifyNoteMax = 500
-	ReminderGrace = 10 * time.Minute
+	NotifyNoteMax   = 500
+	ReminderGrace   = 10 * time.Minute
+	tournamentCols  = `id, title, summary, description, cover_image_id, starts_at, registration_opens_at,
+		registration_closes_at, sjtu_only, status, created_by, published_at, reminder_sent_at, moved_from,
+		participant_contact, version, created_at, updated_at`
 )
 
 var (
@@ -55,11 +57,8 @@ type Tournament struct {
 }
 
 func (t *Tournament) Phase(now time.Time) string {
-	switch t.Status {
-	case StatusFinished:
-		return "finished"
-	case StatusCancelled:
-		return "cancelled"
+	if t.Status == StatusFinished || t.Status == StatusCancelled {
+		return t.Status
 	}
 	if t.RegistrationOpensAt == nil || t.RegistrationClosesAt == nil || now.Before(*t.RegistrationOpensAt) {
 		return "upcoming"
@@ -228,45 +227,52 @@ type Board struct {
 	Entries    []BoardEntry `json:"entries"`
 }
 
-func nullTime(ns sql.NullString) *time.Time {
-	if !ns.Valid || ns.String == "" {
-		return nil
-	}
-	t, err := db.ParseUTC(ns.String)
-	if err != nil {
-		return nil
-	}
-	return &t
+type GameAccountChoice struct {
+	ID          int64  `json:"id"`
+	Battletag   string `json:"battletag"`
+	RankTank    *int   `json:"rank_tank"`
+	RankDamage  *int   `json:"rank_damage"`
+	RankSupport *int   `json:"rank_support"`
 }
 
-func parseTime(s string) time.Time { t, _ := db.ParseUTC(s); return t }
-
-func timeArg(t *time.Time) any {
-	if t == nil {
-		return nil
-	}
-	return db.FormatUTC(*t)
+type IndividualForm struct {
+	Tournament   *Tournament         `json:"tournament"`
+	GameAccounts []GameAccountChoice `json:"game_accounts"`
+	MySignup     *SignupView         `json:"my_signup"`
+	Problems     []string            `json:"problems"`
+	CanSubmit    bool                `json:"can_submit"`
+	CanCancel    bool                `json:"can_cancel"`
 }
 
-func b2i(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
+type CalendarAddress struct {
+	URL    string `json:"url"`
+	Webcal string `json:"webcal"`
 }
 
-func idArg(p *int64) any {
-	if p == nil {
-		return nil
-	}
-	return *p
+type PersonalIndividualSignup struct {
+	ID               int64      `json:"id"`
+	TournamentID     int64      `json:"tournament_id"`
+	Title            string     `json:"title"`
+	StartsAt         *time.Time `json:"starts_at"`
+	StartsLabel      string     `json:"starts_label"`
+	Battletag        *string    `json:"battletag"`
+	RoleTank         bool       `json:"role_tank"`
+	RoleDamage       bool       `json:"role_damage"`
+	RoleSupport      bool       `json:"role_support"`
+	TournamentStatus string     `json:"tournament_status"`
+	RegistrationOpen bool       `json:"registration_open"`
+	CanCancel        bool       `json:"can_cancel"`
+	CanEdit          bool       `json:"can_edit"`
+	GameAccountID    *int64     `json:"game_account_id"`
+	CreatedAt        time.Time  `json:"created_at"`
 }
 
-const tournamentCols = `id, title, summary, description, cover_image_id, starts_at, registration_opens_at,
-	registration_closes_at, sjtu_only, status, created_by, published_at, reminder_sent_at, moved_from,
-	participant_contact, version, created_at, updated_at`
+type SignupInput struct {
+	TournamentID, GameAccountID int64
+	Roles                       []string
+}
 
-func scanTournament(row interface{ Scan(...any) error }) (*Tournament, error) {
+func scanTournament(row db.Scanner) (*Tournament, error) {
 	var t Tournament
 	var cover, by sql.NullInt64
 	var starts, opens, closes, published, reminded, moved sql.NullString
@@ -276,18 +282,11 @@ func scanTournament(row interface{ Scan(...any) error }) (*Tournament, error) {
 		&sjtu, &t.Status, &by, &published, &reminded, &moved, &t.ParticipantContact, &t.Version, &created, &updated); err != nil {
 		return nil, err
 	}
-	if cover.Valid {
-		v := cover.Int64
-		t.CoverImageID = &v
-	}
-	if by.Valid {
-		v := by.Int64
-		t.CreatedBy = &v
-	}
-	t.StartsAt, t.RegistrationOpensAt, t.RegistrationClosesAt = nullTime(starts), nullTime(opens), nullTime(closes)
-	t.PublishedAt, t.ReminderSentAt, t.MovedFrom = nullTime(published), nullTime(reminded), nullTime(moved)
+	t.CoverImageID, t.CreatedBy = db.NullInt64(cover), db.NullInt64(by)
+	t.StartsAt, t.RegistrationOpensAt, t.RegistrationClosesAt = db.NullTime(starts), db.NullTime(opens), db.NullTime(closes)
+	t.PublishedAt, t.ReminderSentAt, t.MovedFrom = db.NullTime(published), db.NullTime(reminded), db.NullTime(moved)
 	t.SjtuOnly = sjtu == 1
-	t.CreatedAt, t.UpdatedAt = parseTime(created), parseTime(updated)
+	t.CreatedAt, t.UpdatedAt = db.MustTime(created), db.MustTime(updated)
 	return &t, nil
 }
 
@@ -300,21 +299,15 @@ func GetTournament(ctx context.Context, q db.DBTX, id int64) (*Tournament, error
 }
 
 func HomeCandidates(ctx context.Context, q db.DBTX) ([]*Tournament, error) {
-	rows, err := q.QueryContext(ctx, `SELECT `+tournamentCols+` FROM tournaments WHERE status IN ('published','finished')
- ORDER BY CASE status WHEN 'published' THEN 0 ELSE 1 END,
- CASE WHEN status='finished' THEN starts_at ELSE registration_opens_at END DESC,
- registration_opens_at DESC,CASE WHEN status='published' THEN id END DESC,id ASC`)
+	all, err := db.QueryAll(ctx, q, scanTournament, `SELECT `+tournamentCols+` FROM tournaments WHERE status IN ('published','finished')
+		ORDER BY CASE status WHEN 'published' THEN 0 ELSE 1 END,
+		CASE WHEN status='finished' THEN starts_at ELSE registration_opens_at END DESC,
+		registration_opens_at DESC,CASE WHEN status='published' THEN id END DESC,id ASC`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := []*Tournament{}
-	finished := false
-	for rows.Next() {
-		t, err := scanTournament(rows)
-		if err != nil {
-			return nil, err
-		}
+	out, finished := make([]*Tournament, 0, len(all)), false
+	for _, t := range all {
 		if t.Status == StatusFinished {
 			if finished {
 				continue
@@ -323,5 +316,5 @@ func HomeCandidates(ctx context.Context, q db.DBTX) ([]*Tournament, error) {
 		}
 		out = append(out, t)
 	}
-	return out, rows.Err()
+	return out, nil
 }

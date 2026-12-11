@@ -1,0 +1,198 @@
+package accounts
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/Uniseem/sjtu-ow/server/internal/app"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
+)
+
+type recordSink struct{ got []string }
+
+func (r *recordSink) Submit(_ context.Context, kind string, _ int64, _, text, _ string, _ int64) error {
+	r.got = append(r.got, kind+":"+text)
+	return nil
+}
+
+type dummyMedia struct {
+	d       *db.DB
+	lastID  int64
+	deleted []int64
+}
+
+func (m *dummyMedia) Upload(ctx *app.Ctx, in media.UploadInput) (*media.Image, error) {
+	m.lastID++
+	_ = m.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
+		_, err := tx.ExecContext(txCtx, `INSERT INTO images (id, title, file_name, file_size, width, height, created_at, version) VALUES (?, ?, ?, 100, 10, 10, '2026-01-01', 1)`, m.lastID, in.Title, in.FileName)
+		return err
+	})
+	return &media.Image{ID: m.lastID, FileName: in.FileName, Title: in.Title}, nil
+}
+
+func (m *dummyMedia) DeleteImageFiles(id int64) { m.deleted = append(m.deleted, id) }
+func (m *dummyMedia) RetireUnusedUserAvatar(_ *app.Ctx, id int64) error {
+	m.deleted = append(m.deleted, id)
+	return nil
+}
+
+func TestProfileGameAccountsContactsAndVersionedPatches(t *testing.T) {
+	e := newEnv(t)
+	sink := &recordSink{}
+	e.svc.SetModeration(sink)
+	u, _, cookie := e.createVerifiedUser("player@sjtu.edu.cn", "源氏", "PlayerPass123!", true, false)
+	_, _, otherCookie := e.createVerifiedUser("other@sjtu.edu.cn", "半藏", "PlayerPass123!", false, false)
+
+	// Profile patch with optimistic locking, partial validation, and moderation submission
+	v1 := int64(1)
+	newNick, newMotto, badMain, flex := "岛田源氏", "龙神之剑", "healer", "damage,support"
+	pRec := e.call("PATCH", "/api/me/profile", map[string]any{
+		"base_version": v1,
+		"changes":      map[string]any{"nickname": newNick, "motto": newMotto, "main_role": badMain, "flex_roles": flex, "show_contacts": true},
+	}, cookie)
+	if pRec.Code != http.StatusOK || !strings.Contains(pRec.Body.String(), `"main_role"`) {
+		t.Fatalf("partial profile patch unexpected: %d %s", pRec.Code, pRec.Body.String())
+	}
+	if len(sink.got) != 2 || sink.got[0] != "nickname:岛田源氏" || sink.got[1] != "motto:龙神之剑" {
+		t.Fatalf("moderation not triggered: %v", sink.got)
+	}
+	// Stale base_version returns 409
+	if stale := e.call("PATCH", "/api/me/profile", map[string]any{"base_version": v1, "changes": map[string]any{"motto": "冲突"}}, cookie); stale.Code != http.StatusConflict {
+		t.Fatalf("expected 409 on stale profile patch, got %d", stale.Code)
+	}
+
+	// Game accounts: optional # suffix, rank strength (Emerald between Platinum and Diamond), null vs omitted rank patch
+	tankScore, emScore := 18, 43 // Platinum 2, Emerald 3
+	g1Rec := e.call("POST", "/api/me/game-accounts", AddGameAccountInput{Battletag: "GenjiOnly", RankTank: &tankScore}, cookie)
+	if g1Rec.Code != http.StatusOK {
+		t.Fatalf("add game account without # failed: %d %s", g1Rec.Code, g1Rec.Body.String())
+	}
+	var ga1 GameAccountResult
+	_ = json.Unmarshal(g1Rec.Body.Bytes(), &ga1)
+
+	if dup := e.call("POST", "/api/me/game-accounts", AddGameAccountInput{Battletag: "genjionly"}, otherCookie); dup.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected duplicate battletag rejection, got %d", dup.Code)
+	}
+	// Explicit null clears rank_tank, while rank_damage is set to Emerald
+	gp := e.call("PATCH", "/api/me/game-accounts/1", map[string]any{
+		"base_version": ga1.Version,
+		"changes":      map[string]any{"battletag": "Genji#1234", "rank_tank": nil, "rank_damage": emScore},
+	}, cookie)
+	if gp.Code != http.StatusOK || !strings.Contains(gp.Body.String(), `"翡翠 3"`) || !strings.Contains(gp.Body.String(), `"tank_label":"未定级"`) {
+		t.Fatalf("game patch null/emerald semantics failed: %d %s", gp.Code, gp.Body.String())
+	}
+	// Non-owner gets 404
+	if nonOwner := e.call("PATCH", "/api/me/game-accounts/1", map[string]any{"base_version": 2, "changes": map[string]any{"battletag": "Steal"}}, otherCookie); nonOwner.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for non-owner game patch, got %d", nonOwner.Code)
+	}
+
+	// Block deleting game account used in an active tournament signup
+	_ = e.d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		_, _ = tx.ExecContext(ctx, `INSERT INTO tournaments (id, title, status, created_at, updated_at) VALUES (1, '春季赛', 'published', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z')`)
+		_, err := tx.ExecContext(ctx, `INSERT INTO individual_signups (tournament_id, user_id, game_account_id, role_damage, created_at, updated_at) VALUES (1, ?, ?, 1, '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z')`, u.ID, ga1.ID)
+		return err
+	})
+	if blocked := e.call("DELETE", "/api/me/game-accounts/1", nil, cookie); blocked.Code != http.StatusBadRequest {
+		t.Fatalf("expected active signup to block game account delete, got %d", blocked.Code)
+	}
+
+	// Concurrent contact creation returns clean 422 field rejection (never 500)
+	var wg sync.WaitGroup
+	codes := make([]int, 2)
+	for i := range 2 {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			codes[idx] = e.call("POST", "/api/me/contacts", AddContactInput{Type: ContactQQ, Value: "12345678"}, cookie).Code
+		}(i)
+	}
+	wg.Wait()
+	if !((codes[0] == 200 && codes[1] == 422) || (codes[0] == 422 && codes[1] == 200)) {
+		t.Fatalf("expected one 200 and one 422 on concurrent contact creation, got %v", codes)
+	}
+
+	// Profile now complete; 180+ days marks rank expired
+	e.clk.Advance(181 * 24 * time.Hour)
+	freshTok, _ := e.sess.Create(context.Background(), u.ID)
+	prof := e.call("GET", "/api/me/profile", nil, &http.Cookie{Name: "ow_session", Value: freshTok})
+	if prof.Code != http.StatusOK || !strings.Contains(prof.Body.String(), `"is_complete":true`) || !strings.Contains(prof.Body.String(), `"is_expired":true`) {
+		t.Fatalf("profile complete/expired rank check failed: %d %s", prof.Code, prof.Body.String())
+	}
+}
+
+func TestAvatarLifecycleReviewAndAccountDeletionPrivacy(t *testing.T) {
+	e := newEnv(t)
+	dm := &dummyMedia{d: e.d}
+	e.svc.SetMedia(dm)
+
+	u, _, cookie := e.createVerifiedUser("ava@sjtu.edu.cn", "天使", "MercyPass123!", true, false)
+	reviewer, _, revCookie := e.createVerifiedUser("mod@sjtu.edu.cn", "审核员", "ModPass12345!", true, false)
+	_ = e.d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO user_roles (user_id, role, created_at) VALUES (?, ?, '2026-06-01T00:00:00Z')`, reviewer.ID, RoleContentEditor)
+		return err
+	})
+
+	dataURL := "data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("fake-png-bytes"))
+	up1 := e.call("POST", "/api/me/avatar", UploadAvatarIn{FileName: "a1.png", DataURL: dataURL}, cookie)
+	if up1.Code != http.StatusOK {
+		t.Fatalf("avatar upload 1 failed: %d %s", up1.Code, up1.Body.String())
+	}
+	up2 := e.call("POST", "/api/me/avatar", UploadAvatarIn{FileName: "a2.png", DataURL: dataURL}, cookie)
+	if up2.Code != http.StatusOK || len(dm.deleted) != 1 || dm.deleted[0] != 1 {
+		t.Fatalf("second avatar upload should retire first upload: code=%d deleted=%v", up2.Code, dm.deleted)
+	}
+
+	// Admin cannot retire replaced submission 1 (409), can retire active submission 2
+	if old := e.call("POST", "/api/admin/avatars/1/take-down", TakeDownAvatarIn{Reason: "other", Note: "旧图"}, revCookie); old.Code != http.StatusConflict {
+		t.Fatalf("expected 409 taking down replaced upload, got %d", old.Code)
+	}
+	if td := e.call("POST", "/api/admin/avatars/2/take-down", TakeDownAvatarIn{Reason: "impersonation", Note: "冒充官方"}, revCookie); td.Code != http.StatusOK {
+		t.Fatalf("take down active avatar failed: %d %s", td.Code, td.Body.String())
+	}
+
+	// Re-upload avatar 3, add group membership + signup + old held letter, then export & delete account
+	_ = e.call("POST", "/api/me/avatar", UploadAvatarIn{FileName: "a3.png", DataURL: dataURL}, cookie)
+	if err := e.d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO member_groups (id, name, created_at, updated_at) VALUES (1, '核心组', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z')`); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO member_group_memberships (group_id, user_id, title) VALUES (1, ?, '成员')`, u.ID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO tournaments (id, title, status, created_at, updated_at) VALUES (2, '夏季赛', 'published', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z')`); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO individual_signups (tournament_id, user_id, role_support, created_at, updated_at) VALUES (2, ?, 1, '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z')`, u.ID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO held_letters (batch, actor_id, letter, recipients, state, created_at) VALUES ('old-batch', ?, '{}', '[]', 'waiting', '2026-06-01T00:00:00Z')`, u.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	exp := e.call("GET", "/api/me/export", nil, cookie)
+	if exp.Code != http.StatusOK || strings.Contains(exp.Body.String(), "PasswordHash") || !strings.Contains(exp.Body.String(), "核心组") {
+		t.Fatalf("export unexpected: %d %s", exp.Code, exp.Body.String())
+	}
+
+	del := e.call("POST", "/api/auth/delete-account", DeleteAccountInput{Password: "MercyPass123!"}, cookie)
+	if del.Code != http.StatusOK {
+		t.Fatalf("delete account failed: %d %s", del.Code, del.Body.String())
+	}
+
+	var nick, email string
+	var grpCnt, sigCnt, heldCnt int
+	_ = e.d.ReadPool().QueryRow(`SELECT nickname, email FROM users WHERE id=?`, u.ID).Scan(&nick, &email)
+	_ = e.d.ReadPool().QueryRow(`SELECT (SELECT COUNT(*) FROM member_group_memberships WHERE user_id=?),(SELECT COUNT(*) FROM individual_signups WHERE user_id=?),(SELECT COUNT(*) FROM held_letters WHERE actor_id=?)`, u.ID, u.ID, u.ID).Scan(&grpCnt, &sigCnt, &heldCnt)
+	if nick != "已注销用户" || !strings.HasSuffix(email, "@deleted.invalid") || grpCnt != 0 || sigCnt != 0 || heldCnt != 0 {
+		t.Fatalf("account deletion left PII/relations: nick=%q email=%q grp=%d sig=%d held=%d", nick, email, grpCnt, sigCnt, heldCnt)
+	}
+}
