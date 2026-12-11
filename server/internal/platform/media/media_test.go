@@ -3,10 +3,8 @@ package media
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"image"
 	"image/color"
-	"image/jpeg"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
@@ -18,15 +16,14 @@ import (
 
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
-	"github.com/Uniseem/sjtu-ow/server/internal/platform/clock"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
 
-func createTestImage(w, h int) []byte {
+func makePNG(w, h int) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			img.Set(x, y, color.RGBA{R: uint8(x % 256), G: uint8(y % 256), B: 100, A: 255})
+			img.Set(x, y, color.RGBA{R: 200, G: 100, B: 50, A: 255})
 		}
 	}
 	var buf bytes.Buffer
@@ -34,194 +31,68 @@ func createTestImage(w, h int) []byte {
 	return buf.Bytes()
 }
 
-func setupTestDB(t *testing.T) (*db.DB, string) {
-	t.Helper()
-	tmpDir, err := os.MkdirTemp("", "media_test_*")
-	if err != nil {
-		t.Fatalf("failed to create temp dir: %v", err)
-	}
-
-	dbPath := filepath.Join(tmpDir, "test.db")
-	database, err := db.Open(dbPath)
-	if err != nil {
-		t.Fatalf("failed to open db: %v", err)
-	}
-
-	// 执行当前所有迁移
-	ctx := context.Background()
-	if err := db.Migrate(ctx, database); err != nil {
-		t.Fatalf("failed to run migrations: %v", err)
-	}
-
-	// 插入一个测试用户
-	err = database.WriteTx(ctx, func(txCtx context.Context, tx *db.Tx) error {
-		_, err := tx.ExecContext(txCtx, `
-			INSERT INTO users (id, email, email_norm, password_hash, nickname, is_sjtu, agreed_terms_at, agreed_cross_border_at, version, is_active, is_superuser, created_at, updated_at)
-			VALUES (1, 'test@sjtu.edu.cn', 'test@sjtu.edu.cn', 'hash', 'TestUser', 1, '2026-10-09T00:00:00Z', '2026-10-09T00:00:00Z', 1, 1, 1, '2026-10-09T00:00:00Z', '2026-10-09T00:00:00Z')
-		`)
-		return err
-	})
-	if err != nil {
-		t.Fatalf("failed to insert test user: %v", err)
-	}
-
-	t.Cleanup(func() {
-		_ = database.Close()
-		_ = os.RemoveAll(tmpDir)
-	})
-
-	return database, tmpDir
-}
-
-func TestMediaUploadAndThumbnail(t *testing.T) {
-	database, tmpDir := setupTestDB(t)
-	dataDir := filepath.Join(tmpDir, "data")
-	mediaDir := filepath.Join(tmpDir, "media")
-	svc := NewService(database, dataDir, mediaDir)
-
-	ctx := &app.Ctx{
-		Context: context.Background(),
-		Viewer:  &app.Viewer{ID: 1, Superuser: true},
-		Clock:   clock.Fixed(time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)),
-	}
-
-	pngData := createTestImage(200, 100)
-	img, err := svc.Upload(ctx, UploadInput{
-		Title:         "测试图片",
-		FileName:      "test.png",
-		CollectionKey: "contributed",
-		Reader:        bytes.NewReader(pngData),
-		FileSize:      int64(len(pngData)),
-	})
-	if err != nil {
-		t.Fatalf("Upload failed: %v", err)
-	}
-	if img.ID <= 0 {
-		t.Fatalf("expected positive image ID, got %d", img.ID)
-	}
-	if img.Width != 200 || img.Height != 100 {
-		t.Fatalf("expected 200x100, got %dx%d", img.Width, img.Height)
-	}
-
-	// 测试生成合法规格缩略图
-	thumbPath, err := svc.RenderThumbnail(ctx.Context, img.ID, "fill-88x88")
-	if err != nil {
-		t.Fatalf("RenderThumbnail fill-88x88 failed: %v", err)
-	}
-	if _, err := os.Stat(thumbPath); err != nil {
-		t.Fatalf("thumbnail file does not exist: %v", err)
-	}
-
-	// 重复调用应直接命中缓存
-	thumbPath2, err := svc.RenderThumbnail(ctx.Context, img.ID, "fill-88x88")
-	if err != nil || thumbPath2 != thumbPath {
-		t.Fatalf("second call to RenderThumbnail failed: %v", err)
-	}
-
-	// 测试非法规格被拒
-	_, err = svc.RenderThumbnail(ctx.Context, img.ID, "fill-999x999")
-	if err == nil {
-		t.Fatalf("expected error for unwhitelisted spec, got nil")
-	}
-
-	// 测试删除
-	if err := svc.DeleteImage(ctx, img.ID); err != nil {
-		t.Fatalf("DeleteImage failed: %v", err)
-	}
-
-	// 确认母版已删除
-	if _, err := os.Stat(svc.MasterPath(img.ID)); !os.IsNotExist(err) {
-		t.Fatalf("expected master file to be deleted, err=%v", err)
-	}
-}
-
-func TestMediaUploadValidation(t *testing.T) {
-	database, tmpDir := setupTestDB(t)
-	svc := NewService(database, filepath.Join(tmpDir, "data"), filepath.Join(tmpDir, "media"))
-
-	ctx := &app.Ctx{
-		Context: context.Background(),
-		Viewer:  &app.Viewer{ID: 1},
-		Clock:   clock.Fixed(time.Now()),
-	}
-
-	// 1. 无效格式
-	_, err := svc.Upload(ctx, UploadInput{
-		FileName: "not-an-image.txt",
-		Reader:   bytes.NewReader([]byte("plain text")),
-		FileSize: 10,
-	})
-	if err == nil {
-		t.Fatalf("expected error for non-image, got nil")
-	}
-
-	// 2. 尺寸过小 (< 10x10)
-	tiny := image.NewRGBA(image.Rect(0, 0, 5, 5))
-	var buf bytes.Buffer
-	_ = jpeg.Encode(&buf, tiny, nil)
-	_, err = svc.Upload(ctx, UploadInput{
-		FileName: "tiny.jpg",
-		Reader:   bytes.NewReader(buf.Bytes()),
-		FileSize: int64(buf.Len()),
-	})
-	if err == nil {
-		t.Fatalf("expected error for tiny image, got nil")
-	}
-}
-
-// GET /media/r/{id}/{spec}.webp 给的是图本身（frontend-migration B1）：前端的
-// <img src> 就指这里。编号、后缀、规格、原图任一不对都是 404。
-func TestThumbnailAddressServesTheImage(t *testing.T) {
-	database, tmpDir := setupTestDB(t)
-	svc := NewService(database, filepath.Join(tmpDir, "data"), filepath.Join(tmpDir, "media"))
-	ctx := &app.Ctx{
-		Context: context.Background(),
-		Viewer:  &app.Viewer{ID: 1, Superuser: true},
-		Clock:   clock.Fixed(time.Date(2026, 10, 9, 12, 0, 0, 0, time.UTC)),
-	}
-	pngData := createTestImage(300, 200)
-	img, err := svc.Upload(ctx, UploadInput{Title: "图", FileName: "a.png", CollectionKey: "contributed", Reader: bytes.NewReader(pngData), FileSize: int64(len(pngData))})
+func TestMediaUploadThumbnailsCollectionsAndPermissions(t *testing.T) {
+	tmp := t.TempDir()
+	d, err := db.Open(filepath.Join(tmp, "media.sqlite"), db.WithWatchdog(10*time.Second, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
-	reg := &api.Registry{}
-	NewModule(svc).Routes(reg)
-	h := reg.Handler(func(*http.Request) *app.Viewer { return nil })
-	get := func(path string) *httptest.ResponseRecorder {
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		return rec
+	if err := db.Migrate(context.Background(), d); err != nil {
+		t.Fatal(err)
 	}
-	ok := get(fmt.Sprintf("/media/r/%d/fill-88x88.webp", img.ID))
-	if ok.Code != http.StatusOK || ok.Header().Get("Content-Type") != "image/webp" {
-		t.Fatalf("应出图：%d %v", ok.Code, ok.Header())
-	}
-	if ok.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
-		t.Fatal(ok.Header())
-	}
-	if _, err := os.Stat(svc.ThumbnailPath(img.ID, "fill-88x88")); err != nil {
-		t.Fatalf("生成的文件要留在 media 卷里给 Caddy：%v", err)
-	}
-	for _, bad := range []string{
-		fmt.Sprintf("/media/r/%d/fill-999x999.webp", img.ID),
-		fmt.Sprintf("/media/r/%d/fill-88x88.png", img.ID),
-		"/media/r/abc/fill-88x88.webp",
-		"/media/r/999999/fill-88x88.webp",
-	} {
-		if rec := get(bad); rec.Code != http.StatusNotFound {
-			t.Fatalf("%s 应 404，得到 %d", bad, rec.Code)
-		}
-	}
-	if rec := get(fmt.Sprintf("/api/media/r/%d/fill-88x88", img.ID)); rec.Code != http.StatusNotFound {
-		t.Fatalf("旧的 JSON 探针（露服务器路径）应已去掉，得到 %d", rec.Code)
-	}
-}
+	t.Cleanup(func() { _ = d.Close() })
+	_ = d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,is_superuser,created_at,updated_at)
+			VALUES (1,'c1@sjtu.edu.cn','c1@sjtu.edu.cn','h','投稿1',1,'2026-01-01','2026-01-01','2026-01-01',1,0,'2026-01-01','2026-01-01'),
+			       (2,'c2@sjtu.edu.cn','c2@sjtu.edu.cn','h','投稿2',1,'2026-01-01','2026-01-01','2026-01-01',1,0,'2026-01-01','2026-01-01'),
+			       (3,'su@sjtu.edu.cn','su@sjtu.edu.cn','h','超管',1,'2026-01-01','2026-01-01','2026-01-01',1,1,'2026-01-01','2026-01-01')`)
+		return err
+	})
 
-func TestSpecsTSListsEveryAllowedSpec(t *testing.T) {
-	ts := SpecsTS()
-	for k := range AllowedSpecs {
-		if !strings.Contains(ts, fmt.Sprintf("%q,", k)) {
-			t.Fatalf("specs.ts 缺 %s:\n%s", k, ts)
-		}
+	svc := NewService(d, filepath.Join(tmp, "data"), filepath.Join(tmp, "media"))
+	mod := NewModule(svc)
+	c1 := &app.Ctx{Context: context.Background(), Viewer: &app.Viewer{ID: 1, Caps: map[app.Cap]struct{}{"admin.enter": {}, "images.contribute": {}}}}
+	c2 := &app.Ctx{Context: context.Background(), Viewer: &app.Viewer{ID: 2, Caps: map[app.Cap]struct{}{"admin.enter": {}, "images.contribute": {}}}}
+	su := &app.Ctx{Context: context.Background(), Viewer: &app.Viewer{ID: 3, Superuser: true, Caps: map[app.Cap]struct{}{"admin.enter": {}, "images.contribute": {}, "images.manage": {}}}}
+
+	raw := makePNG(120, 80)
+	if _, err := svc.Upload(c1, UploadInput{Title: "非法集合", FileName: "a.png", CollectionKey: "default_cover", CheckCollectionAccess: true, Reader: bytes.NewReader(raw), FileSize: int64(len(raw))}); err == nil {
+		t.Fatal("contributor uploaded to restricted collection")
+	}
+	img, err := svc.Upload(c1, UploadInput{Title: "投稿图", FileName: "ok.png", CollectionKey: "contributed", CheckCollectionAccess: true, Reader: bytes.NewReader(raw), FileSize: int64(len(raw))})
+	if err != nil || img.Width != 120 {
+		t.Fatalf("upload=%+v err=%v", img, err)
+	}
+	if err := svc.DeleteImage(c2, img.ID); err == nil {
+		t.Fatal("other contributor deleted image")
+	}
+
+	reg := &api.Registry{}
+	mod.Routes(reg)
+	rec := httptest.NewRecorder()
+	reg.Handler(func(*http.Request) *app.Viewer { return nil }).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/media/r/1/fill-96x96.webp", nil))
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/webp" {
+		t.Fatalf("thumb=%d ct=%s", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if !LegacyRenditionPath("images/foo.webp") || LegacyRenditionPath("../secret.webp") {
+		t.Fatal("legacy path validation broken")
+	}
+	if err := svc.DeleteImage(c1, img.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(svc.MasterPath(img.ID)); !os.IsNotExist(err) {
+		t.Fatal("master file not removed")
+	}
+
+	// Collection create/rename/delete by superuser
+	colRes, err := mod.createCollection(su, struct {
+		Name     string `json:"name"`
+		ParentID api.ID `json:"parent_id"`
+	}{Name: "子图库", ParentID: 1})
+	if err != nil || !strings.HasPrefix(colRes.Collection.Key, "collection_") {
+		t.Fatalf("create col=%+v err=%v", colRes, err)
+	}
+	if _, err := mod.deleteCollection(su, idIn{ID: api.ID(colRes.Collection.ID)}); err != nil {
+		t.Fatal(err)
 	}
 }

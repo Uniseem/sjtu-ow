@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
@@ -12,6 +13,7 @@ import (
 	_ "image/png"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -21,121 +23,189 @@ import (
 
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/audit"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 	"github.com/gen2brain/webp"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 )
 
-// AllowedSpecs 是允许生成的缩略图规格白名单（12 号文档 5.13）。
 var AllowedSpecs = map[string]struct {
-	Mode string // "fill" 或 "max"
-	W    int
-	H    int
+	Mode string
+	W, H int
 }{
-	"fill-96x96":        {Mode: "fill", W: 96, H: 96},
-	"fill-2400x900-c50": {Mode: "fill", W: 2400, H: 900},
-	"fill-88x88":        {Mode: "fill", W: 88, H: 88},
-	"fill-240x240":      {Mode: "fill", W: 240, H: 240},
-	"fill-176x176":      {Mode: "fill", W: 176, H: 176},
-	"fill-288x288":      {Mode: "fill", W: 288, H: 288},
-	"fill-400x400":      {Mode: "fill", W: 400, H: 400},
-	"fill-960x540":      {Mode: "fill", W: 960, H: 540},
-	"fill-1280x720":     {Mode: "fill", W: 1280, H: 720},
-	"fill-2400x1200":    {Mode: "fill", W: 2400, H: 1200},
-	"fill-2400x640":     {Mode: "fill", W: 2400, H: 640},
-	"fill-2400x1350":    {Mode: "fill", W: 2400, H: 1350},
-	"max-320x240":       {Mode: "max", W: 320, H: 240},
-	"max-320x200":       {Mode: "max", W: 320, H: 200},
-	"max-800x600":       {Mode: "max", W: 800, H: 600},
-	"max-1600x1600":     {Mode: "max", W: 1600, H: 1600},
-	"fill-1200x630":     {Mode: "fill", W: 1200, H: 630},
+	"fill-96x96": {Mode: "fill", W: 96, H: 96}, "fill-2400x900-c50": {Mode: "fill", W: 2400, H: 900},
+	"fill-88x88": {Mode: "fill", W: 88, H: 88}, "fill-240x240": {Mode: "fill", W: 240, H: 240},
+	"fill-176x176": {Mode: "fill", W: 176, H: 176}, "fill-288x288": {Mode: "fill", W: 288, H: 288},
+	"fill-400x400": {Mode: "fill", W: 400, H: 400}, "fill-960x540": {Mode: "fill", W: 960, H: 540},
+	"fill-1280x720": {Mode: "fill", W: 1280, H: 720}, "fill-2400x1200": {Mode: "fill", W: 2400, H: 1200},
+	"fill-2400x640": {Mode: "fill", W: 2400, H: 640}, "fill-2400x1350": {Mode: "fill", W: 2400, H: 1350},
+	"max-320x240": {Mode: "max", W: 320, H: 240}, "max-320x200": {Mode: "max", W: 320, H: 200},
+	"max-800x600": {Mode: "max", W: 800, H: 600}, "max-1600x1600": {Mode: "max", W: 1600, H: 1600},
+	"fill-1200x630": {Mode: "fill", W: 1200, H: 630},
 }
 
 const (
-	MaxFileSize    = 10 * 1024 * 1024 // 10MB 单文件上限
-	MaxPixels      = 40_000_000       // 4000 万像素上限
-	MasterLongSide = 2560             // 母版最长边上限
+	MaxFileSize            = 10 * 1024 * 1024
+	MaxPixels              = 40_000_000
+	MasterLongSide         = 2560
+	contributedCollections = `WITH RECURSIVE allowed(id) AS (
+		SELECT id FROM image_collections WHERE key='contributed'
+		UNION SELECT c.id FROM image_collections c JOIN allowed a ON c.parent_id=a.id
+	) SELECT id FROM allowed`
 )
 
-// Image 表示媒体图片记录。
-type Image struct {
-	CanChange        bool      `json:"can_change"`
-	CanDelete        bool      `json:"can_delete"`
-	UploaderNickname string    `json:"uploader_nickname"`
-	ID               int64     `json:"id"`
-	CollectionID     *int64    `json:"collection_id"`
-	Title            string    `json:"title"`
-	FileName         string    `json:"file_name"`
-	FileSize         int64     `json:"file_size"`
-	Width            int       `json:"width"`
-	Height           int       `json:"height"`
-	UploaderID       *int64    `json:"uploader_id"`
-	CreatedAt        time.Time `json:"created_at"`
-	Version          int64     `json:"version"`
-}
-
-// Collection 表示图片集合。
-type Collection struct {
-	ParentID   *int64    `json:"parent_id"`
-	Version    int64     `json:"version"`
-	ImageCount int       `json:"image_count"`
-	CanUpload  bool      `json:"can_upload"`
-	CanAdd     bool      `json:"can_add"`
-	CanChange  bool      `json:"can_change"`
-	CanDelete  bool      `json:"can_delete"`
-	ID         int64     `json:"id"`
-	Name       string    `json:"name"`
-	Key        string    `json:"key"`
-	CreatedAt  time.Time `json:"created_at"`
-}
-
-// Service 提供图片处理与存储。
-type Service struct {
-	db       *db.DB
-	dataDir  string // data 卷，保存 originals/<id>.webp
-	mediaDir string // media 卷，保存 r/<id>/<spec>.webp
-	sem      sync.Mutex
-}
-
-// NewService 创建媒体服务。
-func NewService(database *db.DB, dataDir, mediaDir string) *Service {
-	_ = os.MkdirAll(filepath.Join(dataDir, "originals"), 0o755)
-	_ = os.MkdirAll(filepath.Join(mediaDir, "r"), 0o755)
-	return &Service{
-		db:       database,
-		dataDir:  dataDir,
-		mediaDir: mediaDir,
+type (
+	Image struct {
+		CanChange        bool      `json:"can_change"`
+		CanDelete        bool      `json:"can_delete"`
+		UploaderNickname string    `json:"uploader_nickname"`
+		ID               int64     `json:"id"`
+		CollectionID     *int64    `json:"collection_id"`
+		Title            string    `json:"title"`
+		FileName         string    `json:"file_name"`
+		FileSize         int64     `json:"file_size"`
+		Width            int       `json:"width"`
+		Height           int       `json:"height"`
+		UploaderID       *int64    `json:"uploader_id"`
+		CreatedAt        time.Time `json:"created_at"`
+		Version          int64     `json:"version"`
 	}
+	Collection struct {
+		ParentID   *int64    `json:"parent_id"`
+		Version    int64     `json:"version"`
+		ImageCount int       `json:"image_count"`
+		CanUpload  bool      `json:"can_upload"`
+		CanAdd     bool      `json:"can_add"`
+		CanChange  bool      `json:"can_change"`
+		CanDelete  bool      `json:"can_delete"`
+		ID         int64     `json:"id"`
+		Name       string    `json:"name"`
+		Key        string    `json:"key"`
+		CreatedAt  time.Time `json:"created_at"`
+	}
+	UploadInput struct {
+		CheckCollectionAccess          bool
+		Title, FileName, CollectionKey string
+		Reader                         io.Reader
+		FileSize                       int64
+	}
+	PoolImage struct {
+		ID   int64
+		Role string
+	}
+	Service struct {
+		db                *db.DB
+		dataDir, mediaDir string
+		sem               sync.Mutex
+	}
+)
+
+func NewService(database *db.DB, dataDir, mediaDir string) *Service {
+	if dataDir != "" {
+		_ = os.MkdirAll(filepath.Join(dataDir, "originals"), 0o755)
+	}
+	if mediaDir != "" {
+		_ = os.MkdirAll(filepath.Join(mediaDir, "r"), 0o755)
+	}
+	return &Service{db: database, dataDir: dataDir, mediaDir: mediaDir}
 }
 
-// MasterPath 返回母版图片物理路径。
 func (s *Service) MasterPath(id int64) string {
 	return filepath.Join(s.dataDir, "originals", fmt.Sprintf("%d.webp", id))
 }
-
-// ThumbnailPath 返回缩略图物理路径。
 func (s *Service) ThumbnailPath(id int64, spec string) string {
-	return filepath.Join(s.mediaDir, "r", strconv.FormatInt(id, 10), fmt.Sprintf("%s.webp", spec))
+	return filepath.Join(s.mediaDir, "r", strconv.FormatInt(id, 10), spec+".webp")
 }
 
-// UploadInput 上传图片参数。
-type UploadInput struct {
-	CheckCollectionAccess bool
-	Title                 string
-	FileName              string
-	CollectionKey         string
-	Reader                io.Reader
-	FileSize              int64
+func writeAtomic(target string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	tmp := target + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, target)
 }
 
-// Upload 处理图片上传流水线（12 号文档 5.13）。
+func parseTime(raw string) time.Time {
+	t, _ := time.Parse(time.RFC3339Nano, raw)
+	if t.IsZero() {
+		t, _ = db.ParseUTC(raw)
+	}
+	return t
+}
+
+func CanChooseImage(ctx context.Context, q db.DBTX, viewer *app.Viewer, id int64) (bool, error) {
+	if viewer == nil || viewer.Disabled {
+		return false, nil
+	}
+	query := "SELECT COUNT(*) FROM images WHERE id=?"
+	if !viewer.HasCap("images.manage") {
+		if !viewer.HasCap("images.contribute") {
+			return false, nil
+		}
+		query += " AND collection_id IN (" + contributedCollections + ")"
+	}
+	var cnt int
+	err := q.QueryRowContext(ctx, query, id).Scan(&cnt)
+	return cnt == 1, err
+}
+
+func canUploadCollection(ctx context.Context, q db.DBTX, viewer *app.Viewer, key string) (bool, error) {
+	if viewer == nil || viewer.Disabled || !viewer.HasCap("images.contribute") {
+		return false, nil
+	}
+	query := "SELECT COUNT(*) FROM image_collections WHERE key=?"
+	if !viewer.HasCap("images.manage") {
+		query += " AND id IN (" + contributedCollections + ")"
+	}
+	var cnt int
+	err := q.QueryRowContext(ctx, query, key).Scan(&cnt)
+	return cnt == 1, err
+}
+
+func requireImageManagement(ctx context.Context, q db.DBTX, viewer *app.Viewer, id int64) error {
+	if viewer == nil || viewer.Disabled {
+		return api.Forbidden()
+	}
+	query, args := "SELECT COUNT(*) FROM images WHERE id=?", []any{id}
+	if !viewer.HasCap("images.manage") {
+		if !viewer.HasCap("images.contribute") {
+			return api.Forbidden()
+		}
+		query, args = query+" AND uploader_id=? AND collection_id IN ("+contributedCollections+")", append(args, viewer.ID)
+	}
+	var cnt int
+	if err := q.QueryRowContext(ctx, query, args...).Scan(&cnt); err != nil || cnt == 1 {
+		return err
+	}
+	if viewer.HasCap("images.manage") {
+		return api.NotFound("图片不存在")
+	}
+	return api.Forbidden()
+}
+
+func canMoveImageToCollection(ctx context.Context, q db.DBTX, viewer *app.Viewer, id *int64) (bool, error) {
+	if viewer == nil || viewer.Disabled {
+		return false, nil
+	}
+	if viewer.HasCap("images.manage") {
+		return true, nil
+	}
+	if !viewer.HasCap("images.contribute") || id == nil {
+		return false, nil
+	}
+	var cnt int
+	err := q.QueryRowContext(ctx, "SELECT COUNT(*) FROM image_collections WHERE id=? AND id IN ("+contributedCollections+")", *id).Scan(&cnt)
+	return cnt == 1, err
+}
+
 func (s *Service) Upload(ctx *app.Ctx, in UploadInput) (*Image, error) {
 	if in.FileSize > MaxFileSize {
 		return nil, api.Invalid("图片大小不能超过 10MB")
 	}
-
-	// 读取到内存进行格式和尺寸探测
 	data, err := io.ReadAll(io.LimitReader(in.Reader, MaxFileSize+1))
 	if err != nil {
 		return nil, errors.New("读取上传数据失败")
@@ -143,8 +213,6 @@ func (s *Service) Upload(ctx *app.Ctx, in UploadInput) (*Image, error) {
 	if int64(len(data)) > MaxFileSize {
 		return nil, api.Invalid("图片大小不能超过 10MB")
 	}
-
-	// 1. 文件头嗅探尺寸与格式，不完整解码
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, api.Invalid("不支持的图片格式或文件已损坏")
@@ -152,34 +220,45 @@ func (s *Service) Upload(ctx *app.Ctx, in UploadInput) (*Image, error) {
 	if format != "jpeg" && format != "png" && format != "webp" {
 		return nil, api.Invalid("仅支持 JPG、PNG 或 WebP 格式图片")
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 {
-		return nil, api.Invalid("无效的图片尺寸")
-	}
-	if int64(cfg.Width)*int64(cfg.Height) > MaxPixels {
-		return nil, api.Invalid("图片像素超过 4000 万像素上限")
-	}
-	if cfg.Width < 10 || cfg.Height < 10 {
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > MaxPixels || cfg.Width < 10 || cfg.Height < 10 {
+		if int64(cfg.Width)*int64(cfg.Height) > MaxPixels {
+			return nil, api.Invalid("图片像素超过 4000 万像素上限")
+		}
 		return nil, api.Invalid("图片尺寸过小（最少 10x10 像素）")
 	}
-
-	// 2. 信号量里完整解码并编码母版
 	s.sem.Lock()
-	masterBytes, w, h, err := encodeMaster(data)
+	img, _, decErr := image.Decode(bytes.NewReader(data))
+	var masterBytes []byte
+	var w, h int
+	if decErr == nil {
+		w, h = img.Bounds().Dx(), img.Bounds().Dy()
+		if w > MasterLongSide || h > MasterLongSide {
+			if w >= h {
+				w, h = MasterLongSide, h*MasterLongSide/w
+			} else {
+				w, h = w*MasterLongSide/h, MasterLongSide
+			}
+			scaled := image.NewRGBA(image.Rect(0, 0, w, h))
+			draw.CatmullRom.Scale(scaled, scaled.Bounds(), img, img.Bounds(), draw.Src, nil)
+			img = scaled
+		}
+		var buf bytes.Buffer
+		if decErr = webp.Encode(&buf, img, webp.Options{Quality: 90, Method: 2}); decErr == nil {
+			masterBytes = buf.Bytes()
+		}
+	}
 	s.sem.Unlock()
-	if err != nil {
-		return nil, err
+	if decErr != nil {
+		return nil, api.Invalid("图片数据解析失败")
 	}
 
-	// 3. 查 collection ID
 	var collectionID *int64
 	if in.CollectionKey != "" {
 		var colID int64
-		err := s.db.ReadPool().QueryRowContext(ctx.Context, `SELECT id FROM image_collections WHERE key = ?`, in.CollectionKey).Scan(&colID)
-		if err == nil {
+		if s.db.ReadPool().QueryRowContext(ctx.Context, `SELECT id FROM image_collections WHERE key=?`, in.CollectionKey).Scan(&colID) == nil {
 			collectionID = &colID
 		}
 	}
-
 	title := in.Title
 	if title == "" {
 		title = in.FileName
@@ -187,25 +266,21 @@ func (s *Service) Upload(ctx *app.Ctx, in UploadInput) (*Image, error) {
 	if title == "" {
 		title = "未命名图片"
 	}
-
 	var uploaderID *int64
 	if ctx.Viewer != nil && ctx.Viewer.ID > 0 {
 		uid := ctx.Viewer.ID
 		uploaderID = &uid
 	}
-
 	now := ctx.Now().UTC().Format(time.RFC3339Nano)
-	var imgRecord Image
-
-	// 4. 插入数据库
-	err = s.db.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
+	var rec Image
+	if err := s.db.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
 		if in.CheckCollectionAccess {
 			allowed, err := canUploadCollection(txCtx, tx, ctx.Viewer, in.CollectionKey)
-			if err != nil {
+			if err != nil || !allowed {
+				if err == nil {
+					err = api.Forbidden()
+				}
 				return err
-			}
-			if !allowed {
-				return api.Forbidden()
 			}
 			var id int64
 			if err := tx.QueryRowContext(txCtx, "SELECT id FROM image_collections WHERE key=?", in.CollectionKey).Scan(&id); err != nil {
@@ -213,395 +288,309 @@ func (s *Service) Upload(ctx *app.Ctx, in UploadInput) (*Image, error) {
 			}
 			collectionID = &id
 		}
-		res, err := tx.ExecContext(txCtx, `
-			INSERT INTO images (collection_id, title, file_name, file_size, width, height, uploader_id, created_at, version)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-		`, collectionID, title, in.FileName, len(masterBytes), w, h, uploaderID, now)
+		res, err := tx.ExecContext(txCtx, `INSERT INTO images (collection_id, title, file_name, file_size, width, height, uploader_id, created_at, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+			collectionID, title, in.FileName, len(masterBytes), w, h, uploaderID, now)
 		if err != nil {
 			return err
 		}
 		id, err := res.LastInsertId()
-		if err != nil {
-			return err
-		}
-		imgRecord = Image{
-			ID:           id,
-			CollectionID: collectionID,
-			Title:        title,
-			FileName:     in.FileName,
-			FileSize:     int64(len(masterBytes)),
-			Width:        w,
-			Height:       h,
-			UploaderID:   uploaderID,
-			CreatedAt:    ctx.Now().UTC(),
-			Version:      1,
-		}
-		return nil
-	})
-	if err != nil {
+		rec = Image{ID: id, CollectionID: collectionID, Title: title, FileName: in.FileName, FileSize: int64(len(masterBytes)), Width: w, Height: h, UploaderID: uploaderID, CreatedAt: ctx.Now().UTC(), Version: 1}
+		return err
+	}); err != nil {
 		return nil, fmt.Errorf("保存图片信息失败: %w", err)
 	}
-
-	// 5. 写入母版文件（原子重命名）
-	if err := s.writeMaster(imgRecord.ID, masterBytes); err != nil {
-		return nil, err
+	if err := writeAtomic(s.MasterPath(rec.ID), masterBytes); err != nil {
+		return nil, errors.New("保存母版失败")
 	}
-
-	return &imgRecord, nil
+	return &rec, nil
 }
 
-// encodeMaster 完整解码一张图，长边缩到 MasterLongSide，重新编码成 WebP 母版
-// （quality 90、method 2）。重新编码不带原文件的 EXIF、GPS（12 号文档 5.13）。
-// 调用方负责信号量。
-func encodeMaster(data []byte) (master []byte, w, h int, err error) {
-	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, 0, 0, api.Invalid("图片数据解析失败")
-	}
-	w, h = img.Bounds().Dx(), img.Bounds().Dy()
-	if w > MasterLongSide || h > MasterLongSide {
-		if w >= h {
-			h = h * MasterLongSide / w
-			w = MasterLongSide
-		} else {
-			w = w * MasterLongSide / h
-			h = MasterLongSide
-		}
-		scaled := image.NewRGBA(image.Rect(0, 0, w, h))
-		draw.CatmullRom.Scale(scaled, scaled.Bounds(), img, img.Bounds(), draw.Src, nil)
-		img = scaled
-	}
-	var buf bytes.Buffer
-	if err := webp.Encode(&buf, img, webp.Options{Quality: 90, Method: 2}); err != nil {
-		return nil, 0, 0, errors.New("母版转码失败")
-	}
-	return buf.Bytes(), w, h, nil
-}
-
-// writeMaster 先写临时名再改名，写一半的文件不会被当成母版。
-func (s *Service) writeMaster(id int64, master []byte) error {
-	target := s.MasterPath(id)
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return errors.New("建母版目录失败")
-	}
-	tmp := target + ".tmp"
-	if err := os.WriteFile(tmp, master, 0o644); err != nil {
-		return errors.New("写入母版失败")
-	}
-	if err := os.Rename(tmp, target); err != nil {
-		return errors.New("保存母版失败")
-	}
-	return nil
-}
-
-// GetImageByID 获取图片信息。
-func (s *Service) GetImageByID(ctx context.Context, id int64) (*Image, error) {
+func scanImage(r db.Scanner) (Image, error) {
 	var img Image
 	var colID, upID sql.NullInt64
-	var createdAt string
-	err := s.db.ReadPool().QueryRowContext(ctx, `
-		SELECT id, collection_id, title, file_name, file_size, width, height, uploader_id, created_at, version
-		FROM images WHERE id = ?
-	`, id).Scan(&img.ID, &colID, &img.Title, &img.FileName, &img.FileSize, &img.Width, &img.Height, &upID, &createdAt, &img.Version)
+	var at string
+	err := r.Scan(&img.ID, &colID, &img.Title, &img.FileName, &img.FileSize, &img.Width, &img.Height, &upID, &at, &img.Version)
+	img.CollectionID, img.UploaderID, img.CreatedAt = db.NullInt64(colID), db.NullInt64(upID), parseTime(at)
+	return img, err
+}
+
+func (s *Service) GetImageByID(ctx context.Context, id int64) (*Image, error) {
+	img, err := scanImage(s.db.ReadPool().QueryRowContext(ctx, `SELECT id, collection_id, title, file_name, file_size, width, height, uploader_id, created_at, version FROM images WHERE id=?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, api.NotFound("图片不存在")
+	}
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, api.NotFound("图片不存在")
-		}
 		return nil, errors.New("查询图片失败")
 	}
-	if colID.Valid {
-		img.CollectionID = &colID.Int64
-	}
-	if upID.Valid {
-		img.UploaderID = &upID.Int64
-	}
-	t, _ := time.Parse(time.RFC3339Nano, createdAt)
-	img.CreatedAt = t
 	return &img, nil
 }
 
-// RenderThumbnail 在信号量中生成缩略图（若已存在直接返回）。
-func (s *Service) RenderThumbnail(ctx context.Context, id int64, spec string) (string, error) {
-	specConfig, ok := AllowedSpecs[spec]
+func (s *Service) RenderThumbnail(_ context.Context, id int64, spec string) (string, error) {
+	sc, ok := AllowedSpecs[spec]
 	if !ok {
 		return "", api.Invalid("不支持的图片规格")
 	}
-
 	thumbPath := s.ThumbnailPath(id, spec)
 	if _, err := os.Stat(thumbPath); err == nil {
 		return thumbPath, nil
 	}
-
-	masterPath := s.MasterPath(id)
-	masterFile, err := os.Open(masterPath)
+	f, err := os.Open(s.MasterPath(id))
 	if err != nil {
 		return "", api.NotFound("原图不存在")
 	}
-	defer masterFile.Close()
-
+	defer f.Close()
 	s.sem.Lock()
 	defer s.sem.Unlock()
-
-	// 再次检查，避免排队期间其他协程已生成
 	if _, err := os.Stat(thumbPath); err == nil {
 		return thumbPath, nil
 	}
-
-	masterImg, err := webp.Decode(masterFile)
+	masterImg, err := webp.Decode(f)
 	if err != nil {
 		return "", errors.New("解析原图失败")
 	}
-
-	var dst *image.RGBA
-	targetW, targetH := specConfig.W, specConfig.H
-
-	if specConfig.Mode == "fill" {
-		// 居中裁剪并缩放
-		sb := masterImg.Bounds()
+	sb := masterImg.Bounds()
+	tw, th, crop := sc.W, sc.H, sb
+	if sc.Mode == "fill" {
 		cw, ch := sb.Dx(), sb.Dy()
-		if cw*targetH > ch*targetW {
-			cw = ch * targetW / targetH
+		if cw*th > ch*tw {
+			cw = ch * tw / th
 		} else {
-			ch = cw * targetH / targetW
+			ch = cw * th / tw
 		}
-		crop := image.Rect(sb.Min.X+(sb.Dx()-cw)/2, sb.Min.Y+(sb.Dy()-ch)/2, 0, 0)
-		crop.Max = image.Pt(crop.Min.X+cw, crop.Min.Y+ch)
-		dst = image.NewRGBA(image.Rect(0, 0, targetW, targetH))
-		draw.CatmullRom.Scale(dst, dst.Bounds(), masterImg, crop, draw.Src, nil)
+		x0, y0 := sb.Min.X+(sb.Dx()-cw)/2, sb.Min.Y+(sb.Dy()-ch)/2
+		crop = image.Rect(x0, y0, x0+cw, y0+ch)
 	} else {
-		// max 模式按比例适应
-		sb := masterImg.Bounds()
-		w, h := sb.Dx(), sb.Dy()
-		if w*targetH > h*targetW {
-			targetH = h * targetW / w
+		if sb.Dx()*th > sb.Dy()*tw {
+			th = max(1, sb.Dy()*tw/sb.Dx())
 		} else {
-			targetW = w * targetH / h
+			tw = max(1, sb.Dx()*th/sb.Dy())
 		}
-		if targetW < 1 {
-			targetW = 1
-		}
-		if targetH < 1 {
-			targetH = 1
-		}
-		dst = image.NewRGBA(image.Rect(0, 0, targetW, targetH))
-		draw.CatmullRom.Scale(dst, dst.Bounds(), masterImg, sb, draw.Src, nil)
 	}
-
-	var thumbBuf bytes.Buffer
-	if err := webp.Encode(&thumbBuf, dst, webp.Options{Quality: 80, Method: 2}); err != nil {
+	dst := image.NewRGBA(image.Rect(0, 0, tw, th))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), masterImg, crop, draw.Src, nil)
+	var buf bytes.Buffer
+	if err := webp.Encode(&buf, dst, webp.Options{Quality: 80, Method: 2}); err != nil {
 		return "", errors.New("生成缩略图失败")
 	}
-
-	dir := filepath.Dir(thumbPath)
-	_ = os.MkdirAll(dir, 0o755)
-
-	tmpPath := thumbPath + ".tmp"
-	if err := os.WriteFile(tmpPath, thumbBuf.Bytes(), 0o644); err != nil {
+	if err := writeAtomic(thumbPath, buf.Bytes()); err != nil {
 		return "", errors.New("保存缩略图失败")
 	}
-	if err := os.Rename(tmpPath, thumbPath); err != nil {
-		return "", errors.New("保存缩略图失败")
-	}
-
 	return thumbPath, nil
 }
 
-// DeleteImage 删除图片及其母版和缩略图。
-func (s *Service) DeleteImage(ctx *app.Ctx, id int64) error {
-	err := s.db.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
-		if err := requireImageManagement(txCtx, tx, ctx.Viewer, id); err != nil {
-			return err
-		}
-		res, err := tx.ExecContext(txCtx, `DELETE FROM images WHERE id = ?`, id)
-		if err != nil {
-			return err
-		}
-		affected, _ := res.RowsAffected()
-		if affected == 0 {
-			return api.NotFound("图片不存在")
-		}
-		if ctx.Viewer != nil {
-			return mediaAudit(txCtx, tx, ctx.Viewer.ID, "image.delete", id, nil, ctx.Now())
-		}
-		return nil
-	})
-	if err != nil {
-		return err
+func LegacyRenditionPath(file string) bool {
+	if strings.ContainsAny(file, "\\\x00") || path.Clean(file) != file || !strings.HasPrefix(file, "images/") {
+		return false
 	}
-
-	// 删除文件
-	s.DeleteImageFiles(id)
-	return nil
+	switch strings.ToLower(path.Ext(file)) {
+	case ".jpg", ".jpeg", ".png", ".webp", ".gif":
+		return true
+	}
+	return false
 }
 
-// DeleteImageFiles removes a retired image after its metadata was deleted in
-// the caller's transaction (avatar decision, notification and image together).
 func (s *Service) DeleteImageFiles(id int64) {
 	if id <= 0 {
 		return
 	}
-	s.deleteLegacyRenditionFiles(id)
+	manifest := s.MasterPath(id) + ".legacy.json"
+	if data, err := os.ReadFile(manifest); err == nil && len(data) <= 1<<20 {
+		var files []string
+		if json.Unmarshal(data, &files) == nil && s.mediaDir != "" {
+			if absRoot, err := filepath.Abs(s.mediaDir); err == nil {
+				for _, f := range files {
+					if LegacyRenditionPath(f) && !filepath.IsAbs(f) {
+						if full := filepath.Clean(filepath.Join(absRoot, filepath.FromSlash(f))); strings.HasPrefix(full, absRoot+string(filepath.Separator)) {
+							_ = os.Remove(full)
+						}
+					}
+				}
+			}
+		}
+		_ = os.Remove(manifest)
+	}
 	_ = os.Remove(s.MasterPath(id))
 	_ = os.RemoveAll(filepath.Join(s.mediaDir, "r", strconv.FormatInt(id, 10)))
 }
 
-// ListImages 分页查询图片列表。
+func (s *Service) DeleteImage(ctx *app.Ctx, id int64) error {
+	if err := s.db.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
+		if err := requireImageManagement(txCtx, tx, ctx.Viewer, id); err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(txCtx, `DELETE FROM images WHERE id=?`, id)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return api.NotFound("图片不存在")
+		}
+		if ctx.Viewer != nil {
+			return audit.Record(txCtx, tx, ctx.Viewer.ID, "image.delete", "image", id, nil, ctx.Now())
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	s.DeleteImageFiles(id)
+	return nil
+}
+
+func (s *Service) RetireUnusedUserAvatar(ctx *app.Ctx, id int64) error {
+	if ctx == nil || ctx.Viewer == nil || ctx.Viewer.Disabled || ctx.Viewer.ID <= 0 {
+		return api.Forbidden()
+	}
+	if id <= 0 {
+		return nil
+	}
+	removed := false
+	if err := s.db.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
+		res, err := tx.ExecContext(c, `DELETE FROM images WHERE id=? AND collection_id=(SELECT id FROM image_collections WHERE key='user_avatar')
+			AND NOT EXISTS(SELECT 1 FROM users WHERE avatar_image_id=images.id) AND EXISTS(SELECT 1 FROM avatar_submissions WHERE image_id=images.id AND user_id=?)`, id, ctx.Viewer.ID)
+		if err != nil {
+			return err
+		}
+		n, _ := res.RowsAffected()
+		removed = n == 1
+		if removed {
+			return audit.Record(c, tx, ctx.Viewer.ID, "image.delete", "image", id, map[string]any{"lifecycle": "user_avatar"}, ctx.Now())
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	if removed {
+		s.DeleteImageFiles(id)
+	}
+	return nil
+}
+
 func (s *Service) ListImages(ctx context.Context, collectionKey string, collectionID *int64, q string, page, pageSize int) ([]Image, int, error) {
 	return s.listImages(ctx, collectionKey, collectionID, q, page, pageSize, false)
 }
 
 func (s *Service) listImages(ctx context.Context, collectionKey string, collectionID *int64, q string, page, pageSize int, contributedOnly bool) ([]Image, int, error) {
-	if page < 1 {
-		page = 1
-	}
 	if pageSize < 1 {
 		pageSize = 48
 	}
-	if pageSize > 100 {
-		pageSize = 100
-	}
-
+	page, pageSize = max(page, 1), min(pageSize, 100)
 	var where []string
 	var args []any
 	if contributedOnly {
 		where = append(where, "collection_id IN ("+contributedCollections+")")
 	}
-
 	if collectionKey != "" {
-		where = append(where, "collection_id = (SELECT id FROM image_collections WHERE key = ?)")
-		args = append(args, collectionKey)
+		where, args = append(where, "collection_id=(SELECT id FROM image_collections WHERE key=?)"), append(args, collectionKey)
 	} else if collectionID != nil && *collectionID > 0 {
-		where = append(where, "collection_id = ?")
-		args = append(args, *collectionID)
+		where, args = append(where, "collection_id=?"), append(args, *collectionID)
 	}
-
 	if q != "" {
-		where = append(where, "title LIKE ?")
-		args = append(args, "%"+q+"%")
+		where, args = append(where, "title LIKE ?"), append(args, "%"+q+"%")
 	}
-
-	whereClause := ""
+	wc := ""
 	if len(where) > 0 {
-		whereClause = "WHERE " + strings.Join(where, " AND ")
+		wc = "WHERE " + strings.Join(where, " AND ")
 	}
-
 	var total int
-	countQuery := fmt.Sprintf("SELECT COUNT(*) FROM images %s", whereClause)
-	if err := s.db.ReadPool().QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
+	if err := s.db.ReadPool().QueryRowContext(ctx, "SELECT COUNT(*) FROM images "+wc, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-
-	query := fmt.Sprintf(`
-		SELECT id, collection_id, title, file_name, file_size, width, height, uploader_id, created_at, version
-		FROM images
-		%s
-		ORDER BY created_at DESC, id DESC
-		LIMIT ? OFFSET ?
-	`, whereClause)
-
-	limitArgs := append(args, pageSize, (page-1)*pageSize)
-	rows, err := s.db.ReadPool().QueryContext(ctx, query, limitArgs...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-
-	items := make([]Image, 0, pageSize)
-	for rows.Next() {
-		var img Image
-		var colID, upID sql.NullInt64
-		var createdAt string
-		if err := rows.Scan(&img.ID, &colID, &img.Title, &img.FileName, &img.FileSize, &img.Width, &img.Height, &upID, &createdAt, &img.Version); err != nil {
-			return nil, 0, err
-		}
-		if colID.Valid {
-			img.CollectionID = &colID.Int64
-		}
-		if upID.Valid {
-			img.UploaderID = &upID.Int64
-		}
-		t, _ := time.Parse(time.RFC3339Nano, createdAt)
-		if t.IsZero() {
-			t, _ = db.ParseUTC(createdAt)
-		}
-		img.CreatedAt = t
-		items = append(items, img)
-	}
-	return items, total, rows.Err()
+	items, err := db.QueryAll(ctx, s.db.ReadPool(), scanImage, `SELECT id, collection_id, title, file_name, file_size, width, height, uploader_id, created_at, version FROM images `+wc+` ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, append(args, pageSize, (page-1)*pageSize)...)
+	return items, total, err
 }
 
-// ListCollections 查询所有图片集合。
 func (s *Service) ListCollections(ctx context.Context) ([]Collection, error) {
-	rows, err := s.db.ReadPool().QueryContext(ctx, `
-		SELECT c.id, c.name, c.key, c.created_at, c.parent_id, c.version, (SELECT COUNT(*) FROM images i WHERE i.collection_id=c.id) FROM image_collections c ORDER BY c.id ASC
-	`)
+	cols, err := db.QueryAll(ctx, s.db.ReadPool(), func(r db.Scanner) (Collection, error) {
+		var c Collection
+		var at string
+		err := r.Scan(&c.ID, &c.Name, &c.Key, &at, &c.ParentID, &c.Version, &c.ImageCount)
+		c.CreatedAt = parseTime(at)
+		return c, err
+	}, `SELECT c.id, c.name, c.key, c.created_at, c.parent_id, c.version, (SELECT COUNT(*) FROM images i WHERE i.collection_id=c.id) FROM image_collections c ORDER BY c.id ASC`)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	cols := []Collection{}
-	for rows.Next() {
-		var c Collection
-		var at string
-		if err := rows.Scan(&c.ID, &c.Name, &c.Key, &at, &c.ParentID, &c.Version, &c.ImageCount); err != nil {
-			return nil, err
-		}
-		t, _ := time.Parse(time.RFC3339Nano, at)
-		if t.IsZero() {
-			t, _ = db.ParseUTC(at)
-		}
-		c.CreatedAt = t
-		cols = append(cols, c)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	// Wagtail Collection paths sort siblings by name and keep each subtree
-	// together. Imported/default IDs do not preserve that display order.
 	children := map[int64][]Collection{}
-	for _, item := range cols {
-		parent := int64(0)
-		if item.ParentID != nil {
-			parent = *item.ParentID
+	for _, it := range cols {
+		var p int64
+		if it.ParentID != nil {
+			p = *it.ParentID
 		}
-		children[parent] = append(children[parent], item)
+		children[p] = append(children[p], it)
 	}
-	for parent := range children {
-		sort.SliceStable(children[parent], func(i, j int) bool {
-			left, right := children[parent][i], children[parent][j]
-			if left.Name == right.Name {
-				return left.ID < right.ID
+	for p := range children {
+		sort.SliceStable(children[p], func(i, j int) bool {
+			l, r := children[p][i], children[p][j]
+			if l.Name == r.Name {
+				return l.ID < r.ID
 			}
-			return left.Name < right.Name
+			return l.Name < r.Name
 		})
 	}
-	ordered := make([]Collection, 0, len(cols))
-	seen := map[int64]bool{}
+	ordered, seen := make([]Collection, 0, len(cols)), map[int64]bool{}
 	var visit func(Collection)
-	visit = func(item Collection) {
-		if seen[item.ID] {
-			return
-		}
-		seen[item.ID] = true
-		ordered = append(ordered, item)
-		for _, child := range children[item.ID] {
-			visit(child)
+	visit = func(it Collection) {
+		if !seen[it.ID] {
+			seen[it.ID] = true
+			ordered = append(ordered, it)
+			for _, ch := range children[it.ID] {
+				visit(ch)
+			}
 		}
 	}
-	for _, item := range children[0] {
-		visit(item)
+	for _, it := range children[0] {
+		visit(it)
 	}
-	// Preserve malformed/orphaned legacy nodes rather than hiding metadata.
-	for _, item := range cols {
-		visit(item)
+	for _, it := range cols {
+		visit(it)
 	}
 	return ordered, nil
 }
 
-// SpecsTS 把缩略图规格白名单写成前端用的 TS（sjtuow apigen 一起生成，
-// web/packages/api/src/gen/specs.ts）：前端的 imageUrl() 只收这些规格，
-// 写错了编译不过，不会到线上才 404（frontend-migration A7）。
+func LoadPool(ctx context.Context, q db.DBTX, key string) ([]PoolImage, error) {
+	return db.QueryAll(ctx, q, func(r db.Scanner) (PoolImage, error) {
+		var it PoolImage
+		return it, r.Scan(&it.ID, &it.Role)
+	}, `WITH RECURSIVE pool(id,role,at_root) AS (
+		SELECT id,'',1 FROM image_collections WHERE key=?
+		UNION SELECT c.id,CASE WHEN p.at_root=1 THEN CASE c.name WHEN '坦克' THEN 'tank' WHEN '输出' THEN 'damage' WHEN '支援' THEN 'support' ELSE '' END ELSE p.role END,0
+		FROM image_collections c JOIN pool p ON c.parent_id=p.id
+	) SELECT i.id,p.role FROM images i JOIN pool p ON p.id=i.collection_id ORDER BY i.id`, key)
+}
+
+func PickCover(pool []PoolImage, id, offset int64) *int64 {
+	if len(pool) == 0 {
+		return nil
+	}
+	v := pool[(id+offset)%int64(len(pool))].ID
+	return &v
+}
+
+func PickAvatar(pool []PoolImage, id int64, role string) *int64 {
+	if id <= 0 {
+		return nil
+	}
+	var choices []PoolImage
+	for _, it := range pool {
+		if role != "" && it.Role == role {
+			choices = append(choices, it)
+		}
+	}
+	if len(choices) == 0 {
+		choices = pool
+	}
+	return PickCover(choices, id, 0)
+}
+
+func Banner(ctx context.Context, q db.DBTX, section string) (*int64, error) {
+	col, ok := map[string]string{"news": "banner_news_id", "members": "banner_members_id", "tournaments": "banner_tournaments_id"}[section]
+	if !ok {
+		return nil, fmt.Errorf("未知栏目")
+	}
+	var id *int64
+	return id, q.QueryRowContext(ctx, `SELECT `+col+` FROM site_settings WHERE id=1`).Scan(&id)
+}
+
 func SpecsTS() string {
 	keys := make([]string, 0, len(AllowedSpecs))
 	for k := range AllowedSpecs {
@@ -609,8 +598,7 @@ func SpecsTS() string {
 	}
 	sort.Strings(keys)
 	var b strings.Builder
-	b.WriteString("// 由 sjtuow apigen 生成。不要手改。\n\n")
-	b.WriteString("export const IMAGE_SPECS = [\n")
+	b.WriteString("// 由 sjtuow apigen 生成。不要手改。\n\nexport const IMAGE_SPECS = [\n")
 	for _, k := range keys {
 		fmt.Fprintf(&b, "  %q,\n", k)
 	}

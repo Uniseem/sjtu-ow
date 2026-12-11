@@ -137,3 +137,24 @@ func (s *Step) Do(fn func() error) {
 		s.Err = fn()
 	}
 }
+
+func Count(ctx context.Context, q DBTX, query string, args ...any) (int, error) {
+	var n int
+	return n, q.QueryRowContext(ctx, query, args...).Scan(&n)
+}
+
+func InsertID(ctx context.Context, q DBTX, query string, args ...any) (int64, error) {
+	res, err := q.ExecContext(ctx, query, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func ExecRows(ctx context.Context, q DBTX, query string, args ...any) (int64, error) {
+	res, err := q.ExecContext(ctx, query, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
