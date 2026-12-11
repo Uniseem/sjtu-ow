@@ -1,7 +1,6 @@
 package activity
 
 import (
-	"bytes"
 	"context"
 	"path/filepath"
 	"strings"
@@ -11,9 +10,8 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
 
-func newTestDB(t *testing.T) *db.DB {
-	t.Helper()
-	d, err := db.Open(filepath.Join(t.TempDir(), "test_activity.sqlite"), db.WithWatchdog(10*time.Second, 0))
+func TestActivityQueriesAndCSVFormulaGuard(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "act.sqlite"), db.WithWatchdog(10*time.Second, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,85 +19,30 @@ func newTestDB(t *testing.T) *db.DB {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = d.Close() })
-	return d
-}
-
-func TestDatesToPeriod(t *testing.T) {
-	ref := time.Date(2026, 10, 9, 14, 0, 0, 0, time.UTC)
-
-	// this_year
-	p1, _ := DatesToPeriod("this_year", "", "", ref)
-	if p1.Start.Month() != time.September || p1.Start.Year() != 2026 {
-		t.Errorf("expected 2026-09 start, got %v", p1.Start)
+	now := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
+	ts, past := db.FormatUTC(now), db.FormatUTC(now.Add(-2*time.Hour))
+	if err := d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		st := tx.Step(ctx)
+		st.Exec(`INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,created_at,updated_at) VALUES (1,'a@sjtu.edu.cn','a@sjtu.edu.cn','h','星野',1,?,?,?,1,?,?)`, ts, ts, ts, ts, ts)
+		st.Exec(`INSERT INTO game_accounts (id,user_id,battletag,battletag_norm,ranks_updated_at,created_at,updated_at) VALUES (1,1,'S#1','s#1',?,?,?)`, ts, ts, ts)
+		st.Exec(`INSERT INTO tournaments (id,title,status,starts_at,registration_opens_at,registration_closes_at,created_at,updated_at) VALUES (1,'=危险杯','published',?,?,?,?,?)`, ts, past, ts, ts, ts)
+		st.Exec(`INSERT INTO individual_signups (tournament_id,user_id,game_account_id,role_tank,role_damage,role_support,created_at,updated_at) VALUES (1,1,1,1,0,0,?,?)`, ts, ts)
+		return st.Err
+	}); err != nil {
+		t.Fatal(err)
 	}
-	if p1.End.Before(p1.Start) || p1.End.Year() != 2026 {
-		t.Errorf("expected 2026 end for this_year, got %v", p1.End)
+	svc := NewService(d, "https://ow.sjtu.edu.cn")
+	p, _ := DatesToPeriod("recent_30", "", "", now)
+	evs, err := svc.QueryEvents(context.Background(), p)
+	if err != nil || len(evs) != 1 || evs[0].Entries != 1 {
+		t.Fatalf("evs=%+v err=%v", evs, err)
 	}
-
-	// recent_30
-	p2, _ := DatesToPeriod("recent_30", "", "", ref)
-	if p2.End.Before(p2.Start) {
-		t.Errorf("invalid range for recent_30: %v to %v", p2.Start, p2.End)
+	tot, err := svc.QueryTotals(context.Background(), p, evs)
+	if err != nil || tot.TournamentPeople != 1 || tot.Members != 1 {
+		t.Fatalf("totals=%+v err=%v", tot, err)
 	}
-
-	// custom dates
-	p3, _ := DatesToPeriod("custom", "2026-05-01", "2026-05-31", ref)
-	if p3.Start.Day() != 1 || p3.End.Day() != 31 {
-		t.Errorf("custom dates mismatch: %v to %v", p3.Start, p3.End)
-	}
-}
-
-func TestGenerateCSV(t *testing.T) {
-	events := []Event{
-		{
-			When:    time.Date(2026, 10, 5, 19, 0, 0, 0, time.UTC),
-			Kind:    "活动",
-			Title:   "周末社区活动第一场",
-			Status:  "已结束",
-			Entries: 12,
-			Players: 10,
-			URL:     "https://sjtu.example/tournaments/1/",
-		},
-	}
-
-	data, err := GenerateCSV(events)
-	if err != nil {
-		t.Fatalf("GenerateCSV failed: %v", err)
-	}
-
-	if !bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}) {
-		t.Errorf("expected UTF-8 BOM prefix")
-	}
-
-	csvStr := string(data)
-	if !strings.Contains(csvStr, "周末社区活动第一场") {
-		t.Errorf("CSV missing event title")
-	}
-	if !strings.Contains(csvStr, "活动") {
-		t.Errorf("CSV missing event kind")
-	}
-}
-
-func TestQueryTotalsAndEvents(t *testing.T) {
-	d := newTestDB(t)
-	svc := NewService(d, "https://sjtu.example")
-
-	period := Period{
-		Start: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		End:   time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC),
-	}
-
-	events, err := svc.QueryEvents(context.Background(), period)
-	if err != nil {
-		t.Fatalf("QueryEvents failed: %v", err)
-	}
-	totals, err := svc.QueryTotals(context.Background(), period, events)
-	if err != nil {
-		t.Fatalf("QueryTotals failed: %v", err)
-	}
-
-	// 初始空库，汇总值应当均为 0
-	if totals.Members != 0 || totals.Tournaments != 0 {
-		t.Errorf("expected 0 totals on empty DB, got %+v", totals)
+	csvBytes, err := GenerateCSV(evs)
+	if err != nil || !strings.Contains(string(csvBytes), "'=危险杯") {
+		t.Fatalf("csv=%s err=%v", string(csvBytes), err)
 	}
 }

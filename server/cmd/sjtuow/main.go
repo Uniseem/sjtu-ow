@@ -49,46 +49,79 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		usage()
+	cmds := map[string]func() error{
+		"migrate": runMigrate, "serve": runServe, "worker": runWorker, "apigen": runApigen,
+		"verify-email": runVerifyEmail, "backup": runBackup, "restore": runRestore,
+		"createsuperuser": runCreateSuperuser, "reconcile": runReconcile, "seed": runSeed, "session": runSession,
+	}
+	if len(os.Args) < 2 || cmds[os.Args[1]] == nil {
+		fmt.Fprintln(os.Stderr, "用法：sjtuow <migrate|serve|worker|apigen|verify-email|backup|restore|createsuperuser|reconcile|seed|session>")
 		os.Exit(2)
 	}
-	var err error
-	switch os.Args[1] {
-	case "migrate":
-		err = runMigrate()
-	case "serve":
-		err = runServe()
-	case "worker":
-		err = runWorker()
-	case "apigen":
-		err = runApigen()
-	case "verify-email":
-		err = runVerifyEmail()
-	case "backup":
-		err = runBackup()
-	case "restore":
-		err = runRestore()
-	case "createsuperuser":
-		err = runCreateSuperuser()
-	case "reconcile":
-		err = runReconcile()
-	case "seed":
-		err = runSeed()
-	case "session":
-		err = runSession()
-	default:
-		usage()
-		os.Exit(2)
-	}
-	if err != nil {
+	if err := cmds[os.Args[1]](); err != nil {
 		fmt.Fprintln(os.Stderr, "sjtuow:", err)
 		os.Exit(1)
 	}
 }
 
-func usage() {
-	fmt.Fprintln(os.Stderr, "用法：sjtuow <migrate|serve|worker|apigen|verify-email|backup|restore|createsuperuser|reconcile|seed|session>")
+type stack struct {
+	d           *db.DB
+	mediaDir    string
+	dataDir     string
+	testEnv     bool
+	resolve     api.ViewerResolver
+	acct        *accounts.Service
+	content     *content.Service
+	comments    *comments.Service
+	search      *search.Service
+	media       *media.Service
+	members     *members.Service
+	tournaments *tournaments.Service
+	moderation  *moderation.Service
+	notify      *notify.Service
+	agenda      *agenda.Service
+	settings    *settings.Service
+	audit       *audit.Module
+	activity    *activity.Service
+	manual      *manual.Module
+}
+
+func (st stack) registry() *api.Registry {
+	reg := &api.Registry{}
+	fontSvc := fonts.NewService(st.d, st.mediaDir, filepath.Join(st.dataDir, "fontuploads"))
+	st.acct.SetFontCSSReader(fontSvc.CSSPointer)
+	accounts.NewModule(st.acct).Routes(reg)
+	cm := content.NewModule(st.content)
+	cm.SetComments(st.comments)
+	cm.SetPreviewResolver(st.resolve)
+	cm.SetPreviewStylesheet("/static/css/reader.css")
+	cm.Routes(reg)
+	comments.NewModule(st.comments).Routes(reg)
+	search.NewModule(st.search).Routes(reg)
+	mm := media.NewModule(st.media)
+	mm.SetUploadResolver(st.resolve)
+	mm.Routes(reg)
+	members.NewModule(st.members).Routes(reg)
+	tournaments.NewModule(st.tournaments).Routes(reg)
+	moderation.NewModule(st.moderation).Routes(reg)
+	notify.NewModule(st.notify).Routes(reg)
+	agenda.NewModule(st.agenda).Routes(reg)
+	settings.NewModule(st.settings).Routes(reg)
+	st.audit.Routes(reg)
+	am := activity.NewModule(st.activity)
+	am.SetViewerResolver(st.resolve)
+	am.Routes(reg)
+	st.manual.Routes(reg)
+	mailpreview.NewModule(st.resolve).Routes(reg)
+	fm := fonts.NewModule(fontSvc)
+	fm.SetViewerResolver(st.resolve)
+	fm.Routes(reg)
+	admin := backoffice.NewService(st.d, reg).WithTestEnvironment(st.testEnv)
+	if st.dataDir != "" {
+		admin.SetBackupStatusReader(backupStatusReader(filepath.Join(st.dataDir, "backups")))
+	}
+	backoffice.NewModule(admin).Routes(reg)
+	return reg
 }
 
 func runMigrate() error {
@@ -98,103 +131,10 @@ func runMigrate() error {
 	}
 	defer d.Close()
 	v, err := db.Version(context.Background(), d)
-	if err != nil {
-		return err
+	if err == nil {
+		fmt.Printf("迁移完成：%s 现在在版本 %d\n", filepath.Join(cfg.DataDir, "sjtuow.sqlite3"), v)
 	}
-	fmt.Printf("迁移完成：%s 现在在版本 %d\n", filepath.Join(cfg.DataDir, "sjtuow.sqlite3"), v)
-	return nil
-}
-
-type registryOptions struct {
-	data            *db.DB
-	mediaDir        string
-	dataDir         string
-	previewResolver api.ViewerResolver
-	testEnvironment bool
-}
-
-func buildRegistry(
-	acctSvc *accounts.Service,
-	contentSvc *content.Service,
-	commentsSvc *comments.Service,
-	searchSvc *search.Service,
-	mediaSvc *media.Service,
-	membersSvc *members.Service,
-	tournamentsSvc *tournaments.Service,
-	moderationSvc *moderation.Service,
-	notifySvc *notify.Service,
-	agendaSvc *agenda.Service,
-	settingsSvc *settings.Service,
-	auditMod *audit.Module,
-	activitySvc *activity.Service,
-	manualMod *manual.Module,
-	opts registryOptions,
-) *api.Registry {
-	reg := &api.Registry{}
-	fontService := fonts.NewService(opts.data, opts.mediaDir, filepath.Join(opts.dataDir, "fontuploads"))
-	if acctSvc != nil {
-		acctSvc.SetFontCSSReader(fontService.CSSPointer)
-		accounts.NewModule(acctSvc).Routes(reg)
-	}
-	if contentSvc != nil {
-		mod := content.NewModule(contentSvc)
-		mod.SetComments(commentsSvc)
-		mod.SetPreviewResolver(opts.previewResolver)
-		mod.SetPreviewStylesheet("/static/css/reader.css")
-		mod.Routes(reg)
-	}
-	if commentsSvc != nil {
-		comments.NewModule(commentsSvc).Routes(reg)
-	}
-	if searchSvc != nil {
-		search.NewModule(searchSvc).Routes(reg)
-	}
-	if mediaSvc != nil {
-		mod := media.NewModule(mediaSvc)
-		mod.SetUploadResolver(opts.previewResolver)
-		mod.Routes(reg)
-	}
-	if membersSvc != nil {
-		members.NewModule(membersSvc).Routes(reg)
-	}
-	if tournamentsSvc != nil {
-		tournaments.NewModule(tournamentsSvc).Routes(reg)
-	}
-	if moderationSvc != nil {
-		moderation.NewModule(moderationSvc).Routes(reg)
-	}
-	if notifySvc != nil {
-		notify.NewModule(notifySvc).Routes(reg)
-	}
-	if agendaSvc != nil {
-		agenda.NewModule(agendaSvc).Routes(reg)
-	}
-	if settingsSvc != nil {
-		settings.NewModule(settingsSvc).Routes(reg)
-	}
-	if auditMod != nil {
-		auditMod.Routes(reg)
-	}
-	if activitySvc != nil {
-		mod := activity.NewModule(activitySvc)
-		mod.SetViewerResolver(opts.previewResolver)
-		mod.Routes(reg)
-	}
-	if manualMod != nil {
-		manualMod.Routes(reg)
-	}
-	mailpreview.NewModule(opts.previewResolver).Routes(reg)
-	fontMod := fonts.NewModule(fontService)
-	fontMod.SetViewerResolver(opts.previewResolver)
-	fontMod.Routes(reg)
-
-	admin := backoffice.NewService(opts.data, reg).WithTestEnvironment(opts.testEnvironment)
-	if opts.dataDir != "" {
-		admin.SetBackupStatusReader(backupStatusReader(filepath.Join(opts.dataDir, "backups")))
-	}
-	adminMod := backoffice.NewModule(admin)
-	adminMod.Routes(reg)
-	return reg
+	return err
 }
 
 func runServe() error {
@@ -203,41 +143,36 @@ func runServe() error {
 		return err
 	}
 	defer d.Close()
-
-	acctSvc := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), ratelimit.NewEnforcer(d, nil))
-	if err := acctSvc.ConfigureOIDC(context.Background(), os.Getenv("OIDC_ISSUER"), os.Getenv("OIDC_CLIENT_ID"), os.Getenv("OIDC_CLIENT_SECRET")); err != nil {
+	acct := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), ratelimit.NewEnforcer(d, nil))
+	if err := acct.ConfigureOIDC(context.Background(), os.Getenv("OIDC_ISSUER"), os.Getenv("OIDC_CLIENT_ID"), os.Getenv("OIDC_CLIENT_SECRET")); err != nil {
 		return err
 	}
-	contentSvc := content.NewService(content.NewStore(d), cfg.SiteURL).WithTestEnvironment(cfg.TestEnvironment)
-	commentsSvc := comments.NewService(comments.NewStore(d))
-	searchSvc := search.NewService(d)
-	mediaSvc := media.NewService(d, cfg.DataDir, cfg.MediaDir)
-	acctSvc.SetMedia(mediaSvc)
-	membersSvc := members.NewService(d)
-	tournamentsSvc := tournaments.NewService(d, cfg.SiteURL)
-	tournamentsSvc.SetViewerBuilder(acctSvc.BuildViewer)
-	moderationSvc := moderation.NewService(d, cfg.SiteURL)
-	notifySvc := newNotify(d, cfg, contentSvc, tournamentsSvc)
-	agendaSvc := agenda.NewService(d, cfg.SiteURL, cfg.SigningKey)
-	settingsSvc := settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey)
-	notifySvc.SetViewerBuilder(acctSvc.BuildViewer)
-	tournamentsSvc.SetNotifier(notifySvc)
-	tournamentsSvc.SetCalendarAddressReader(func(ctx *app.Ctx) (string, string, error) {
-		address, err := agendaSvc.MyAddress(ctx)
+	cnt := content.NewService(content.NewStore(d), cfg.SiteURL).WithTestEnvironment(cfg.TestEnvironment)
+	med := media.NewService(d, cfg.DataDir, cfg.MediaDir)
+	acct.SetMedia(med)
+	trn := tournaments.NewService(d, cfg.SiteURL)
+	trn.SetViewerBuilder(acct.BuildViewer)
+	ntf := newNotify(d, cfg, cnt, trn)
+	ntf.SetViewerBuilder(acct.BuildViewer)
+	agn := agenda.NewService(d, cfg.SiteURL, cfg.SigningKey)
+	trn.SetNotifier(ntf)
+	trn.SetCalendarAddressReader(func(ctx *app.Ctx) (string, string, error) {
+		a, err := agn.MyAddress(ctx)
 		if err != nil {
 			return "", "", err
 		}
-		return address.URL, address.Webcal, nil
+		return a.URL, a.Webcal, nil
 	})
-
-	reg := buildRegistry(
-		acctSvc, contentSvc, commentsSvc, searchSvc, mediaSvc, membersSvc,
-		tournamentsSvc, moderationSvc, notifySvc, agendaSvc, settingsSvc,
-		audit.NewModule(d), activity.NewService(d, cfg.SiteURL), manual.NewModule(),
-		registryOptions{data: d, mediaDir: cfg.MediaDir, dataDir: cfg.DataDir, previewResolver: viewerOf(d, acctSvc), testEnvironment: cfg.TestEnvironment},
-	)
-	acctSvc.OIDCRoutes(reg)
-	h := serve.Handler(d, cfg.DataDir, reg, viewerOf(d, acctSvc),
+	resolve := viewerOf(d, acct)
+	reg := stack{
+		d: d, mediaDir: cfg.MediaDir, dataDir: cfg.DataDir, testEnv: cfg.TestEnvironment, resolve: resolve,
+		acct: acct, content: cnt, comments: comments.NewService(comments.NewStore(d)), search: search.NewService(d),
+		media: med, members: members.NewService(d), tournaments: trn, moderation: moderation.NewService(d, cfg.SiteURL),
+		notify: ntf, agenda: agn, settings: settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey),
+		audit: audit.NewModule(d), activity: activity.NewService(d, cfg.SiteURL), manual: manual.NewModule(),
+	}.registry()
+	acct.OIDCRoutes(reg)
+	h := serve.Handler(d, cfg.DataDir, reg, resolve,
 		api.WithTrustedProxies(cfg.TrustedProxies),
 		api.WithLimiter(ratelimit.NewEnforcer(d, nil)),
 		api.WithIdempotency(idempotency.NewStore(d, nil)),
@@ -258,30 +193,27 @@ func runWorker() error {
 		return err
 	}
 	defer d.Close()
-
 	w := jobs.New(d, nil)
 	mailSettings := settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey)
 	w.Handle(outbox.KindLetter, outbox.DynamicHandler(func(ctx context.Context) (mail.SMTP, error) {
 		return mailSettings.MailConfig(ctx, smtpFrom(cfg))
 	}))
-	acctSvc := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), nil)
-	tournamentsSvc := tournaments.NewService(d, cfg.SiteURL)
-	tournamentsSvc.SetViewerBuilder(acctSvc.BuildViewer)
-	contentSvc := content.NewService(content.NewStore(d), cfg.SiteURL)
-	notifySvc := newNotify(d, cfg, contentSvc, tournamentsSvc)
-	w.Handle(notify.JobDeliver, notifySvc.Deliver())
-
+	acct := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), nil)
+	trn := tournaments.NewService(d, cfg.SiteURL)
+	trn.SetViewerBuilder(acct.BuildViewer)
+	cnt := content.NewService(content.NewStore(d), cfg.SiteURL)
+	w.Handle(notify.JobDeliver, newNotify(d, cfg, cnt, trn).Deliver())
 	w.OnSchedule(jobs.SchedPublish, func(ctx context.Context, _ *db.DB, now time.Time) error {
-		if err := contentSvc.CheckScheduledWorker(ctx, now); err != nil {
+		if err := cnt.CheckScheduledWorker(ctx, now); err != nil {
 			return fmt.Errorf("定时发布：%w", err)
 		}
-		if _, err := tournamentsSvc.SendDueReminders(ctx, now); err != nil {
+		if _, err := trn.SendDueReminders(ctx, now); err != nil {
 			return fmt.Errorf("活动提醒：%w", err)
 		}
 		return nil
 	})
 	w.OnSchedule(jobs.SchedCleanup, func(ctx context.Context, _ *db.DB, now time.Time) error {
-		if _, err := acctSvc.CleanupCodeFlows(ctx, now); err != nil {
+		if _, err := acct.CleanupCodeFlows(ctx, now); err != nil {
 			return fmt.Errorf("清理验证码流程：%w", err)
 		}
 		if _, err := fonts.NewService(d, cfg.MediaDir, filepath.Join(cfg.DataDir, "fontuploads")).CleanupExpired(ctx, now); err != nil {
@@ -305,23 +237,13 @@ func runApigen() error {
 	if dir == "" {
 		dir = filepath.Join("..", "web", "packages", "api", "src", "gen")
 	}
-	reg := buildRegistry(
-		accounts.NewService(nil, nil, "", nil, nil),
-		content.NewService(content.NewStore(nil), ""),
-		comments.NewService(comments.NewStore(nil)),
-		search.NewService(nil),
-		media.NewService(nil, "", ""),
-		members.NewService(nil),
-		tournaments.NewService(nil, ""),
-		moderation.NewService(nil, ""),
-		notify.NewService(nil, "", "", nil),
-		agenda.NewService(nil, "", ""),
-		settings.NewService(nil, "", ""),
-		audit.NewModule(nil),
-		activity.NewService(nil, ""),
-		manual.NewModule(),
-		registryOptions{},
-	)
+	reg := stack{
+		acct: accounts.NewService(nil, nil, "", nil, nil), content: content.NewService(content.NewStore(nil), ""),
+		comments: comments.NewService(comments.NewStore(nil)), search: search.NewService(nil), media: media.NewService(nil, "", ""),
+		members: members.NewService(nil), tournaments: tournaments.NewService(nil, ""), moderation: moderation.NewService(nil, ""),
+		notify: notify.NewService(nil, "", "", nil), agenda: agenda.NewService(nil, "", ""), settings: settings.NewService(nil, "", ""),
+		audit: audit.NewModule(nil), activity: activity.NewService(nil, ""), manual: manual.NewModule(),
+	}.registry()
 	if err := apigen.Write(dir, reg); err != nil {
 		return err
 	}
@@ -344,16 +266,16 @@ func openDB() (*config.Config, *db.DB, error) {
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return nil, nil, fmt.Errorf("建数据目录 %s：%w", cfg.DataDir, err)
 	}
-	opts := []db.Option{db.DefaultDev()}
+	opt := db.DefaultDev()
 	if cfg.Prod {
-		opts = []db.Option{db.DefaultProd()}
+		opt = db.DefaultProd()
 	}
-	d, err := db.Open(filepath.Join(cfg.DataDir, "sjtuow.sqlite3"), opts...)
+	d, err := db.Open(filepath.Join(cfg.DataDir, "sjtuow.sqlite3"), opt)
 	if err != nil {
 		return nil, nil, err
 	}
 	if err := db.Migrate(context.Background(), d); err != nil {
-		d.Close()
+		_ = d.Close()
 		return nil, nil, err
 	}
 	return cfg, d, nil
@@ -375,14 +297,13 @@ func viewerOf(d *db.DB, acctSvc *accounts.Service) api.ViewerResolver {
 	}
 }
 
-func newNotify(d *db.DB, cfg *config.Config, contentSvc *content.Service, tournamentsSvc *tournaments.Service) *notify.Service {
-	ready := func() bool {
+func newNotify(d *db.DB, cfg *config.Config, cnt *content.Service, trn *tournaments.Service) *notify.Service {
+	n := notify.NewService(d, cfg.SiteURL, cfg.SigningKey, func() bool {
 		smtp, err := settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey).MailConfig(context.Background(), smtpFrom(cfg))
 		return err == nil && smtp.Host != "" && smtp.FromAddr != ""
-	}
-	n := notify.NewService(d, cfg.SiteURL, cfg.SigningKey, ready)
-	n.Register(contentSvc.AnnounceKind())
-	n.Register(tournamentsSvc.AnnounceKind())
+	})
+	n.Register(cnt.AnnounceKind())
+	n.Register(trn.AnnounceKind())
 	return n
 }
 
@@ -411,12 +332,11 @@ func runSession() error {
 	if err := d.ReadPool().QueryRowContext(context.Background(), `SELECT id FROM users WHERE email_norm = lower(?)`, os.Args[2]).Scan(&id); err != nil {
 		return fmt.Errorf("找不到邮箱是 %s 的用户", os.Args[2])
 	}
-	token, err := auth.NewStore(d, nil).Create(context.Background(), id)
-	if err != nil {
-		return err
+	tok, err := auth.NewStore(d, nil).Create(context.Background(), id)
+	if err == nil {
+		fmt.Println(tok)
 	}
-	fmt.Println(token)
-	return nil
+	return err
 }
 
 func runVerifyEmail() error {
@@ -451,25 +371,20 @@ func runBackup() error {
 	if target == "" {
 		target = filepath.Join(cfg.DataDir, "backups", fmt.Sprintf("sjtuow-%s.tar.gz", time.Now().UTC().Format("20060102-150405")))
 	}
-	manifest, err := ops.Backup(context.Background(), d, ops.BackupOptions{DataDir: cfg.DataDir, MediaDir: cfg.MediaDir, OutPath: target})
-	if err != nil {
+	m, err := ops.Backup(context.Background(), d, ops.BackupOptions{DataDir: cfg.DataDir, MediaDir: cfg.MediaDir, OutPath: target})
+	if err != nil || target == "-" {
 		return err
 	}
-	if target != "-" {
-		fmt.Printf("备份完成：%s (大小: %d 字节, 媒体文件: %d 个, 库校验和: %s)\n", target, manifest.DatabaseSize, manifest.MediaFilesCount, manifest.DatabaseChecksum)
-		storageCfg, enabled, retention, err := settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey).StorageConfig(context.Background())
-		if err != nil {
-			return fmt.Errorf("本地备份已生成，读取异地设置失败：%w", err)
-		}
-		status, err := ops.CompleteBackup(context.Background(), ops.OffsiteOptions{ArchivePath: target, EncryptionKey: cfg.BackupEncryptionKey, Config: storageCfg, Enabled: enabled, Skip: *noUpload, RetentionDays: retention})
-		if err != nil {
-			return err
-		}
-		if status.PruneWarning != "" {
-			fmt.Fprintf(os.Stderr, "备份清理警告：%s\n", status.PruneWarning)
-		}
+	fmt.Printf("备份完成：%s (大小: %d 字节, 媒体文件: %d 个, 库校验和: %s)\n", target, m.DatabaseSize, m.MediaFilesCount, m.DatabaseChecksum)
+	scfg, enabled, ret, err := settings.NewService(d, cfg.SiteURL, cfg.FieldEncryptionKey).StorageConfig(context.Background())
+	if err != nil {
+		return fmt.Errorf("本地备份已生成，读取异地设置失败：%w", err)
 	}
-	return nil
+	st, err := ops.CompleteBackup(context.Background(), ops.OffsiteOptions{ArchivePath: target, EncryptionKey: cfg.BackupEncryptionKey, Config: scfg, Enabled: enabled, Skip: *noUpload, RetentionDays: ret})
+	if err == nil && st.PruneWarning != "" {
+		fmt.Fprintf(os.Stderr, "备份清理警告：%s\n", st.PruneWarning)
+	}
+	return err
 }
 
 func runRestore() error {
@@ -479,18 +394,18 @@ func runRestore() error {
 	}
 	fs := flag.NewFlagSet("restore", flag.ContinueOnError)
 	yes := fs.Bool("yes", false, "确认真正恢复替换现有数据")
-	archive := fs.String("archive", "", "备份归档文件路径")
+	arch := fs.String("archive", "", "备份归档文件路径")
 	if err := fs.Parse(os.Args[2:]); err != nil {
 		return err
 	}
-	archivePath := *archive
-	if archivePath == "" && len(fs.Args()) > 0 {
-		archivePath = fs.Arg(0)
+	path := *arch
+	if path == "" && len(fs.Args()) > 0 {
+		path = fs.Arg(0)
 	}
-	if archivePath == "" {
+	if path == "" {
 		return fmt.Errorf("用法：sjtuow restore <archive.tar.gz> [--yes]")
 	}
-	res, err := ops.Restore(context.Background(), ops.RestoreOptions{ArchivePath: archivePath, DataDir: cfg.DataDir, MediaDir: cfg.MediaDir, Apply: *yes})
+	res, err := ops.Restore(context.Background(), ops.RestoreOptions{ArchivePath: path, DataDir: cfg.DataDir, MediaDir: cfg.MediaDir, Apply: *yes})
 	if err != nil {
 		return err
 	}
@@ -516,23 +431,21 @@ func runCreateSuperuser() error {
 	if err := fs.Parse(os.Args[2:]); err != nil {
 		return err
 	}
-	reader := bufio.NewReader(os.Stdin)
-	prompt := func(val, label, def string) string {
-		val = strings.TrimSpace(val)
-		if val == "" {
+	rd := bufio.NewReader(os.Stdin)
+	ask := func(val, label, def string) string {
+		if val = strings.TrimSpace(val); val == "" {
 			fmt.Print(label)
-			line, _ := reader.ReadString('\n')
-			val = strings.TrimSpace(line)
-			if val == "" {
+			line, _ := rd.ReadString('\n')
+			if val = strings.TrimSpace(line); val == "" {
 				val = def
 			}
 		}
 		return val
 	}
-	targetEmail := prompt(*email, "邮箱: ", "")
-	targetNick := prompt(*nickname, "昵称 (默认: 超级管理员): ", "超级管理员")
-	targetPass := prompt(*password, "密码: ", "")
-	if err := ops.CreateSuperuser(context.Background(), d, ops.SuperuserOptions{Email: targetEmail, Nickname: targetNick, Password: targetPass, IsSJTU: *isSJTU}); err != nil {
+	targetEmail := ask(*email, "邮箱: ", "")
+	if err := ops.CreateSuperuser(context.Background(), d, ops.SuperuserOptions{
+		Email: targetEmail, Nickname: ask(*nickname, "昵称 (默认: 超级管理员): ", "超级管理员"), Password: ask(*password, "密码: ", ""), IsSJTU: *isSJTU,
+	}); err != nil {
 		return err
 	}
 	fmt.Printf("超级管理员 %s 创建成功。\n", targetEmail)
@@ -565,11 +478,11 @@ func findRepoRoot() string {
 		if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err == nil {
 			return dir
 		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
+		p := filepath.Dir(dir)
+		if p == dir {
 			return "."
 		}
-		dir = parent
+		dir = p
 	}
 }
 
@@ -582,52 +495,31 @@ func runSeed() error {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	nowStr, tomorrowStr := db.FormatUTC(now), db.FormatUTC(now.Add(24*time.Hour))
-	err = d.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error {
-		_, _ = tx.ExecContext(ctx, `UPDATE site_settings SET founded_on='2020-09-01T00:00:00Z',qq_group_url='https://qm.qq.com/test' WHERE id=1`)
+	if err := d.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error {
+		st := tx.Step(ctx)
+		st.Exec(`UPDATE site_settings SET founded_on='2020-09-01T00:00:00Z',qq_group_url='https://qm.qq.com/test' WHERE id=1`)
 		passHash := "$argon2id$v=19$m=65536,t=1,p=4$c29tZXNhbHQ$abcdefg"
 		for _, u := range []struct {
-			id    int64
-			email string
-			nick  string
-			admin int
-		}{
-			{1, "member@screens.test", "星野", 0},
-			{2, "captain@screens.test", "苍穹", 0},
-			{3, "mate@screens.test", "白露", 0},
-			{4, "officer@screens.test", "社区站长", 1},
-		} {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO users (id,email,email_norm,nickname,password_hash,is_sjtu,email_verified_at,agreed_terms_at,agreed_cross_border_at,is_active,is_superuser,motto,main_role,flex_roles,show_rank,show_contacts,created_at,updated_at)
-				VALUES (?,?,?,?,?,1,?,?,?,1,?,'周末晚上在线，欢迎约局。','tank','support',1,1,?,?)
-				ON CONFLICT(id) DO UPDATE SET email_verified_at=excluded.email_verified_at,is_superuser=excluded.is_superuser`,
-				u.id, u.email, u.email, u.nick, passHash, nowStr, nowStr, nowStr, u.admin, nowStr, nowStr); err != nil {
-				return err
-			}
+			id          int64
+			email, nick string
+			admin       int
+		}{{1, "member@screens.test", "星野", 0}, {2, "captain@screens.test", "苍穹", 0}, {3, "mate@screens.test", "白露", 0}, {4, "officer@screens.test", "社区站长", 1}} {
+			st.Exec(`INSERT INTO users (id,email,email_norm,nickname,password_hash,is_sjtu,email_verified_at,agreed_terms_at,agreed_cross_border_at,is_active,is_superuser,motto,main_role,flex_roles,show_rank,show_contacts,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?,1,?,'周末晚上在线，欢迎约局。','tank','support',1,1,?,?) ON CONFLICT(id) DO UPDATE SET email_verified_at=excluded.email_verified_at,is_superuser=excluded.is_superuser`,
+				u.id, u.email, u.email, u.nick, passHash, nowStr, nowStr, nowStr, u.admin, nowStr, nowStr)
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO game_accounts (id,user_id,battletag,battletag_norm,rank_tank,rank_damage,rank_support,ranks_updated_at,created_at,updated_at) VALUES (1,1,'Starfield#5123','starfield#5123',18,20,24,?,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr, nowStr); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO game_accounts (id,user_id,battletag,battletag_norm,rank_tank,rank_damage,rank_support,ranks_updated_at,created_at,updated_at) VALUES (2,1,'Hoshino','hoshino',0,0,22,?,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr, nowStr); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO contacts (id,user_id,type,value,created_at,updated_at) VALUES (1,1,'qq','123456789',?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO tournaments (id,title,summary,status,starts_at,registration_opens_at,registration_closes_at,created_at,updated_at)
-			VALUES (1,'秋季校内娱乐赛','面向全体社员的周末娱乐对抗活动','published',?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
-			tomorrowStr, db.FormatUTC(now.Add(-2*time.Hour)), tomorrowStr, nowStr, nowStr); err != nil {
-			return err
-		}
-		_, _ = tx.ExecContext(ctx, `INSERT INTO article_categories (id,name,slug,description,sort_order,created_at,updated_at) VALUES (1,'公告','notice','社区重要通知',1,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr)
-		_, _ = tx.ExecContext(ctx, `INSERT INTO pages (id,slug,title,kind,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (10,'welcome','欢迎来到交大守望先锋社区','article',1,1,1,?,?,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr, nowStr, nowStr)
-		_, _ = tx.ExecContext(ctx, `INSERT INTO articles (page_id,category_id,author_id,summary,body_md,body_html,body_plain,reading_time) VALUES (10,1,4,'交大守望先锋社区正式起航。','欢迎加入交大守望先锋大家庭！','<p>欢迎加入交大守望先锋大家庭！</p>','欢迎加入交大守望先锋大家庭！',2) ON CONFLICT(page_id) DO NOTHING`)
-		return nil
-	})
-	if err != nil {
+		st.Exec(`INSERT INTO game_accounts (id,user_id,battletag,battletag_norm,rank_tank,rank_damage,rank_support,ranks_updated_at,created_at,updated_at) VALUES (1,1,'Starfield#5123','starfield#5123',18,20,24,?,?,?),(2,1,'Hoshino','hoshino',0,0,22,?,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr)
+		st.Exec(`INSERT INTO contacts (id,user_id,type,value,created_at,updated_at) VALUES (1,1,'qq','123456789',?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr)
+		st.Exec(`INSERT INTO tournaments (id,title,summary,status,starts_at,registration_opens_at,registration_closes_at,created_at,updated_at) VALUES (1,'秋季校内娱乐赛','面向全体社员的周末娱乐对抗活动','published',?,?,?,?,?) ON CONFLICT(id) DO NOTHING`, tomorrowStr, db.FormatUTC(now.Add(-2*time.Hour)), tomorrowStr, nowStr, nowStr)
+		st.Exec(`INSERT INTO article_categories (id,name,slug,description,sort_order,created_at,updated_at) VALUES (1,'公告','notice','社区重要通知',1,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr)
+		st.Exec(`INSERT INTO pages (id,slug,title,kind,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (10,'welcome','欢迎来到交大守望先锋社区','article',1,1,1,?,?,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr, nowStr, nowStr)
+		st.Exec(`INSERT INTO articles (page_id,category_id,author_id,summary,body_md,body_html,body_plain,reading_time) VALUES (10,1,4,'交大守望先锋社区正式起航。','欢迎加入交大守望先锋大家庭！','<p>欢迎加入交大守望先锋大家庭！</p>','欢迎加入交大守望先锋大家庭！',2) ON CONFLICT(page_id) DO NOTHING`)
+		return st.Err
+	}); err != nil {
 		return err
 	}
-	authStore := auth.NewStore(d, nil)
-	memTok, _ := authStore.Create(ctx, 1)
-	offTok, _ := authStore.Create(ctx, 4)
+	as := auth.NewStore(d, nil)
+	memTok, _ := as.Create(ctx, 1)
+	offTok, _ := as.Create(ctx, 4)
 	data, _ := json.Marshal(map[string]any{"member": memTok, "officer": offTok, "cup": 1})
 	fmt.Println(string(data))
 	return nil
@@ -638,15 +530,15 @@ func backupStatusReader(root string) backoffice.BackupStatusReader {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		status, err := ops.ReadBackupStatus(root)
+		st, err := ops.ReadBackupStatus(root)
 		if os.IsNotExist(err) {
 			return []string{"还没有任何备份，每天夜里的备份定时任务可能没设好"}, nil
 		}
 		if err != nil {
 			return nil, err
 		}
-		if now.Sub(status.FinishedAt) > 36*time.Hour {
-			return []string{fmt.Sprintf("最近一次备份是 %d 小时前，每天夜里的备份定时任务可能没在跑", int(now.Sub(status.FinishedAt).Hours()))}, nil
+		if now.Sub(st.FinishedAt) > 36*time.Hour {
+			return []string{fmt.Sprintf("最近一次备份是 %d 小时前，每天夜里的备份定时任务可能没在跑", int(now.Sub(st.FinishedAt).Hours()))}, nil
 		}
 		return []string{}, nil
 	}
