@@ -59,24 +59,17 @@ type Service struct {
 // NewService 造成员服务；d 可以是 nil（apigen）。
 func NewService(d *db.DB) *Service { return &Service{d: d} }
 
-// TeamRef 是成员所在的战队（名字和编号）。
-type TeamRef struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
 // Card 是成员墙上的一张卡。
 type Card struct {
 	AvatarImageID        *int64                     `json:"avatar_image_id"`
 	DefaultAvatarImageID *int64                     `json:"default_avatar_image_id"`
 	UserID               int64                      `json:"user_id"`
-	Number               int                        `json:"number"` // 按加入先后排的序号（001…），筛选后也不变
+	Number               int                        `json:"number"`
 	Nickname             string                     `json:"nickname"`
 	Motto                string                     `json:"motto"`
 	MainRole             string                     `json:"main_role"`
 	Roles                []string                   `json:"roles"`
 	Ranks                accounts.PublicRanksResult `json:"ranks"`
-	Teams                []TeamRef                  `json:"teams"`
 	Groups               []string                   `json:"groups"`
 	Titles               []string                   `json:"titles"`
 }
@@ -103,20 +96,16 @@ type Section struct {
 	Entries     []SectionEntry `json:"entries"`
 }
 
-// ShowcaseInput 是成员墙的筛选：按常用位置，或只看还没进任何战队的人（设计 6.3）。
 type ShowcaseInput struct {
 	Role string
-	Free bool
 }
 
-// ShowcaseResult 是成员墙要的全部。
 type ShowcaseResult struct {
 	BannerImageID *int64    `json:"banner_image_id"`
 	Sections      []Section `json:"sections"`
 	Members       []Card    `json:"members"`
 	Total         int       `json:"total"`
 	Role          string    `json:"role"`
-	Free          bool      `json:"free"`
 	Filtering     bool      `json:"filtering"`
 }
 
@@ -147,7 +136,7 @@ func (s *Service) Showcase(ctx context.Context, in ShowcaseInput, now time.Time)
 			c.MainRole = ""
 		}
 		c.Number = len(order) + 1
-		c.Teams, c.Groups, c.Titles = []TeamRef{}, []string{}, []string{}
+		c.Groups, c.Titles = []string{}, []string{}
 		order = append(order, c.UserID)
 		cards[c.UserID] = &c
 		extra[c.UserID] = flexShow{flex: flex, show: show == 1}
@@ -170,28 +159,8 @@ func (s *Service) Showcase(ctx context.Context, in ShowcaseInput, now time.Time)
 		c.DefaultAvatarImageID = media.PickAvatar(pool, id, avatarRole(c.MainRole, c.Roles))
 	}
 
-	trows, err := rd.QueryContext(ctx, `SELECT m.user_id, t.id, t.name FROM team_memberships m
-		JOIN teams t ON t.id = m.team_id WHERE t.disbanded_at IS NULL ORDER BY t.name, t.id`)
-	if err != nil {
-		return nil, err
-	}
-	for trows.Next() {
-		var uid int64
-		var ref TeamRef
-		if err := trows.Scan(&uid, &ref.ID, &ref.Name); err != nil {
-			trows.Close()
-			return nil, err
-		}
-		if c, ok := cards[uid]; ok {
-			c.Teams = append(c.Teams, ref)
-		}
-	}
-	trows.Close()
-	if err := trows.Err(); err != nil {
-		return nil, err
-	}
-
 	sections := []Section{}
+	secIdx := map[int64]int{}
 	grows, err := rd.QueryContext(ctx, `SELECT id, name, description FROM member_groups
 		WHERE is_visible = 1 AND name <> '' ORDER BY sort_order, name, id`)
 	if err != nil {
@@ -204,28 +173,33 @@ func (s *Service) Showcase(ctx context.Context, in ShowcaseInput, now time.Time)
 			return nil, err
 		}
 		sec.Entries = []SectionEntry{}
+		secIdx[sec.ID] = len(sections)
 		sections = append(sections, sec)
 	}
 	grows.Close()
 	if err := grows.Err(); err != nil {
 		return nil, err
 	}
-	for i := range sections {
-		mrows, err := rd.QueryContext(ctx, `SELECT g.user_id, g.title FROM member_group_memberships g
-			JOIN users u ON u.id = g.user_id WHERE g.group_id = ? ORDER BY g.sort_order, u.nickname, g.id`, sections[i].ID)
+	if len(sections) > 0 {
+		mrows, err := rd.QueryContext(ctx, `SELECT g.group_id, g.user_id, g.title FROM member_group_memberships g
+			JOIN member_groups mg ON mg.id = g.group_id
+			JOIN users u ON u.id = g.user_id
+			WHERE mg.is_visible = 1 AND mg.name <> ''
+			ORDER BY mg.sort_order, mg.name, mg.id, g.sort_order, u.nickname, g.id`)
 		if err != nil {
 			return nil, err
 		}
 		for mrows.Next() {
-			var uid int64
+			var gid, uid int64
 			var title string
-			if err := mrows.Scan(&uid, &title); err != nil {
+			if err := mrows.Scan(&gid, &uid, &title); err != nil {
 				mrows.Close()
 				return nil, err
 			}
-			c, ok := cards[uid]
-			if !ok {
-				continue // 退出、停用或没验证邮箱的人不显示
+			i, okSec := secIdx[gid]
+			c, okCard := cards[uid]
+			if !okSec || !okCard {
+				continue
 			}
 			titles := SplitTitles(title)
 			c.Groups = append(c.Groups, sections[i].Name)
@@ -241,7 +215,6 @@ func (s *Service) Showcase(ctx context.Context, in ShowcaseInput, now time.Time)
 			return nil, err
 		}
 	}
-	// 分组里的卡片要带上最终的职务和分组，等所有分组都走完再填。
 	for i := range sections {
 		for j := range sections[i].Entries {
 			sections[i].Entries[j].Member = *cards[sections[i].Entries[j].Member.UserID]
@@ -249,17 +222,16 @@ func (s *Service) Showcase(ctx context.Context, in ShowcaseInput, now time.Time)
 	}
 
 	role := in.Role
-	if _, ok := accounts.RoleLabels[role]; !ok {
+	if _, ok := accounts.RoleLabels[role]; !ok && role != "flex" {
 		role = ""
 	}
-	res := &ShowcaseResult{Sections: sections, Members: []Card{}, Total: len(order), Role: role, Free: in.Free,
-		Filtering: role != "" || in.Free}
+	res := &ShowcaseResult{Sections: sections, Members: []Card{}, Total: len(order), Role: role, Filtering: role != ""}
 	for _, id := range order {
 		c := cards[id]
-		if role != "" && c.MainRole != role {
+		if role == "flex" && len(c.Roles) < 3 {
 			continue
 		}
-		if in.Free && len(c.Teams) > 0 {
+		if role != "" && role != "flex" && !contains(c.Roles, role) {
 			continue
 		}
 		res.Members = append(res.Members, *c)
@@ -287,17 +259,6 @@ type GroupRef struct {
 	Titles []string `json:"titles"`
 }
 
-// AlumniRef 是成员曾经待过的战队。
-type AlumniRef struct {
-	TeamID   int64     `json:"team_id"`
-	TeamName string    `json:"team_name"`
-	Role     string    `json:"role"`
-	LeftAt   time.Time `json:"left_at"`
-	JoinedAt time.Time `json:"joined_at"`
-	Reason   string    `json:"reason"`
-}
-
-// ArticleRef 是成员发表过的一篇文章。
 type ArticleRef struct {
 	ID               int64      `json:"id"`
 	Slug             string     `json:"slug"`
@@ -305,24 +266,29 @@ type ArticleRef struct {
 	FirstPublishedAt *time.Time `json:"first_published_at,omitempty"`
 }
 
-// TeamEntry 是成员主页上的一支现役战队。
-type TeamEntry struct {
-	TeamRef
-	MemberCount int    `json:"member_count"`
-	LogoImageID *int64 `json:"logo_image_id"`
-	Recruiting  bool   `json:"is_recruiting"`
-	IsCaptain   bool   `json:"is_captain"`
+type Page struct {
+	Card         Card                `json:"card"`
+	Groups       []GroupRef          `json:"groups"`
+	Articles     []ArticleRef        `json:"articles"`
+	GameAccounts []PublicGameAccount `json:"game_accounts"`
+	Contacts     []PublicContact     `json:"contacts"`
+	ArticleCount int                 `json:"article_count"`
+	IsOwner      bool                `json:"is_owner"`
 }
 
-// Page 是成员主页要的全部：只放设计 1.8 说公开的东西。
-type Page struct {
-	Card         Card         `json:"card"`
-	Groups       []GroupRef   `json:"groups"`
-	Teams        []TeamEntry  `json:"teams"`
-	Alumni       []AlumniRef  `json:"alumni"`
-	Articles     []ArticleRef `json:"articles"`
-	ArticleCount int          `json:"article_count"`
-	IsOwner      bool         `json:"is_owner"`
+// PublicGameAccount 是成员主页公开展示的游戏 ID（默认展示；段位仅在用户开启公开时附带）。
+type PublicGameAccount struct {
+	Battletag   string `json:"battletag"`
+	RankTank    string `json:"rank_tank,omitempty"`
+	RankDamage  string `json:"rank_damage,omitempty"`
+	RankSupport string `json:"rank_support,omitempty"`
+}
+
+// PublicContact 是成员主页公开展示的联系方式（仅在用户开启公开时返回）。
+type PublicContact struct {
+	Type      string `json:"type"`
+	TypeLabel string `json:"type_label"`
+	Value     string `json:"value"`
 }
 
 // Detail 成员主页（公开）。只有成员墙上的人（已加入）才有主页，别人是 404。
@@ -331,10 +297,10 @@ func (s *Service) Detail(ctx *app.Ctx, userID int64) (*Page, error) {
 	now := ctx.Now().UTC()
 	var c Card
 	var flex string
-	var show int
-	err := rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id
+	var show, showContacts int
+	err := rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id
 		FROM users u WHERE u.id = ? AND `+joinedWhere, userID).
-		Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID)
+		Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, api.NotFound("没有这位成员。")
 	}
@@ -355,9 +321,54 @@ func (s *Service) Detail(ctx *app.Ctx, userID int64) (*Page, error) {
 		return nil, err
 	}
 	c.DefaultAvatarImageID = media.PickAvatar(pool, userID, avatarRole(c.MainRole, c.Roles))
-	c.Teams, c.Groups, c.Titles = []TeamRef{}, []string{}, []string{}
-	page := &Page{Card: c, Groups: []GroupRef{}, Teams: []TeamEntry{}, Alumni: []AlumniRef{}, Articles: []ArticleRef{}}
-	page.IsOwner = ctx.Viewer != nil && ctx.Viewer.ID == userID
+	c.Groups, c.Titles = []string{}, []string{}
+	pubGames := make([]PublicGameAccount, 0, len(gas[userID]))
+	for _, ga := range gas[userID] {
+		item := PublicGameAccount{Battletag: ga.Battletag}
+		if show == 1 {
+			if ga.RankTank != nil {
+				item.RankTank = accounts.FormatRank(ga.RankTank)
+			}
+			if ga.RankDamage != nil {
+				item.RankDamage = accounts.FormatRank(ga.RankDamage)
+			}
+			if ga.RankSupport != nil {
+				item.RankSupport = accounts.FormatRank(ga.RankSupport)
+			}
+		}
+		pubGames = append(pubGames, item)
+	}
+	pubContacts := []PublicContact{}
+	if showContacts == 1 {
+		crows, err := rd.QueryContext(ctx.Context, `SELECT type, value FROM contacts WHERE user_id = ? ORDER BY id`, userID)
+		if err != nil {
+			return nil, err
+		}
+		for crows.Next() {
+			var ct, val string
+			if err := crows.Scan(&ct, &val); err != nil {
+				crows.Close()
+				return nil, err
+			}
+			label := accounts.AllContactTypes[ct]
+			if label == "" {
+				label = ct
+			}
+			pubContacts = append(pubContacts, PublicContact{Type: ct, TypeLabel: label, Value: val})
+		}
+		crows.Close()
+		if err := crows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	page := &Page{
+		Card:         c,
+		Groups:       []GroupRef{},
+		Articles:     []ArticleRef{},
+		GameAccounts: pubGames,
+		Contacts:     pubContacts,
+		IsOwner:      ctx.Viewer != nil && ctx.Viewer.ID == userID,
+	}
 
 	rows, err := rd.QueryContext(ctx.Context, `SELECT g.id, g.name, m.title FROM member_group_memberships m
 		JOIN member_groups g ON g.id = m.group_id WHERE m.user_id = ? AND g.is_visible = 1
@@ -377,50 +388,6 @@ func (s *Service) Detail(ctx *app.Ctx, userID int64) (*Page, error) {
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	trows, err := rd.QueryContext(ctx.Context, `SELECT t.id, t.name, m.role, t.logo_image_id, t.is_recruiting,
-		(SELECT COUNT(*) FROM team_memberships x WHERE x.team_id = t.id)
-		FROM team_memberships m JOIN teams t ON t.id = m.team_id
-		WHERE m.user_id = ? AND t.disbanded_at IS NULL ORDER BY t.name, t.id`, userID)
-	if err != nil {
-		return nil, err
-	}
-	for trows.Next() {
-		var e TeamEntry
-		var role string
-		if err := trows.Scan(&e.ID, &e.Name, &role, &e.LogoImageID, &e.Recruiting, &e.MemberCount); err != nil {
-			trows.Close()
-			return nil, err
-		}
-		e.IsCaptain = role == "captain"
-		page.Teams = append(page.Teams, e)
-	}
-	trows.Close()
-	if err := trows.Err(); err != nil {
-		return nil, err
-	}
-
-	arows, err := rd.QueryContext(ctx.Context, `SELECT a.team_id, t.name, a.role, a.left_at, a.joined_at, a.reason
-		FROM team_alumni a JOIN teams t ON t.id = a.team_id
-		WHERE a.user_id = ? AND t.disbanded_at IS NULL ORDER BY a.left_at DESC, a.id DESC`, userID)
-	if err != nil {
-		return nil, err
-	}
-	for arows.Next() {
-		var a AlumniRef
-		var left, joined string
-		if err := arows.Scan(&a.TeamID, &a.TeamName, &a.Role, &left, &joined, &a.Reason); err != nil {
-			arows.Close()
-			return nil, err
-		}
-		a.LeftAt, _ = db.ParseUTC(left)
-		a.JoinedAt, _ = db.ParseUTC(joined)
-		page.Alumni = append(page.Alumni, a)
-	}
-	arows.Close()
-	if err := arows.Err(); err != nil {
 		return nil, err
 	}
 

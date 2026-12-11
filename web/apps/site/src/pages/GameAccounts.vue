@@ -109,7 +109,7 @@ useHead({ title: "游戏 ID 与段位 · SJTU-OW", meta: [{ name: "robots", cont
       <CEmpty
         v-if="!profile.game_accounts.length"
         title="还没有游戏 ID"
-        message="至少绑定 1 个游戏 ID 后才能报名赛事。"
+        message="至少绑定 1 个游戏 ID 后才能报名活动。"
       />
       <div id="create-game-account">
         <GameAccountCreate v-if="newItem && !atLimit" @created="created" />

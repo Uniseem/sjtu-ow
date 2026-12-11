@@ -35,14 +35,9 @@ type SettingsChanges struct {
 	HeroImageID             *int64  `json:"hero_image_id,omitempty"`
 	BannerNewsID            *int64  `json:"banner_news_id,omitempty"`
 	BannerTournamentsID     *int64  `json:"banner_tournaments_id,omitempty"`
-	BannerScrimsID          *int64  `json:"banner_scrims_id,omitempty"`
-	BannerTeamsID           *int64  `json:"banner_teams_id,omitempty"`
 	BannerMembersID         *int64  `json:"banner_members_id,omitempty"`
 	QQGroupURL              *string `json:"qq_group_url,omitempty"`
-	TeamMaxMembers          *int    `json:"team_max_members,omitempty"`
-	TeamMaxCaptained        *int    `json:"team_max_captained,omitempty"`
 	TournamentReminderHours *int    `json:"tournament_reminder_hours,omitempty"`
-	ScrimReminderHours      *int    `json:"scrim_reminder_hours,omitempty"`
 	ModerationEnabled       *bool   `json:"moderation_enabled,omitempty"`
 	ModerationProvider      *string `json:"moderation_provider,omitempty"`
 	ModerationBaseURL       *string `json:"moderation_base_url,omitempty"`
@@ -189,17 +184,12 @@ func (s *Service) patchFields(ctx *app.Ctx, base *int64, changes SettingsChanges
 		image("hero_image_id", changes.HeroImageID)
 		image("banner_news_id", changes.BannerNewsID)
 		image("banner_tournaments_id", changes.BannerTournamentsID)
-		image("banner_scrims_id", changes.BannerScrimsID)
-		image("banner_teams_id", changes.BannerTeamsID)
 		image("banner_members_id", changes.BannerMembersID)
 		number("max_game_accounts", changes.MaxGameAccounts, 0, 2147483647)
 		if changes.ModerationImageEnabled != nil {
 			set("moderation_image_enabled", *changes.ModerationImageEnabled)
 		}
-		number("team_max_members", changes.TeamMaxMembers, 1, 20)
-		number("team_max_captained", changes.TeamMaxCaptained, 1, 5)
 		number("tournament_reminder_hours", changes.TournamentReminderHours, 0, 8760)
-		number("scrim_reminder_hours", changes.ScrimReminderHours, 0, 8760)
 		text("moderation_provider", changes.ModerationProvider, 64)
 		text("moderation_model", changes.ModerationModel, 128)
 		number("moderation_max_tokens", changes.ModerationMaxTokens, 1, 100000)

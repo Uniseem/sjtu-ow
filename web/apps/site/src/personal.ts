@@ -19,8 +19,7 @@ export const PERSONAL_NAV = [
   { href: "/me/", label: "基本资料", available: true, icon: "user" },
   { href: "/me/game-accounts/", label: "游戏 ID 与段位", available: true, icon: "id" },
   { href: "/me/contacts/", label: "联系方式", available: true, icon: "phone" },
-  { href: "/me/teams/", label: "我的战队", available: true, icon: "shield" },
-  { href: "/me/registrations/", label: "我的报名", available: true, icon: "trophy" },
+  { href: "/me/registrations/", label: "我的活动报名", available: true, icon: "trophy" },
   { href: "/me/security/", label: "账号安全", available: true, icon: "lock" },
 ]
 
@@ -83,6 +82,7 @@ export function profileValues(profile: PersonalProfile): ProfileValues {
     main_role: profile.main_role,
     flex_roles: profile.flex_roles,
     show_rank: profile.show_rank,
+    show_contacts: Boolean(profile.show_contacts),
   }
 }
 
@@ -156,6 +156,7 @@ export function readProfileCurrent(value: unknown): SaveCurrent<ProfileValues> |
       main_role: values.main_role,
       flex_roles: values.flex_roles,
       show_rank: values.show_rank,
+      show_contacts: Boolean(values.show_contacts),
     },
   }
 }

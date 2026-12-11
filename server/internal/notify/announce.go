@@ -22,7 +22,6 @@ import (
 const (
 	KindArticle    = "article"
 	KindTournament = "tournament"
-	KindScrim      = "scrim"
 
 	Everyone     = "everyone"
 	Participants = "participants"

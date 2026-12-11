@@ -6,7 +6,7 @@ import (
 )
 
 // 一场活动在日历里占多长（日历里的事件要有结束时间）。
-var eventLength = map[string]time.Duration{"内战": 3 * time.Hour, "赛事": 4 * time.Hour}
+var eventLength = map[string]time.Duration{"活动": 3 * time.Hour, "赛事": 4 * time.Hour}
 
 func escape(text string) string {
 	r := strings.NewReplacer(`\`, `\\`, ";", `\;`, ",", `\,`, "\n", `\n`)

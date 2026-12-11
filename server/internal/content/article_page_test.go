@@ -46,8 +46,8 @@ func articleProjectionFixture(t *testing.T) (*db.DB, *Service) {
  (100,1,1,'摘要','<h2>正文</h2>',400,1,2),(101,2,1,'','',0,1,NULL),(102,1,1,'','',0,1,NULL),
  (103,1,1,'','',0,1,NULL),(104,1,1,'','',0,1,NULL),(105,1,1,'','',0,1,NULL),(106,1,1,'','',0,1,NULL),
  (107,1,2,'','',0,1,NULL),(108,1,1,'','',0,1,NULL),(109,1,1,'','',0,1,NULL),(110,NULL,NULL,'','',0,1,NULL);
- INSERT INTO tournaments (id,title,status,starts_at,registration_opens_at,registration_closes_at,registration_mode,roster_min,roster_max,sjtu_only,participant_contact,created_at,updated_at) VALUES
- (2,'关联赛事','published','2100-01-01T08:00:00Z','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z','team',5,6,1,'PRIVATE CONTACT','2026-10-10','2026-10-10');
+ INSERT INTO tournaments (id,title,status,starts_at,registration_opens_at,registration_closes_at,registration_mode,sjtu_only,participant_contact,created_at,updated_at) VALUES
+ (2,'关联活动','published','2100-01-01T08:00:00Z','2020-01-01T00:00:00Z','2099-01-01T00:00:00Z','individual',1,'PRIVATE CONTACT','2026-10-10','2026-10-10');
  INSERT INTO comments (id,article_id,user_id,parent_id,content,is_hidden,is_deleted,created_at,updated_at) VALUES
  (1,100,1,NULL,'可见',0,0,'2026-10-10','2026-10-10'),(2,100,1,NULL,'墓碑',0,1,'2026-10-10','2026-10-10'),
  (3,100,1,2,'存活回复',0,0,'2026-10-10','2026-10-10'),(4,100,1,NULL,'隐藏',1,0,'2026-10-10','2026-10-10'),
@@ -126,7 +126,7 @@ func TestArticleProjectionAPI(t *testing.T) {
 	if out.DefaultCoverImageID == nil || *out.DefaultCoverImageID != 30 || out.Related[0].DefaultCoverImageID == nil || *out.Related[0].DefaultCoverImageID != 30 {
 		t.Fatal("wrong cover pool or selection")
 	}
-	if out.Tournament == nil || out.Tournament.ID != 2 || out.Tournament.Phase != "open" || out.Tournament.RegistrationModeLabel != "整队报名" || out.Tournament.TakesIndividuals || !out.Tournament.SJTUOnly || out.Tournament.RosterMin != 5 || out.Tournament.RosterMax != 6 || out.Tournament.DefaultCoverImageID == nil || *out.Tournament.DefaultCoverImageID != 20 || out.Tournament.StartsAt == nil || out.Tournament.RegistrationOpensAt == nil || out.Tournament.RegistrationClosesAt == nil {
+	if out.Tournament == nil || out.Tournament.ID != 2 || out.Tournament.Phase != "open" || !out.Tournament.SJTUOnly || out.Tournament.DefaultCoverImageID == nil || *out.Tournament.DefaultCoverImageID != 20 || out.Tournament.StartsAt == nil || out.Tournament.RegistrationOpensAt == nil || out.Tournament.RegistrationClosesAt == nil {
 		t.Fatalf("tournament=%+v", out.Tournament)
 	}
 	if out.CommentTotal != 4 {
@@ -228,14 +228,13 @@ func TestArticleProjectionEdges(t *testing.T) {
 		sql, phase string
 		year       int
 		want       bool
-		individual bool
 	}{
-		{"UPDATE tournaments SET status='draft' WHERE id=2", "", 2026, false, false},
-		{"UPDATE tournaments SET status='published' WHERE id=2", "upcoming", 2000, true, false},
-		{"", "closed", 2110, true, false},
-		{"UPDATE tournaments SET status='finished' WHERE id=2", "finished", 2026, true, false},
-		{"UPDATE tournaments SET status='cancelled',registration_mode='individual' WHERE id=2", "cancelled", 2026, true, true},
-		{"UPDATE articles SET related_tournament_id=99999 WHERE page_id=100", "", 2026, false, false},
+		{"UPDATE tournaments SET status='draft' WHERE id=2", "", 2026, false},
+		{"UPDATE tournaments SET status='published' WHERE id=2", "upcoming", 2000, true},
+		{"", "closed", 2110, true},
+		{"UPDATE tournaments SET status='finished' WHERE id=2", "finished", 2026, true},
+		{"UPDATE tournaments SET status='cancelled' WHERE id=2", "cancelled", 2026, true},
+		{"UPDATE articles SET related_tournament_id=99999 WHERE page_id=100", "", 2026, false},
 	} {
 		if tc.sql != "" {
 			projectionExec(t, d, tc.sql)
@@ -248,7 +247,7 @@ func TestArticleProjectionEdges(t *testing.T) {
 		if (out.Tournament != nil) != tc.want {
 			t.Fatalf("tournament=%+v", out.Tournament)
 		}
-		if tc.want && (out.Tournament.Phase != tc.phase || out.Tournament.TakesIndividuals != tc.individual || (tc.individual && out.Tournament.RegistrationModeLabel != "个人报名")) {
+		if tc.want && out.Tournament.Phase != tc.phase {
 			t.Fatalf("tournament=%+v want=%+v", out.Tournament, tc)
 		}
 	}

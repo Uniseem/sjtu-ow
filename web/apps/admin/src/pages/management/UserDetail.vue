@@ -43,7 +43,7 @@ function ranks(account: AdminUserDetailOut['game_accounts'][number]) {
         </section>
         <UserAccountState :key="`${resource.data.value.user.ID}:${resource.data.value.user.IsActive}`" :data="resource.data.value" @changed="resource.refresh" />
         <section class="b-section">
-          <h2 class="b-section__title">游戏和战队</h2>
+          <h2 class="b-section__title">游戏与联系方式</h2>
           <dl class="b-kv">
             <dt>游戏 ID</dt>
             <dd>
@@ -51,8 +51,6 @@ function ranks(account: AdminUserDetailOut['game_accounts'][number]) {
             </template>
             <template v-if="!resource.data.value.game_accounts.length">—</template>
           </dd>
-          <dt>战队</dt>
-          <dd><template v-for="(team, index) in resource.data.value.teams" :key="team.id">{{ team.name }}（{{ team.role === 'captain' ? '队长' : '队员' }}）<br v-if="index < resource.data.value.teams.length - 1" /></template><template v-if="!resource.data.value.teams.length">—</template></dd>
           <dt>联系方式</dt>
           <dd>
             <template v-for="(contact, index) in resource.data.value.contacts" :key="contact.id">{{ contact.type_label }} {{ contact.value }}<br v-if="index < resource.data.value.contacts.length - 1" />

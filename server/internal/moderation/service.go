@@ -27,27 +27,22 @@ import (
 
 // 内容类型（规则 186）。
 const (
-	TargetNickname         = "nickname"
-	TargetMotto            = "motto"
-	TargetTeamName         = "team_name"
-	TargetTeamDescription  = "team_description"
-	TargetApplicationMsg   = "application_message"
-	TargetArticle          = "article"
-	TargetTournamentDesc   = "tournament_description"
-	TargetScrimDescription = "scrim_description"
-	TargetPage             = "page"
-	TargetImage            = "image"
-	TargetComment          = "comment"
+	TargetNickname       = "nickname"
+	TargetMotto          = "motto"
+	TargetArticle        = "article"
+	TargetTournamentDesc = "tournament_description"
+	TargetPage           = "page"
+	TargetImage          = "image"
+	TargetComment        = "comment"
 )
 
 var targetLabels = map[string]string{
-	TargetNickname: "昵称", TargetMotto: "个人宣言", TargetTeamName: "队名", TargetTeamDescription: "战队简介",
-	TargetApplicationMsg: "入队申请留言", TargetArticle: "文章 / 稿件", TargetTournamentDesc: "赛事说明",
-	TargetScrimDescription: "内战说明", TargetPage: "普通页面", TargetImage: "图片", TargetComment: "评论",
+	TargetNickname: "昵称", TargetMotto: "个人宣言", TargetArticle: "文章 / 稿件",
+	TargetTournamentDesc: "活动说明", TargetPage: "普通页面", TargetImage: "图片", TargetComment: "评论",
 }
 
 // 短文只存摘录，别的整篇存 full_text 待巡查读（规则 188）。
-var shortTypes = map[string]bool{TargetNickname: true, TargetMotto: true, TargetTeamName: true, TargetComment: true}
+var shortTypes = map[string]bool{TargetNickname: true, TargetMotto: true, TargetComment: true}
 
 const (
 	// ExcerptChars 摘录的字数（规则 188）。
@@ -525,18 +520,12 @@ func (s *Service) reviseURL(i *Item) string {
 	switch i.TargetType {
 	case TargetNickname, TargetMotto:
 		return s.siteURL + "/me/"
-	case TargetTeamName, TargetTeamDescription:
-		return fmt.Sprintf("%s/teams/%d/manage/", s.siteURL, i.TargetID)
-	case TargetApplicationMsg:
-		return s.siteURL + "/me/teams/"
 	case TargetArticle:
 		return fmt.Sprintf("%s/admin/articles/%d/", s.siteURL, i.TargetID)
 	case TargetPage:
 		return fmt.Sprintf("%s/admin/pages/%d/", s.siteURL, i.TargetID)
 	case TargetTournamentDesc:
 		return fmt.Sprintf("%s/admin/tournaments/%d/", s.siteURL, i.TargetID)
-	case TargetScrimDescription:
-		return fmt.Sprintf("%s/admin/scrims/%d/", s.siteURL, i.TargetID)
 	case TargetComment:
 		if strings.HasPrefix(i.URL, "/") {
 			return s.siteURL + i.URL

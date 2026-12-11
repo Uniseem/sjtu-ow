@@ -11,11 +11,9 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
-	"github.com/Uniseem/sjtu-ow/server/internal/scrims"
 	"github.com/Uniseem/sjtu-ow/server/internal/tournaments"
 )
 
-// HomePage 聚合首屏与本人的安排；一个请求取同一份时钟。
 func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 	now := ctx.Now()
 	out, err := s.store.GetHomePage(ctx.Context, now)
@@ -36,17 +34,21 @@ func (s *Store) GetHomePage(ctx context.Context, now time.Time) (*HomePageOut, e
 	if err != nil {
 		return nil, err
 	}
-	out := &HomePageOut{Stats: &HomeStatsOut{}, Scrims: []*HomeScrimItem{}, News: []*NewsItemOut{}, Notices: []*HomeNoticeItem{}, Teams: []*HomeTeamItem{}, Agenda: []agenda.Item{}}
+	out := &HomePageOut{
+		Stats:   &HomeStatsOut{},
+		News:    []*NewsItemOut{},
+		Notices: []*HomeNoticeItem{},
+		Agenda:  []agenda.Item{},
+	}
 	pool := s.d.ReadPool()
-	err = pool.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM users WHERE is_active=1 AND email_verified_at IS NOT NULL),
- (SELECT COUNT(*) FROM teams WHERE disbanded_at IS NULL),(SELECT COUNT(*) FROM scrims WHERE status='finished')`).Scan(&out.Stats.MemberCount, &out.Stats.TeamCount, &out.Stats.ScrimsHeld)
-	if err != nil {
+	if err := pool.QueryRowContext(ctx, `SELECT
+		(SELECT COUNT(*) FROM users WHERE is_active=1 AND email_verified_at IS NOT NULL),
+		(SELECT COUNT(*) FROM tournaments WHERE status IN ('published','finished'))`).Scan(&out.Stats.MemberCount, &out.Stats.ActivityCount); err != nil {
 		return nil, err
 	}
 	var founded, qq sql.NullString
 	var hero sql.NullInt64
-	err = pool.QueryRowContext(ctx, `SELECT founded_on,hero_image_id,qq_group_url FROM site_settings WHERE id=1`).Scan(&founded, &hero, &qq)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err := pool.QueryRowContext(ctx, `SELECT founded_on,hero_image_id,qq_group_url FROM site_settings WHERE id=1`).Scan(&founded, &hero, &qq); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
 	out.Stats.FoundedOn = founded.String
@@ -67,15 +69,11 @@ func (s *Store) GetHomePage(ctx context.Context, now time.Time) (*HomePageOut, e
 		return nil, err
 	}
 	if chosen := homeFeature(candidates, now); chosen != nil {
-		var approved int
-		if err := pool.QueryRowContext(ctx, `SELECT COUNT(*) FROM registrations WHERE tournament_id=? AND status='approved'`, chosen.ID).Scan(&approved); err != nil {
+		var signups int
+		if err := pool.QueryRowContext(ctx, `SELECT COUNT(*) FROM individual_signups WHERE tournament_id=?`, chosen.ID).Scan(&signups); err != nil {
 			return nil, err
 		}
-		out.FeatureTournament = featureOut(chosen, approved, now, loc, media.PickCover(covers, chosen.ID, 13))
-	}
-	out.Scrims, err = s.homeScrims(ctx, now, loc)
-	if err != nil {
-		return nil, err
+		out.FeatureTournament = featureOut(chosen, signups, now, loc, media.PickCover(covers, chosen.ID, 13))
 	}
 	articles, pins, err := s.homeNews(ctx)
 	if err != nil {
@@ -89,10 +87,6 @@ func (s *Store) GetHomePage(ctx context.Context, now time.Time) (*HomePageOut, e
 		item.Pinned = pins[item.ID]
 	}
 	out.Notices, err = s.homeNotices(ctx, loc)
-	if err != nil {
-		return nil, err
-	}
-	out.Teams, err = s.homeTeams(ctx, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -162,13 +156,10 @@ func homeFeature(candidates []*tournaments.Tournament, now time.Time) *tournamen
 	return finished
 }
 
-func featureOut(t *tournaments.Tournament, approved int, now time.Time, loc *time.Location, cover *int64) *HomeFeatureTournament {
+func featureOut(t *tournaments.Tournament, signups int, now time.Time, loc *time.Location, cover *int64) *HomeFeatureTournament {
 	phase := t.Phase(now)
 	labels := map[string]string{"open": "报名中", "upcoming": "即将开始报名", "closed": "报名已截止", "finished": "已结束"}
-	facts := "整队报名"
-	if t.TakesIndividuals() {
-		facts = "个人报名"
-	}
+	facts := "个人报名"
 	if phase == "open" && t.RegistrationClosesAt != nil {
 		facts += " · 报名截止 " + t.RegistrationClosesAt.In(loc).Format("01.02 15:04")
 	}
@@ -179,13 +170,16 @@ func featureOut(t *tournaments.Tournament, approved int, now time.Time, loc *tim
 		if phase == "finished" {
 			facts += " · " + t.StartsAt.In(loc).Format("2006.01.02")
 		} else {
-			facts += " · " + t.StartsAt.In(loc).Format("01.02") + " 比赛"
+			facts += " · " + t.StartsAt.In(loc).Format("01.02") + " 活动"
 		}
 	}
-	if phase != "upcoming" && !t.TakesIndividuals() {
-		facts += fmt.Sprintf(" · 已通过 %d 队", approved)
+	if phase != "upcoming" && signups > 0 {
+		facts += fmt.Sprintf(" · 已报名 %d 人", signups)
 	}
-	out := &HomeFeatureTournament{ID: t.ID, Title: t.Title, Phase: phase, PhaseLabel: labels[phase], RegistrationMode: t.RegistrationMode, TakesIndividuals: t.TakesIndividuals(), ApprovedTeams: approved, CoverImageID: t.CoverImageID, DefaultCoverImageID: cover, Facts: facts}
+	out := &HomeFeatureTournament{
+		ID: t.ID, Title: t.Title, Phase: phase, PhaseLabel: labels[phase],
+		SignupCount: signups, CoverImageID: t.CoverImageID, DefaultCoverImageID: cover, Facts: facts,
+	}
 	if t.StartsAt != nil {
 		out.StartsAt = db.FormatUTC(*t.StartsAt)
 	}
@@ -196,50 +190,6 @@ func featureOut(t *tournaments.Tournament, approved int, now time.Time, loc *tim
 		out.RegistrationClosesAt = db.FormatUTC(*t.RegistrationClosesAt)
 	}
 	return out
-}
-
-func (s *Store) homeScrims(ctx context.Context, now time.Time, loc *time.Location) ([]*HomeScrimItem, error) {
-	rows, err := s.d.ReadPool().QueryContext(ctx, `SELECT s.id,s.title,s.starts_at,s.signup_closes_at,s.format,
- (SELECT COUNT(*) FROM scrim_signups g WHERE g.scrim_id=s.id) FROM scrims s
- WHERE s.status='published' AND julianday(s.starts_at)>=julianday(?) ORDER BY julianday(s.starts_at),s.id LIMIT 5`, db.FormatUTC(now))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []*HomeScrimItem{}
-	weekdays := []string{"周日", "周一", "周二", "周三", "周四", "周五", "周六"}
-	for rows.Next() {
-		var item HomeScrimItem
-		var raw string
-		var close sql.NullString
-		var sc scrims.Scrim
-		if err := rows.Scan(&item.ID, &item.Title, &raw, &close, &sc.Format, &item.Count); err != nil {
-			return nil, err
-		}
-		starts, err := db.ParseUTC(raw)
-		if err != nil {
-			return nil, err
-		}
-		sc.StartsAt = &starts
-		sc.Status = scrims.StatusPublished
-		if close.Valid && close.String != "" {
-			end, err := db.ParseUTC(close.String)
-			if err != nil {
-				return nil, err
-			}
-			sc.SignupClosesAt = &end
-		}
-		local := starts.In(loc)
-		item.StartsAt = db.FormatUTC(starts)
-		item.Month = int(local.Month())
-		item.Day = local.Day()
-		item.Weekday = weekdays[local.Weekday()]
-		item.Time = local.Format("15:04")
-		item.Capacity = sc.PlayersNeeded()
-		item.SignupOpen = sc.SignupOpen(now)
-		out = append(out, &item)
-	}
-	return out, rows.Err()
 }
 
 func (s *Store) homeNews(ctx context.Context) ([]*Article, map[int64]bool, error) {
@@ -265,7 +215,6 @@ func (s *Store) homeNews(ctx context.Context) ([]*Article, map[int64]bool, error
 	return out, pins, rows.Err()
 }
 
-// scanArticleWithPin 复用实体扫描，不复制长字段表。
 type extraScan struct {
 	row  interface{ Scan(...any) error }
 	tail any
@@ -300,32 +249,6 @@ func (s *Store) homeNotices(ctx context.Context, loc *time.Location) ([]*HomeNot
 			item.Month = int(t.Month())
 			item.Day = t.Day()
 		}
-		out = append(out, &item)
-	}
-	return out, rows.Err()
-}
-
-func (s *Store) homeTeams(ctx context.Context, loc *time.Location) ([]*HomeTeamItem, error) {
-	rows, err := s.d.ReadPool().QueryContext(ctx, `SELECT t.id,t.name,t.logo_image_id,t.is_recruiting,t.recruiting_roles,t.created_at,
- (SELECT COUNT(*) FROM team_memberships m WHERE m.team_id=t.id) FROM teams t WHERE t.disbanded_at IS NULL ORDER BY t.created_at DESC,t.id ASC LIMIT 6`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []*HomeTeamItem{}
-	for rows.Next() {
-		var item HomeTeamItem
-		var active int
-		var at string
-		if err := rows.Scan(&item.ID, &item.Name, &item.LogoImageID, &active, &item.WantedRoles, &at, &item.MemberCount); err != nil {
-			return nil, err
-		}
-		t, err := db.ParseUTC(at)
-		if err != nil {
-			return nil, err
-		}
-		item.IsRecruiting = active == 1
-		item.CreatedAtMonth = t.In(loc).Format("2006.01")
 		out = append(out, &item)
 	}
 	return out, rows.Err()

@@ -43,14 +43,14 @@ func testRegistry(t *testing.T) (*Registry, http.Handler) {
 	}, Budget(12))
 	Get(g, "/api/member", Member, ok)
 	Get(g, "/api/verified", Verified, ok)
-	Post(g, "/api/teams/{id}/applications", Feature("team_apply"),
+	Post(g, "/api/tournaments/{id}/signup", Feature("tournament_register"),
 		func(_ *app.Ctx, in bodyIn) (echoOut, error) {
 			return echoOut{ID: int64(in.ID), Message: in.Message, Count: in.Count}, nil
-		}, Limit(ratelimit.Decl{Name: "test_apply", Kind: ratelimit.PerUser, N: 20, Window: 24 * time.Hour}))
-	Patch(g, "/api/admin/thing/{id}", Cap("teams.admin"),
+		}, Limit(ratelimit.Decl{Name: "test_signup", Kind: ratelimit.PerUser, N: 20, Window: 24 * time.Hour}))
+	Patch(g, "/api/admin/thing/{id}", Cap("tournaments.manage"),
 		func(_ *app.Ctx, in bodyIn) (echoOut, error) {
 			return echoOut{ID: int64(in.ID), Message: in.Message, Count: in.Count}, nil
-		}, Limit(ratelimit.Decl{Name: "test_patch", Kind: ratelimit.PerUser, N: 100, Window: time.Minute}), Nav("members", "teams"))
+		}, Limit(ratelimit.Decl{Name: "test_patch", Kind: ratelimit.PerUser, N: 100, Window: time.Minute}), Nav("tournaments", "list"))
 	Delete(g, "/api/super/thing/{id}", Superuser, ok, Limit(ratelimit.Decl{Name: "test_del", Kind: ratelimit.PerUser, N: 10, Window: time.Hour}))
 	return g, g.Handler(testResolve)
 }
@@ -62,8 +62,8 @@ func testResolve(r *http.Request) *app.Viewer {
 		"disabled":   {ID: 1, Disabled: true},
 		"unverified": {ID: 2},
 		"member":     {ID: 3, EmailVerified: true},
-		"denied":     {ID: 4, EmailVerified: true, FeatureDenied: map[app.Feature]struct{}{"team_apply": {}}},
-		"editor":     {ID: 5, EmailVerified: true, Caps: map[app.Cap]struct{}{"teams.admin": {}}},
+		"denied":     {ID: 4, EmailVerified: true, FeatureDenied: map[app.Feature]struct{}{"tournament_register": {}}},
+		"editor":     {ID: 5, EmailVerified: true, Caps: map[app.Cap]struct{}{"tournaments.manage": {}}},
 		"super":      {ID: 6, Superuser: true},
 	}
 	return viewers[name]
@@ -105,7 +105,7 @@ func TestGateMatrix(t *testing.T) {
 			"anonymous": 401, "disabled": 401, "unverified": 200, "member": 200, "denied": 200, "editor": 200, "super": 200}},
 		{"Verified", "GET", "/api/verified", map[string]int{
 			"anonymous": 401, "disabled": 401, "unverified": 403, "member": 200, "denied": 200, "editor": 200, "super": 200}},
-		{"Feature", "POST", "/api/teams/12/applications", map[string]int{
+		{"Feature", "POST", "/api/tournaments/12/signup", map[string]int{
 			"anonymous": 401, "disabled": 401, "unverified": 200, "member": 200, "denied": 403, "editor": 200, "super": 200}},
 		{"Cap", "PATCH", "/api/admin/thing/7", map[string]int{
 			"anonymous": 401, "disabled": 401, "unverified": 403, "member": 403, "denied": 403, "editor": 200, "super": 200}},
@@ -132,7 +132,7 @@ func TestRoutesAreRegistered(t *testing.T) {
 	for _, rt := range g.Routes() {
 		if rt.Method == http.MethodPatch {
 			seenPatch = true
-			if rt.Nav != "members/teams" || len(rt.Limits) == 0 || rt.Limits[0].N != 100 {
+			if rt.Nav != "tournaments/list" || len(rt.Limits) == 0 || rt.Limits[0].N != 100 {
 				t.Errorf("PATCH 路由的声明没记全：%+v", rt)
 			}
 		}
@@ -160,7 +160,7 @@ func TestGarbagePathParams(t *testing.T) {
 
 func TestGarbageBodies(t *testing.T) {
 	_, h := testRegistry(t)
-	path := "/api/teams/12/applications"
+	path := "/api/tournaments/12/signup"
 	cases := []struct {
 		name string
 		body string
@@ -198,8 +198,8 @@ func truncate(s string, n int) string {
 // 绑定的基本盘：路径参数、JSON 字段都进去了；JSON 里塞 ID 改不了路径的值。
 func TestBinding(t *testing.T) {
 	_, h := testRegistry(t)
-	rec := doReq(t, h, "POST", "/api/teams/5/applications",
-		`{"message":"想入队","count":2,"ID":999,"id":888}`, "member")
+	rec := doReq(t, h, "POST", "/api/tournaments/5/signup",
+		`{"message":"想参加","count":2,"ID":999,"id":888}`, "member")
 	if rec.Code != 200 {
 		t.Fatalf("状态 %d（body=%s）", rec.Code, rec.Body.String())
 	}
@@ -210,7 +210,7 @@ func TestBinding(t *testing.T) {
 	if got.ID != 5 {
 		t.Fatalf("路径的 ID 被请求体改了：%d", got.ID)
 	}
-	if got.Message != "想入队" || got.Count != 2 {
+	if got.Message != "想参加" || got.Count != 2 {
 		t.Fatalf("请求体字段没绑上：%+v", got)
 	}
 }
@@ -219,7 +219,7 @@ func TestBinding(t *testing.T) {
 
 func TestCrossSiteWritesRejected(t *testing.T) {
 	_, h := testRegistry(t)
-	path := "/api/teams/12/applications"
+	path := "/api/tournaments/12/signup"
 	body := `{"message":"hi","count":1}`
 
 	req := httptest.NewRequest("POST", path, strings.NewReader(body))

@@ -10,7 +10,7 @@ function rankTitle(rank: NonNullable<PublicPlay['main_rank']>): string {
 </script>
 <template>
   <span v-if="profile.roles.length || profile.main_rank" class="c-play">
-    <template v-if="profile.is_flex && !compact">
+    <template v-if="profile.is_flex && (!compact || !profile.roles.some((r) => r.main))">
       <template v-for="role in profile.roles" :key="role.code"><span v-if="role.main" class="c-role c-role--main"><CIcon :name="`role-${role.code}`" class="size-3.5" />{{ role.label }}</span></template>
       <span class="c-role">全能</span>
     </template>

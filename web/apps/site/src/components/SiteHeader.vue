@@ -23,7 +23,7 @@ const current = () => sectionOf(route.path)
         </SLink>
       </nav>
       <form action="/search/" method="get" role="search" class="c-masthead__search">
-        <input type="search" name="q" maxlength="50" placeholder="搜索文章、赛事、战队、成员" aria-label="站内搜索" />
+        <input type="search" name="q" maxlength="50" placeholder="搜索新闻、活动、成员" aria-label="站内搜索" />
         <button type="submit" aria-label="搜索"><CIcon name="search" /></button>
       </form>
       <div class="c-masthead__end">

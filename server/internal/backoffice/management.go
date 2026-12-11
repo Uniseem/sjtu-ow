@@ -16,20 +16,15 @@ import (
 func (m *Module) managementRoutes(r *api.Registry) {
 	users := api.Nav("members", "users")
 	roles := api.Nav("members", "roles")
-	reviews := api.Nav("review", "registrations")
-	api.Get(r, "/api/admin/users/search", api.Superuser, m.searchUsers, users)
-	api.Get(r, "/api/admin/home", api.Cap(accounts.CapAdminEnter), m.home, api.Nav("home", "home"))
-	api.Patch(r, "/api/admin/users/{id}", api.Superuser, m.patchUser, users, api.NoLimit("后台超管逐字段自动保存，乐观版本保护"))
-	api.Get(r, "/api/admin/users/{id}/feature-rules", api.Superuser, m.userRules, users)
-	api.Post(r, "/api/admin/users/{id}/feature-rules", api.Superuser, m.addUserRule, users, api.NoLimit("超管单条功能规则，唯一约束保护"))
-	api.Delete(r, "/api/admin/users/{id}/feature-rules/{rule}", api.Superuser, m.deleteUserRule, users, api.NoLimit("超管删除本人指定的单条规则"))
-	api.Get(r, "/api/admin/roles", api.Superuser, m.roles, roles)
-	api.Post(r, "/api/admin/roles/{id}/restrictions", api.Superuser, m.addRestriction, roles, api.NoLimit("超管单角色单功能唯一限制"))
-	api.Delete(r, "/api/admin/roles/{id}/restrictions/{rule}", api.Superuser, m.deleteRestriction, roles, api.NoLimit("超管删除指定角色的单功能限制"))
-	api.Get(r, "/api/admin/registrations", api.Cap(accounts.CapTournamentsManage), m.registrations, reviews)
-	api.Get(r, "/api/admin/registrations/{id}", api.Cap(accounts.CapTournamentsManage), m.registration, reviews)
-	api.Post(r, "/api/admin/registrations/export", api.Cap(accounts.CapTournamentsManage), m.exportRegistrations, reviews, api.NoLimit("后台按筛选导出，隐私导出留操作记录"))
-	api.Post(r, "/api/admin/registrations/bulk-approve", api.Cap(accounts.CapTournamentsManage), m.bulkApprove, reviews, api.NoLimit("干部批量审核，最多50份，各调用原赛事事务服务"))
+	api.Get(r, "/api/admin/users/search", api.Superuser, m.svc.searchUsers, users)
+	api.Get(r, "/api/admin/home", api.Cap(accounts.CapAdminEnter), m.svc.home, api.Nav("home", "home"))
+	api.Patch(r, "/api/admin/users/{id}", api.Superuser, m.svc.patchUser, users, api.NoLimit("后台超管逐字段自动保存，乐观版本保护"))
+	api.Get(r, "/api/admin/users/{id}/feature-rules", api.Superuser, m.svc.userRules, users)
+	api.Post(r, "/api/admin/users/{id}/feature-rules", api.Superuser, m.svc.addUserRule, users, api.NoLimit("超管单条功能规则，唯一约束保护"))
+	api.Delete(r, "/api/admin/users/{id}/feature-rules/{rule}", api.Superuser, m.svc.deleteUserRule, users, api.NoLimit("超管删除本人指定的单条规则"))
+	api.Get(r, "/api/admin/roles", api.Superuser, m.svc.roles, roles)
+	api.Post(r, "/api/admin/roles/{id}/restrictions", api.Superuser, m.svc.addRestriction, roles, api.NoLimit("超管单角色单功能唯一限制"))
+	api.Delete(r, "/api/admin/roles/{id}/restrictions/{rule}", api.Superuser, m.svc.deleteRestriction, roles, api.NoLimit("超管删除指定角色的单功能限制"))
 }
 
 func require(ctx *app.Ctx, cap app.Cap, superuser bool) error {
@@ -154,8 +149,10 @@ type UserRulesOut struct {
 }
 
 var features = []FeatureChoice{
-	{"team_create", "创建战队"}, {"team_apply", "申请加入战队"}, {"tournament_register", "报名赛事"},
-	{"scrim_signup", "报名内战"}, {"article_submit", "投稿"}, {"article_comment", "评论文章"}, {"avatar_upload", "上传头像"},
+	{"tournament_register", "报名活动"},
+	{"article_submit", "投稿"},
+	{"article_comment", "评论文章"},
+	{"avatar_upload", "上传头像"},
 }
 
 func featureID(name string) int64 {

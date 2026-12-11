@@ -115,41 +115,6 @@ func TestPublicContentHTTPMatrix(t *testing.T) {
 	}
 }
 
-func TestImportPublicFlagsAcrossKinds(t *testing.T) {
-	for _, restriction := range []int{1, 2, 3, 4, 99} {
-		t.Run(string(rune('a'+restriction)), func(t *testing.T) {
-			d := newTestDB(t)
-			legacy := newLegacyContentDB(t)
-			_, err := legacy.Exec(`INSERT INTO wagtailcore_page (id,path,slug,title,live) VALUES
-  (1,'0001','root','root',1),(2,'00010001','news','news',1),(3,'000100010001','article','article',1),
-  (4,'00010002','about','about',1),(99,'0002','else','else',1);
-  INSERT INTO content_articleindexpage VALUES (2,'intro'); INSERT INTO content_articlepage (page_ptr_id,body) VALUES (3,'body');
-  INSERT INTO content_standardpage VALUES (4,'page'); INSERT INTO wagtailcore_pageviewrestriction VALUES (1,?)`, restriction)
-			if err != nil {
-				t.Fatal(err)
-			}
-			for range 2 {
-				if err := ImportLegacyContent(context.Background(), d, legacy, "https://example.test"); err != nil {
-					t.Fatal(err)
-				}
-			}
-			for _, id := range []int{2, 3, 4} {
-				var public, live int
-				if err := d.ReadPool().QueryRowContext(context.Background(), `SELECT is_public,live FROM pages WHERE id=?`, id).Scan(&public, &live); err != nil {
-					t.Fatal(err)
-				}
-				want := 1
-				if restriction == 1 || restriction == id || (restriction == 2 && id == 3) {
-					want = 0
-				}
-				if public != want || live != 1 {
-					t.Fatalf("restriction=%d id=%d public=%d live=%d", restriction, id, public, live)
-				}
-			}
-		})
-	}
-}
-
 func TestPublicPinsKeepAdminSelection(t *testing.T) {
 	d, svc := newsFixture(t)
 	projectionExec(t, d, "INSERT INTO home_pins VALUES (104,0),(105,1),(100,2)")

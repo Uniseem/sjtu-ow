@@ -10,7 +10,7 @@ import { usePageMeta } from "../meta"
 // The page-data object sheds the previous page's keys on navigation before
 // the old component unmounts, so the list falls back to an empty shape.
 const data = inject<{ title: string; data?: NewsList; category?: string; page?: number; description?: string }>("page-data")
-usePageMeta(() => ({ title: data?.data?.seo_title || data?.title || "资讯", description: data?.description }))
+usePageMeta(() => ({ title: data?.data?.seo_title || data?.title || "新闻", description: data?.description }))
 
 const list = computed(() => data?.data ?? { total: 0, page: 1, page_size: 12, items: [], categories: [], intro_html: "" })
 const categories = computed(() => (list.value.categories ?? []).filter((item): item is NonNullable<typeof item> => item !== null))
@@ -29,7 +29,7 @@ const intro = computed(() => (list.value.intro_html ?? "").trim())
       <div class="l-container">
         <div class="c-pagehead__row">
           <div>
-            <h1>{{ data?.title ?? "资讯" }}</h1>
+            <h1>{{ data?.title ?? "新闻" }}</h1>
             <div v-if="intro" class="c-pagehead__lede" v-html="intro"></div>
           </div>
           <div class="c-pagehead__actions">

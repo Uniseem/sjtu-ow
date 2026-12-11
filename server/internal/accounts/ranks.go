@@ -131,28 +131,36 @@ func FormatRank(score *int) string {
 	return fmt.Sprintf("%s %d", tierLabelMap[tier], div)
 }
 
-// ValidateBattletag 验证 BattleTag 格式（规则 17，对齐 accounts/models.py:validate_battletag）。
-// 格式为「名称#4-6位数字」，名称 2-12 字符，不能有空格或 #。
+// ValidateBattletag 验证游戏 ID（311 放宽：支持纯名称或「名称#数字」，#后缀可选）。
 func ValidateBattletag(tag string) error {
 	tag = strings.TrimSpace(tag)
-	if strings.Count(tag, "#") != 1 {
-		return errors.New("游戏 ID 格式为「名称#数字」。")
+	if tag == "" {
+		return errors.New("请填写游戏 ID。")
 	}
-	parts := strings.Split(tag, "#")
-	name, digits := parts[0], parts[1]
-	if strings.Contains(name, " ") || name == "" {
-		return errors.New("名称不能包含空格或 #。")
+	if strings.Count(tag, "#") > 1 {
+		return errors.New("游戏 ID 最多只能包含一个 #。")
+	}
+	name, digits, hasHash := strings.Cut(tag, "#")
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return errors.New("请填写游戏 ID 名称。")
+	}
+	if strings.ContainsAny(name, "\r\n\t") {
+		return errors.New("游戏 ID 不能包含换行符。")
 	}
 	nameLen := utf8.RuneCountInString(name)
-	if nameLen < 2 || nameLen > 12 {
-		return errors.New("名称长度必须是 2 到 12 个字符。")
+	if nameLen < 1 || nameLen > 24 {
+		return errors.New("游戏 ID 名称长度必须是 1 到 24 个字符。")
 	}
-	if len(digits) < 4 || len(digits) > 6 {
-		return errors.New("数字部分必须是 4 到 6 位数字。")
-	}
-	for _, c := range digits {
-		if c < '0' || c > '9' {
-			return errors.New("数字部分必须是 4 到 6 位数字。")
+	if hasHash {
+		digits = strings.TrimSpace(digits)
+		if len(digits) < 1 || len(digits) > 8 {
+			return errors.New("# 后面的数字后缀长度应为 1 到 8 位，不填后缀请不要输入 #。")
+		}
+		for _, c := range digits {
+			if c < '0' || c > '9' {
+				return errors.New("# 后面的后缀只能包含数字。")
+			}
 		}
 	}
 	return nil

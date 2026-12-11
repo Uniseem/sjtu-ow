@@ -101,14 +101,6 @@ export function deleteApiAdminRolesIdRestrictionsRule(r: Requester, id: string |
   return r<DeleteApiAdminRolesIdRestrictionsRuleOut>("DELETE", "/api/admin/roles/{id}/restrictions/{rule}", { ...extras, params: { id, rule } })
 }
 
-export interface DeleteApiAdminScrimsIdOut {
-  result: string;
-}
-
-export function deleteApiAdminScrimsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminScrimsIdOut> {
-  return r<DeleteApiAdminScrimsIdOut>("DELETE", "/api/admin/scrims/{id}", { ...extras, params: { id } })
-}
-
 export interface DeleteApiAdminTournamentsIdOut {
   result: string;
 }
@@ -185,14 +177,6 @@ export function deleteApiMeGameAccountsId(r: Requester, id: string | number, ext
   return r<DeleteApiMeGameAccountsIdOut>("DELETE", "/api/me/game-accounts/{id}", { ...extras, params: { id } })
 }
 
-export interface DeleteApiScrimsIdSignupOut {
-  result: string;
-}
-
-export function deleteApiScrimsIdSignup(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiScrimsIdSignupOut> {
-  return r<DeleteApiScrimsIdSignupOut>("DELETE", "/api/scrims/{id}/signup", { ...extras, params: { id } })
-}
-
 export interface DeleteApiTournamentsIdSignupOut {
   result: string;
 }
@@ -211,7 +195,7 @@ export interface GetApiAdminActivityOut {
   export_url: string;
   period: {   start: string;   end: string; };
   notice?: string;
-  totals: {   members: number;   sjtu_members: number;   scrims: number;   scrim_signups: number;   scrim_players: number;   scrim_people: number;   tournaments: number;   tournament_teams: number;   tournament_people: number;   articles: number;   comments: number;   teams: number; };
+  totals: {   members: number;   sjtu_members: number;   tournaments: number;   tournament_signups: number;   tournament_people: number;   articles: number;   comments: number; };
   events: {   when: string;   kind: string;   title: string;   status: string;   entries: number;   players: number;   url: string; }[];
   presets: string[];
 }
@@ -333,7 +317,7 @@ export interface GetApiAdminArticlesIdPreviewPageOut {
   older: {   slug: string;   title: string; } | null;
   newer: {   slug: string;   title: string; } | null;
   related: ({   id: number;   slug: string;   title: string;   category_name: string;   cover_image_id?: number | null;   default_cover_image_id: number | null;   summary: string;   reading_time: number;   author_name: string;   author: {   id: number;   nickname: string;   avatar_image_id: number | null;   is_active: boolean; } | null;   first_published_at?: string | null;   pinned?: boolean; } | null)[];
-  tournament: {   id: number;   title: string;   phase: string;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   cover_image_id: number | null;   default_cover_image_id: number | null;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   sjtu_only: boolean; } | null;
+  tournament: {   id: number;   title: string;   phase: string;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   cover_image_id: number | null;   default_cover_image_id: number | null;   sjtu_only: boolean; } | null;
   seo_title: string;
   search_description: string;
   thread?: {   total: number;   page: number;   page_size: number;   comments: (ApiCommentsComment_d56a38 | null)[]; } | null;
@@ -711,39 +695,6 @@ export function getApiAdminPagesId(r: Requester, id: string | number, extras: Ca
   return r<GetApiAdminPagesIdOut>("GET", "/api/admin/pages/{id}", { ...extras, params: { id } })
 }
 
-export interface GetApiAdminRegistrationsQuery {
-  q?: string;
-  status?: string;
-  tournament_id?: number;
-  page?: number;
-}
-
-export interface GetApiAdminRegistrationsOut {
-  items: ({   member_count: number;   deactivated: number;   auto_approve: boolean;   can_revoke: boolean;   id: number;   tournament_id: number;   tournament_title: string;   team_id: number | null;   team_name: string;   status: string;   status_note: string;   submitted_at: string;   roster_version: number;   can_approve: boolean;   can_reject: boolean;   can_dissolve: boolean; })[];
-  total: number;
-  page: number;
-  page_size: number;
-  tournaments: {   id: number;   title: string; }[];
-}
-
-export function getApiAdminRegistrations(r: Requester, query: GetApiAdminRegistrationsQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminRegistrationsOut> {
-  return r<GetApiAdminRegistrationsOut>("GET", "/api/admin/registrations", { ...extras, query: { ...query } })
-}
-
-export interface GetApiAdminRegistrationsIdOut {
-  added: string[];
-  removed: string[];
-  show_contacts: boolean;
-  registration: {   member_count: number;   deactivated: number;   auto_approve: boolean;   can_revoke: boolean;   id: number;   tournament_id: number;   tournament_title: string;   team_id: number | null;   team_name: string;   status: string;   status_note: string;   submitted_at: string;   roster_version: number;   can_approve: boolean;   can_reject: boolean;   can_dissolve: boolean; };
-  roster: {   tank_label: string;   damage_label: string;   support_label: string;   account_active: boolean;   id: number;   user_id: number;   nickname: string;   battletag: string;   is_sjtu: boolean;   is_captain: boolean;   is_active: boolean;   ranks: string;   contacts?: string[]; }[];
-  logs: {   from_status: string;   to_status: string;   actor_type: string;   id: number;   action: string;   actor_name: string;   note: string;   created_at: string;   roster_version: number; }[];
-  warnings: string[];
-}
-
-export function getApiAdminRegistrationsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminRegistrationsIdOut> {
-  return r<GetApiAdminRegistrationsIdOut>("GET", "/api/admin/registrations/{id}", { ...extras, params: { id } })
-}
-
 export interface GetApiAdminRolesOut {
   groups: {   id: number;   name: string;   label: string;   summary: string;   people: number;   assignable: boolean;   restrictions: {   id: number;   feature: string;   allowed: boolean;   note: string; }[]; }[];
   features: {   key: string;   label: string; }[];
@@ -753,91 +704,8 @@ export function getApiAdminRoles(r: Requester, extras: CallExtras = {}): Promise
   return r<GetApiAdminRolesOut>("GET", "/api/admin/roles", { ...extras })
 }
 
-export interface GetApiAdminScrimsOut {
-  scrims: ({   id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   format_label: string;   sjtu_only: boolean;   status: string;   signup_open: boolean;   signup_total: number;   players_needed: number;   default_cover_image_id: number | null;   missing: string[];   can_delete: boolean;   teams_stale: boolean;   description: string;   everyone_notices: number;   participant_notices: number; })[];
-}
-
-export function getApiAdminScrims(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminScrimsOut> {
-  return r<GetApiAdminScrimsOut>("GET", "/api/admin/scrims", { ...extras })
-}
-
-export interface GetApiAdminScrimsEditorDefaultsOut {
-  values: {   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean; };
-}
-
-export function getApiAdminScrimsEditorDefaults(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminScrimsEditorDefaultsOut> {
-  return r<GetApiAdminScrimsEditorDefaultsOut>("GET", "/api/admin/scrims/editor-defaults", { ...extras })
-}
-
-export interface GetApiAdminScrimsIdOut {
-  creator_nickname: string;
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  row: {   id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   format_label: string;   sjtu_only: boolean;   status: string;   signup_open: boolean;   signup_total: number;   players_needed: number;   default_cover_image_id: number | null;   missing: string[];   can_delete: boolean;   teams_stale: boolean;   description: string;   everyone_notices: number;   participant_notices: number; } | null;
-}
-
-export function getApiAdminScrimsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminScrimsIdOut> {
-  return r<GetApiAdminScrimsIdOut>("GET", "/api/admin/scrims/{id}", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminScrimsIdBoardQuery {
-  order?: string;
-}
-
-export interface GetApiAdminScrimsIdBoardOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  order: string;
-  signups: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];
-  selected_count: number;
-  needed: number;
-  teams: ({   team: string;   label: string;   total: number;   problems: string[];   members: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[]; })[];
-  bench: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];
-  gap: number;
-  has_teams: boolean;
-  teams_stale: boolean;
-  copy_text: string;
-  board_version: number;
-  warnings?: string[];
-  show_contacts: boolean;
-}
-
-export function getApiAdminScrimsIdBoard(r: Requester, id: string | number, query: GetApiAdminScrimsIdBoardQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminScrimsIdBoardOut> {
-  return r<GetApiAdminScrimsIdBoardOut>("GET", "/api/admin/scrims/{id}/board", { ...extras, params: { id }, query: { ...query } })
-}
-
-export interface GetApiAdminScrimsIdCopyPreviewOut {
-  creator_nickname: string;
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  row: {   id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   format_label: string;   sjtu_only: boolean;   status: string;   signup_open: boolean;   signup_total: number;   players_needed: number;   default_cover_image_id: number | null;   missing: string[];   can_delete: boolean;   teams_stale: boolean;   description: string;   everyone_notices: number;   participant_notices: number; } | null;
-}
-
-export function getApiAdminScrimsIdCopyPreview(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminScrimsIdCopyPreviewOut> {
-  return r<GetApiAdminScrimsIdCopyPreviewOut>("GET", "/api/admin/scrims/{id}/copy-preview", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminScrimsIdPublishPreviewOut {
-  starts_at: string | null;
-  moved_from: string | null;
-  object_title: string;
-  sjtu_only: boolean;
-  problem: string;
-  recipients: number;
-  will_wait: boolean;
-  history: {   id: number;   audience: string;   subject: string;   recipient_count: number;   waiting: boolean;   created_at: string; }[];
-  audience: string;
-  subject: string;
-  body_text: string;
-  body_html: string;
-  preview_version: string;
-  note_max: number;
-  preview_url: string;
-}
-
-export function getApiAdminScrimsIdPublishPreview(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminScrimsIdPublishPreviewOut> {
-  return r<GetApiAdminScrimsIdPublishPreviewOut>("GET", "/api/admin/scrims/{id}/publish-preview", { ...extras, params: { id } })
-}
-
 export interface GetApiAdminSettingsOut {
-  settings: {   max_game_accounts: number;   moderation_image_enabled: boolean;   id: number;   site_description: string;   from_name: string;   email_subject_prefix: string;   smtp_host: string;   smtp_port: number;   smtp_security: string;   smtp_username: string;   has_smtp_password: boolean;   from_address: string;   founded_on: string;   default_share_image_id: number | null;   hero_image_id: number | null;   banner_news_id: number | null;   banner_tournaments_id: number | null;   banner_scrims_id: number | null;   banner_teams_id: number | null;   banner_members_id: number | null;   image_titles: Record<string, string>;   qq_group_url: string;   team_max_members: number;   team_max_captained: number;   tournament_reminder_hours: number;   scrim_reminder_hours: number;   moderation_enabled: boolean;   moderation_configured: boolean;   moderation_provider: string;   has_moderation_api_key: boolean;   moderation_base_url: string;   moderation_model: string;   moderation_max_tokens: number;   moderation_timeout_seconds: number;   moderation_extra_params: string;   moderation_daily_limit: number;   moderation_notify_email: string;   version: number;   updated_at: string; } | null;
+  settings: {   max_game_accounts: number;   moderation_image_enabled: boolean;   id: number;   site_description: string;   from_name: string;   email_subject_prefix: string;   smtp_host: string;   smtp_port: number;   smtp_security: string;   smtp_username: string;   has_smtp_password: boolean;   from_address: string;   founded_on: string;   default_share_image_id: number | null;   hero_image_id: number | null;   banner_news_id: number | null;   banner_tournaments_id: number | null;   banner_members_id: number | null;   image_titles: Record<string, string>;   qq_group_url: string;   tournament_reminder_hours: number;   moderation_enabled: boolean;   moderation_configured: boolean;   moderation_provider: string;   has_moderation_api_key: boolean;   moderation_base_url: string;   moderation_model: string;   moderation_max_tokens: number;   moderation_timeout_seconds: number;   moderation_extra_params: string;   moderation_daily_limit: number;   moderation_notify_email: string;   version: number;   updated_at: string; } | null;
 }
 
 export function getApiAdminSettings(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminSettingsOut> {
@@ -853,41 +721,8 @@ export function getApiAdminSettingsBackup(r: Requester, extras: CallExtras = {})
   return r<GetApiAdminSettingsBackupOut>("GET", "/api/admin/settings/backup", { ...extras })
 }
 
-export interface GetApiAdminTeamsOut {
-  teams: ({   is_recruiting: boolean;   id: number;   name: string;   member_count: number;   captain_id: number | null;   captain_name: string;   captain_active: boolean;   no_captain: boolean;   disbanded_at?: string | null;   created_at: string; })[];
-}
-
-export function getApiAdminTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTeamsOut> {
-  return r<GetApiAdminTeamsOut>("GET", "/api/admin/teams", { ...extras })
-}
-
-export interface GetApiAdminTeamsIdOut {
-  entries: {   id: number;   tournament_id: number;   title: string;   status: string; }[];
-  team: {   id: number;   name: string;   description: string;   logo_image_id: number | null;   is_recruiting: boolean;   recruiting_roles: string[];   member_contact?: string;   disbanded_at?: string | null;   version: number;   created_at: string;   updated_at: string; } | null;
-  members: ({   game_ids?: string[];   game_accounts?: {   id: number;   battletag: string;   rank_summary: string; }[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   role: string;   joined_at: string; })[];
-  alumni: ({   id: number;   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   role: string;   joined_at: string;   left_at: string;   reason: string;   can_remove: boolean; })[];
-  max_members: number;
-  viewer: {   is_member: boolean;   is_captain: boolean;   is_superuser: boolean;   can_apply: boolean;   apply_reason?: string;   needs_game_account: boolean; };
-  can_edit: boolean;
-  can_assign_captain: boolean;
-  can_disband: boolean;
-}
-
-export function getApiAdminTeamsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTeamsIdOut> {
-  return r<GetApiAdminTeamsIdOut>("GET", "/api/admin/teams/{id}", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminTodoOut {
-  has_duties: boolean;
-  items: {   text: string;   url: string;   count: number; }[];
-}
-
-export function getApiAdminTodo(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTodoOut> {
-  return r<GetApiAdminTodoOut>("GET", "/api/admin/todo", { ...extras })
-}
-
 export interface GetApiAdminTournamentsOut {
-  tournaments: ({   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   registration_mode: string;   sjtu_only: boolean;   status: string;   phase: string;   approved_count: number;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   default_cover_image_id: number | null;   pending_count: number;   waiting_for_team: number;   missing: string[];   can_delete: boolean;   everyone_notices: number;   participant_notices: number; })[];
+  tournaments: ({   id: number;   title: string;   summary: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   phase: string;   signup_count: number;   missing: string[];   can_delete: boolean;   everyone_notices: number;   participant_notices: number; })[];
 }
 
 export function getApiAdminTournaments(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTournamentsOut> {
@@ -895,8 +730,7 @@ export function getApiAdminTournaments(r: Requester, extras: CallExtras = {}): P
 }
 
 export interface GetApiAdminTournamentsEditorDefaultsOut {
-  values: {   title: string;   summary: string;   description: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   participant_contact: string; };
-  team_max_members: number;
+  values: {   title: string;   summary: string;   description: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   participant_contact: string; };
 }
 
 export function getApiAdminTournamentsEditorDefaults(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTournamentsEditorDefaultsOut> {
@@ -906,12 +740,10 @@ export function getApiAdminTournamentsEditorDefaults(r: Requester, extras: CallE
 export interface GetApiAdminTournamentsIdOut {
   creator_nickname: string;
   registration_count: number;
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
   missing: string[];
   has_entries: boolean;
-  has_registrations: boolean;
   can_delete: boolean;
-  team_max_members: number;
 }
 
 export function getApiAdminTournamentsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTournamentsIdOut> {
@@ -919,12 +751,8 @@ export function getApiAdminTournamentsId(r: Requester, id: string | number, extr
 }
 
 export interface GetApiAdminTournamentsIdBoardOut {
-  tournament: {   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   registration_mode: string;   sjtu_only: boolean;   status: string;   phase: string;   approved_count: number;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   default_cover_image_id: number | null; } | null;
-  roster_max: number;
-  roster_min: number;
-  pool_version: number;
-  entries: ({   signup_id: number;   user_id: number;   nickname: string;   battletag: string;   roles: string[];   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   registration_id: number | null;   conflict?: string;   is_active: boolean;   is_sjtu: boolean; })[];
-  teams: {   registration_id: number;   name: string;   roster_version: number;   signup_ids: number[]; }[];
+  tournament: {   id: number;   title: string;   summary: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   phase: string;   signup_count: number; } | null;
+  entries: ({   signup_id: number;   user_id: number;   nickname: string;   battletag: string;   roles: string[];   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   is_active: boolean;   is_sjtu: boolean; })[];
 }
 
 export function getApiAdminTournamentsIdBoard(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTournamentsIdBoardOut> {
@@ -934,12 +762,10 @@ export function getApiAdminTournamentsIdBoard(r: Requester, id: string | number,
 export interface GetApiAdminTournamentsIdCopyPreviewOut {
   creator_nickname: string;
   registration_count: number;
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
   missing: string[];
   has_entries: boolean;
-  has_registrations: boolean;
   can_delete: boolean;
-  team_max_members: number;
 }
 
 export function getApiAdminTournamentsIdCopyPreview(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTournamentsIdCopyPreviewOut> {
@@ -966,18 +792,6 @@ export interface GetApiAdminTournamentsIdPublishPreviewOut {
 
 export function getApiAdminTournamentsIdPublishPreview(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTournamentsIdPublishPreviewOut> {
   return r<GetApiAdminTournamentsIdPublishPreviewOut>("GET", "/api/admin/tournaments/{id}/publish-preview", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminTournamentsIdRegistrationsQuery {
-  status?: string;
-}
-
-export interface GetApiAdminTournamentsIdRegistrationsOut {
-  registrations: ({   registration: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; };   roster: ({   rank_labels: string[];   rank_summary: string;   id: number;   user_id: number;   game_account_id: number | null;   nickname: string;   battletag: string;   is_sjtu: boolean;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   is_captain: boolean;   is_active: boolean; })[];   logs: ({   action_label: string;   from_status_label: string;   to_status_label: string;   actor_type_label: string;   id: number;   action: string;   from_status: string;   to_status: string;   actor_type: string;   actor_user_id?: number | null;   roster_version: number;   note: string;   created_at: string; })[]; })[];
-}
-
-export function getApiAdminTournamentsIdRegistrations(r: Requester, id: string | number, query: GetApiAdminTournamentsIdRegistrationsQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminTournamentsIdRegistrationsOut> {
-  return r<GetApiAdminTournamentsIdRegistrationsOut>("GET", "/api/admin/tournaments/{id}/registrations", { ...extras, params: { id }, query: { ...query } })
 }
 
 export interface GetApiAdminTypographyOut {
@@ -1031,10 +845,9 @@ export function getApiAdminUsersSearch(r: Requester, query: GetApiAdminUsersSear
 
 export interface GetApiAdminUsersIdOut {
   last_login_at: string | null;
-  teams: {   id: number;   name: string;   role: string; }[];
   is_deleted: boolean;
   own_account: boolean;
-  user: {   ID: number;   Email: string;   EmailNorm: string;   Nickname: string;   IsSJTU: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   Version: number;   IsActive: boolean;   IsSuperuser: boolean;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   ShowRank: boolean;   AvatarImageID: number | null;   CreatedAt: string;   UpdatedAt: string; } | null;
+  user: {   ID: number;   Email: string;   EmailNorm: string;   Nickname: string;   IsSJTU: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   Version: number;   IsActive: boolean;   IsSuperuser: boolean;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   ShowRank: boolean;   ShowContacts: boolean;   AvatarImageID: number | null;   CreatedAt: string;   UpdatedAt: string; } | null;
   roles: string[];
   rules: Record<string, boolean>;
   game_accounts: ({   id: number;   version: number;   saved: string[];   fields?: Record<string, string[]>;   values?: {   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; } | null;   saved_at: string;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   tank_label: string;   damage_label: string;   support_label: string;   ranks_updated_at: string; })[];
@@ -1192,13 +1005,10 @@ export function getApiMeCalendar(r: Requester, extras: CallExtras = {}): Promise
 }
 
 export interface GetApiMeExportOut {
-  user: {   ID: number;   Email: string;   EmailNorm: string;   Nickname: string;   IsSJTU: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   Version: number;   IsActive: boolean;   IsSuperuser: boolean;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   ShowRank: boolean;   AvatarImageID: number | null;   CreatedAt: string;   UpdatedAt: string; } | null;
+  user: {   ID: number;   Email: string;   EmailNorm: string;   Nickname: string;   IsSJTU: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   Version: number;   IsActive: boolean;   IsSuperuser: boolean;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   ShowRank: boolean;   ShowContacts: boolean;   AvatarImageID: number | null;   CreatedAt: string;   UpdatedAt: string; } | null;
   game_accounts: ({   id: number;   version: number;   saved: string[];   fields?: Record<string, string[]>;   values?: {   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; } | null;   saved_at: string;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   tank_label: string;   damage_label: string;   support_label: string;   ranks_updated_at: string; })[];
   contacts: ({   id: number;   version: number;   saved: string[];   fields?: Record<string, string[]>;   values?: {   type: string;   value: string; } | null;   saved_at: string;   type: string;   type_label: string;   value: string;   created_at: string; })[];
   roles: string[];
-  teams: {   team_id: number;   name: string;   role: string;   joined_at: string; }[];
-  team_applications: {   id: number;   team_id: number;   team_name: string;   roles: string[];   message: string;   status: string;   created_at: string; }[];
-  team_alumni: {   team_id: number;   team_name: string;   role: string;   joined_at: string;   left_at: string;   reason: string; }[];
   member_groups: {   group_id: number;   name: string;   title: string; }[];
   exported_at: string;
 }
@@ -1225,6 +1035,7 @@ export interface GetApiMeProfileOut {
   main_role: string;
   flex_roles: string;
   show_rank: boolean;
+  show_contacts: boolean;
   version: number;
   is_complete: boolean;
   public_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };
@@ -1237,8 +1048,7 @@ export function getApiMeProfile(r: Requester, extras: CallExtras = {}): Promise<
 }
 
 export interface GetApiMeRegistrationsOut {
-  registrations: ({   registration_id: number;   tournament_id: number;   title: string;   team_name: string;   status: string;   submitted_at: string;   starts_at: string | null;   starts_label: string;   team_id: number | null;   status_label: string;   roster_version: number;   can_withdraw: boolean;   can_resubmit: boolean;   can_leave: boolean; })[];
-  individual_signups: ({   id: number;   tournament_id: number;   title: string;   starts_at: string | null;   starts_label: string;   battletag: string | null;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   registration_id: number | null;   registration_team_name: string;   tournament_status: string;   registration_open: boolean;   can_cancel: boolean;   can_edit: boolean;   game_account_id: number | null;   created_at: string; })[];
+  individual_signups: ({   id: number;   tournament_id: number;   title: string;   starts_at: string | null;   starts_label: string;   battletag: string | null;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   tournament_status: string;   registration_open: boolean;   can_cancel: boolean;   can_edit: boolean;   game_account_id: number | null;   created_at: string; })[];
   calendar?: {   url: string;   webcal: string; } | null;
 }
 
@@ -1246,37 +1056,16 @@ export function getApiMeRegistrations(r: Requester, extras: CallExtras = {}): Pr
   return r<GetApiMeRegistrationsOut>("GET", "/api/me/registrations", { ...extras })
 }
 
-export interface GetApiMeScrimsOut {
-  signups: ({   id: number;   scrim_id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   placement: string;   status: string;   status_label: string;   can_cancel: boolean;   can_edit: boolean;   game_account_id: number | null;   battletag: string | null;   is_selected: boolean;   team: string;   assigned_role: string;   created_at: string; })[];
-  calendar?: {   url: string;   webcal: string; } | null;
-}
-
-export function getApiMeScrims(r: Requester, extras: CallExtras = {}): Promise<GetApiMeScrimsOut> {
-  return r<GetApiMeScrimsOut>("GET", "/api/me/scrims", { ...extras })
-}
-
-export interface GetApiMeTeamsOut {
-  teams: ({   member_contact: string;   team_id: number;   name: string;   logo_image_id: number | null;   role: string;   member_count: number;   joined_at: string; })[];
-  applications: ({   id: number;   team_id: number;   team_name: string;   roles: string[];   status: string;   decision_note: string;   created_at: string;   decided_at?: string | null; })[];
-  alumni: {   id: number;   team_id: number;   team_name: string;   joined_at: string;   left_at: string; }[];
-}
-
-export function getApiMeTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiMeTeamsOut> {
-  return r<GetApiMeTeamsOut>("GET", "/api/me/teams", { ...extras })
-}
-
 export interface GetApiMembersQuery {
   role?: string;
-  free?: boolean;
 }
 
 export interface GetApiMembersOut {
   banner_image_id: number | null;
-  sections: ({   id: number;   name: string;   description: string;   entries: ({   titles: string[];   member: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   teams: {   id: number;   name: string; }[];   groups: string[];   titles: string[]; }; })[]; })[];
-  members: ({   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   teams: {   id: number;   name: string; }[];   groups: string[];   titles: string[]; })[];
+  sections: ({   id: number;   name: string;   description: string;   entries: ({   titles: string[];   member: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[]; }; })[]; })[];
+  members: ({   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[]; })[];
   total: number;
   role: string;
-  free: boolean;
   filtering: boolean;
 }
 
@@ -1285,11 +1074,11 @@ export function getApiMembers(r: Requester, query: GetApiMembersQuery = {}, extr
 }
 
 export interface GetApiMembersIdOut {
-  card: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   teams: {   id: number;   name: string; }[];   groups: string[];   titles: string[]; };
+  card: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[]; };
   groups: {   id: number;   name: string;   titles: string[]; }[];
-  teams: ({   id: number;   name: string;   member_count: number;   logo_image_id: number | null;   is_recruiting: boolean;   is_captain: boolean; })[];
-  alumni: {   team_id: number;   team_name: string;   role: string;   left_at: string;   joined_at: string;   reason: string; }[];
   articles: ({   id: number;   slug: string;   title: string;   first_published_at?: string | null; })[];
+  game_accounts: {   battletag: string;   rank_tank?: string;   rank_damage?: string;   rank_support?: string; }[];
+  contacts: {   type: string;   type_label: string;   value: string; }[];
   article_count: number;
   is_owner: boolean;
 }
@@ -1299,12 +1088,10 @@ export function getApiMembersId(r: Requester, id: string | number, extras: CallE
 }
 
 export interface GetApiPageHomeOut {
-  stats: {   member_count: number;   team_count: number;   scrims_held: number;   founded_on?: string;   age?: {   years: number;   days: number; } | null;   hero_image_id?: number | null;   qq_group_url?: string; } | null;
-  feature_tournament?: {   id: number;   title: string;   phase: string;   phase_label: string;   registration_mode: string;   takes_individuals: boolean;   approved_teams: number;   starts_at?: string;   registration_opens_at?: string;   registration_closes_at?: string;   cover_image_id?: number | null;   facts: string;   default_cover_image_id: number | null; } | null;
-  scrims: ({   id: number;   title: string;   starts_at: string;   month: number;   day: number;   weekday: string;   time: string;   count: number;   capacity: number;   signup_open: boolean; } | null)[];
+  stats: {   member_count: number;   activity_count: number;   founded_on?: string;   age?: {   years: number;   days: number; } | null;   hero_image_id?: number | null;   qq_group_url?: string; } | null;
+  feature_tournament?: {   id: number;   title: string;   phase: string;   phase_label: string;   signup_count: number;   starts_at?: string;   registration_opens_at?: string;   registration_closes_at?: string;   cover_image_id?: number | null;   facts: string;   default_cover_image_id: number | null; } | null;
   news: ({   id: number;   slug: string;   title: string;   category_name: string;   cover_image_id?: number | null;   default_cover_image_id: number | null;   summary: string;   reading_time: number;   author_name: string;   author: {   id: number;   nickname: string;   avatar_image_id: number | null;   is_active: boolean; } | null;   first_published_at?: string | null;   pinned?: boolean; } | null)[];
   notices: ({   id: number;   slug: string;   title: string;   month: number;   day: number;   published_at_raw: string; } | null)[];
-  teams: ({   id: number;   name: string;   logo_image_id?: number | null;   member_count: number;   is_recruiting: boolean;   wanted_roles?: string;   created_at_month: string; } | null)[];
   agenda: ({   kind: string;   title: string;   url: string;   when: string | null;   note: string; })[];
 }
 
@@ -1363,7 +1150,7 @@ export interface GetApiPageNewsSlugOut {
   older: {   slug: string;   title: string; } | null;
   newer: {   slug: string;   title: string; } | null;
   related: ({   id: number;   slug: string;   title: string;   category_name: string;   cover_image_id?: number | null;   default_cover_image_id: number | null;   summary: string;   reading_time: number;   author_name: string;   author: {   id: number;   nickname: string;   avatar_image_id: number | null;   is_active: boolean; } | null;   first_published_at?: string | null;   pinned?: boolean; } | null)[];
-  tournament: {   id: number;   title: string;   phase: string;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   cover_image_id: number | null;   default_cover_image_id: number | null;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   sjtu_only: boolean; } | null;
+  tournament: {   id: number;   title: string;   phase: string;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   cover_image_id: number | null;   default_cover_image_id: number | null;   sjtu_only: boolean; } | null;
   seo_title: string;
   search_description: string;
   thread?: {   total: number;   page: number;   page_size: number;   comments: (ApiCommentsComment_d56a38 | null)[]; } | null;
@@ -1394,69 +1181,6 @@ export function getApiPageSlug(r: Requester, slug: string | number, extras: Call
   return r<GetApiPageSlugOut>("GET", "/api/page/{slug}", { ...extras, params: { slug } })
 }
 
-export interface GetApiRegistrationsIdOut {
-  registration: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; } | null;
-  tournament: {   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   registration_mode: string;   sjtu_only: boolean;   status: string;   phase: string;   approved_count: number;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   default_cover_image_id: number | null; } | null;
-  roster: ({   rank_labels: string[];   rank_summary: string;   id: number;   user_id: number;   game_account_id: number | null;   nickname: string;   battletag: string;   is_sjtu: boolean;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   is_captain: boolean;   is_active: boolean; })[];
-  logs: ({   action_label: string;   from_status_label: string;   to_status_label: string;   actor_type_label: string;   id: number;   action: string;   from_status: string;   to_status: string;   actor_type: string;   actor_user_id?: number | null;   roster_version: number;   note: string;   created_at: string; })[];
-  is_captain: boolean;
-  can_withdraw: boolean;
-  can_resubmit: boolean;
-  roster_differs: boolean;
-  can_leave: boolean;
-  participant_contact?: string;
-  is_adhoc: boolean;
-  can_change: boolean;
-  resubmittable: boolean;
-  status_label: string;
-}
-
-export function getApiRegistrationsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiRegistrationsIdOut> {
-  return r<GetApiRegistrationsIdOut>("GET", "/api/registrations/{id}", { ...extras, params: { id } })
-}
-
-export interface GetApiScrimsOut {
-  banner_image_id: number | null;
-  scrims: ({   id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   format_label: string;   sjtu_only: boolean;   status: string;   signup_open: boolean;   signup_total: number;   players_needed: number;   default_cover_image_id: number | null; })[];
-}
-
-export function getApiScrims(r: Requester, extras: CallExtras = {}): Promise<GetApiScrimsOut> {
-  return r<GetApiScrimsOut>("GET", "/api/scrims", { ...extras })
-}
-
-export interface GetApiScrimsIdOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  card: {   id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   format_label: string;   sjtu_only: boolean;   status: string;   signup_open: boolean;   signup_total: number;   players_needed: number;   default_cover_image_id: number | null; };
-  counts: {   total: number;   tank: number;   damage: number;   support: number; };
-  signups: ({   user_id: number;   avatar_image_id: number | null;   nickname: string;   roles: string[]; })[];
-  mine: {   id: number;   game_account_id: number | null;   roles: string[];   placement: string;   can_cancel: boolean;   can_edit: boolean;   battletag: string; } | null;
-  problems: string[];
-  body_html: string;
-  default_cover_image_id: number | null;
-  group_url: string;
-  game_accounts: ({   id: number;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; })[];
-}
-
-export function getApiScrimsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiScrimsIdOut> {
-  return r<GetApiScrimsIdOut>("GET", "/api/scrims/{id}", { ...extras, params: { id } })
-}
-
-export interface GetApiScrimsIdSignupOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  card: {   id: number;   title: string;   starts_at: string | null;   signup_deadline: string | null;   format: string;   format_label: string;   sjtu_only: boolean;   status: string;   signup_open: boolean;   signup_total: number;   players_needed: number;   default_cover_image_id: number | null; };
-  game_accounts: ({   id: number;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; })[];
-  mine: {   id: number;   game_account_id: number | null;   roles: string[];   placement: string;   can_cancel: boolean;   can_edit: boolean;   battletag: string; } | null;
-  problems: string[];
-  can_submit: boolean;
-  can_cancel: boolean;
-  role_queue: boolean;
-  requirements: Record<string, number>;
-}
-
-export function getApiScrimsIdSignup(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiScrimsIdSignupOut> {
-  return r<GetApiScrimsIdSignupOut>("GET", "/api/scrims/{id}/signup", { ...extras, params: { id } })
-}
-
 export interface GetApiSearchQuery {
   q?: string;
 }
@@ -1465,10 +1189,8 @@ export interface GetApiSearchOut {
   query: string;
   groups: {   key: string;   label: string;   hits: {   title: string;   url: string;   excerpt: string;   meta: string; }[];   truncated: boolean; }[];
   articles: ({   id: number;   slug: string;   title: string;   summary: string;   category_name: string;   first_published_at?: string | null; } | null)[];
-  teams: ({   id: number;   name: string;   description: string;   is_recruiting: boolean; } | null)[];
   members: ({   id: number;   nickname: string;   motto: string; } | null)[];
   tournaments: ({   id: number;   title: string;   summary: string; } | null)[];
-  scrims: ({   id: number;   title: string; } | null)[];
 }
 
 export function getApiSearch(r: Requester, query: GetApiSearchQuery = {}, extras: CallExtras = {}): Promise<GetApiSearchOut> {
@@ -1490,65 +1212,9 @@ export function getApiSession(r: Requester, query: GetApiSessionQuery = {}, extr
   return r<GetApiSessionOut>("GET", "/api/session", { ...extras, query: { ...query } })
 }
 
-export interface GetApiTeamsQuery {
-  recruiting?: boolean;
-  role?: string;
-}
-
-export interface GetApiTeamsOut {
-  banner_image_id: number | null;
-  teams: ({   created_at: string;   id: number;   name: string;   description: string;   logo_image_id: number | null;   is_recruiting: boolean;   wanted_roles: string[];   member_count: number;   is_full: boolean; })[];
-  team_total: number;
-  recruiting_total: number;
-  role_counts: Record<string, number>;
-  max_members: number;
-  recruiting_only: boolean;
-  role: string;
-}
-
-export function getApiTeams(r: Requester, query: GetApiTeamsQuery = {}, extras: CallExtras = {}): Promise<GetApiTeamsOut> {
-  return r<GetApiTeamsOut>("GET", "/api/teams", { ...extras, query: { ...query } })
-}
-
-export interface GetApiTeamsCreateStateOut {
-  max_captained: number;
-  blocker: string;
-  can_create: boolean;
-}
-
-export function getApiTeamsCreateState(r: Requester, extras: CallExtras = {}): Promise<GetApiTeamsCreateStateOut> {
-  return r<GetApiTeamsCreateStateOut>("GET", "/api/teams/create-state", { ...extras })
-}
-
-export interface GetApiTeamsIdOut {
-  entries: {   id: number;   tournament_id: number;   title: string;   status: string; }[];
-  team: {   id: number;   name: string;   description: string;   logo_image_id: number | null;   is_recruiting: boolean;   recruiting_roles: string[];   member_contact?: string;   disbanded_at?: string | null;   version: number;   created_at: string;   updated_at: string; } | null;
-  members: ({   game_ids?: string[];   game_accounts?: {   id: number;   battletag: string;   rank_summary: string; }[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   role: string;   joined_at: string; })[];
-  alumni: ({   id: number;   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   role: string;   joined_at: string;   left_at: string;   reason: string;   can_remove: boolean; })[];
-  max_members: number;
-  viewer: {   is_member: boolean;   is_captain: boolean;   is_superuser: boolean;   can_apply: boolean;   apply_reason?: string;   needs_game_account: boolean; };
-}
-
-export function getApiTeamsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiTeamsIdOut> {
-  return r<GetApiTeamsIdOut>("GET", "/api/teams/{id}", { ...extras, params: { id } })
-}
-
-export interface GetApiTeamsIdManageOut {
-  team: {   id: number;   name: string;   description: string;   logo_image_id: number | null;   is_recruiting: boolean;   recruiting_roles: string[];   member_contact?: string;   disbanded_at?: string | null;   version: number;   created_at: string;   updated_at: string; } | null;
-  members: ({   game_ids?: string[];   game_accounts?: {   id: number;   battletag: string;   rank_summary: string; }[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   role: string;   joined_at: string; })[];
-  alumni: ({   id: number;   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   role: string;   joined_at: string;   left_at: string;   reason: string;   can_remove: boolean; })[];
-  pending: ({   game_accounts: {   id: number;   battletag: string;   rank_summary: string; }[];   id: number;   applicant: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   motto: string;   member_url: string | null;   user_id: number;   nickname: string;   is_active: boolean;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; }; };   roles: string[];   message: string;   created_at: string;   game_ids: string[];   reminded: boolean; })[];
-  disband_blockers: string[];
-  max_members: number;
-}
-
-export function getApiTeamsIdManage(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiTeamsIdManageOut> {
-  return r<GetApiTeamsIdManageOut>("GET", "/api/teams/{id}/manage", { ...extras, params: { id } })
-}
-
 export interface GetApiTournamentsOut {
   banner_image_id: number | null;
-  groups: ({   phase: string;   label: string;   tournaments: ({   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   registration_mode: string;   sjtu_only: boolean;   status: string;   phase: string;   approved_count: number;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   default_cover_image_id: number | null; })[]; })[];
+  groups: ({   phase: string;   label: string;   tournaments: ({   id: number;   title: string;   summary: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   phase: string;   signup_count: number; })[]; })[];
 }
 
 export function getApiTournaments(r: Requester, extras: CallExtras = {}): Promise<GetApiTournamentsOut> {
@@ -1556,13 +1222,12 @@ export function getApiTournaments(r: Requester, extras: CallExtras = {}): Promis
 }
 
 export interface GetApiTournamentsIdOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
   phase: string;
   phase_label: string;
-  approved_teams: ({   registration_id: number;   team_id: number | null;   team_name: string;   member_count: number;   is_adhoc: boolean; })[];
   pool?: {   total: number;   tank: number;   damage: number;   support: number;   entries: ({   avatar_image_id: number | null;   signup_id: number;   user_id: number;   nickname: string;   roles: string[]; })[]; } | null;
-  viewer: {   participant_contact?: string;   registration_open: boolean;   captain_teams: ({   team_id: number;   name: string;   registration: {   team_name?: string;   id: number;   status: string; } | null;   problems: string[]; })[];   on_roster: {   team_name?: string;   id: number;   status: string; } | null;   my_signup: {   registration_team_name?: string | null;   id: number;   game_account_id: number | null;   roles: string[];   placed: boolean;   registration_id: number | null;   created_at: string; } | null;   individual_problems: string[];   is_manager: boolean; };
-  card: {   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   registration_mode: string;   sjtu_only: boolean;   status: string;   phase: string;   approved_count: number;   roster_min: number;   roster_max: number;   registration_mode_label: string;   takes_individuals: boolean;   default_cover_image_id: number | null; };
+  viewer: {   participant_contact?: string;   registration_open: boolean;   my_signup: {   id: number;   game_account_id: number | null;   roles: string[];   created_at: string; } | null;   individual_problems: string[];   is_manager: boolean; };
+  card: {   id: number;   title: string;   summary: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   phase: string;   signup_count: number; };
   body_html: string;
   default_cover_image_id: number | null;
   articles: ({   id: number;   title: string;   slug: string;   url: string;   first_published_at: string | null; })[];
@@ -1572,29 +1237,10 @@ export function getApiTournamentsId(r: Requester, id: string | number, extras: C
   return r<GetApiTournamentsIdOut>("GET", "/api/tournaments/{id}", { ...extras, params: { id } })
 }
 
-export interface GetApiTournamentsIdRegisterQuery {
-  team?: number;
-}
-
-export interface GetApiTournamentsIdRegisterOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
-  teams: {   id: number;   name: string;   version: number; }[];
-  team: {   id: number;   name: string;   version: number; } | null;
-  rows: ({   user_id: number;   nickname: string;   is_captain: boolean;   is_sjtu: boolean;   accounts: ({   id: number;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; })[];   selected_account_id: number | null;   problems: string[]; })[];
-  existing: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; } | null;
-  problems: string[];
-  can_submit: boolean;
-}
-
-export function getApiTournamentsIdRegister(r: Requester, id: string | number, query: GetApiTournamentsIdRegisterQuery = {}, extras: CallExtras = {}): Promise<GetApiTournamentsIdRegisterOut> {
-  return r<GetApiTournamentsIdRegisterOut>("GET", "/api/tournaments/{id}/register", { ...extras, params: { id }, query: { ...query } })
-}
-
 export interface GetApiTournamentsIdSignupOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
   game_accounts: ({   id: number;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; })[];
-  my_signup: {   registration_team_name?: string | null;   id: number;   game_account_id: number | null;   roles: string[];   placed: boolean;   registration_id: number | null;   created_at: string; } | null;
-  registration_team_name: string;
+  my_signup: {   id: number;   game_account_id: number | null;   roles: string[];   created_at: string; } | null;
   problems: string[];
   can_submit: boolean;
   can_cancel: boolean;
@@ -1722,28 +1368,11 @@ export function patchApiAdminPagesId(r: Requester, id: string | number, body: Pa
   return r<PatchApiAdminPagesIdOut>("PATCH", "/api/admin/pages/{id}", { ...extras, params: { id }, body })
 }
 
-export interface PatchApiAdminScrimsIdIn {
-  base_version: number;
-  changes: {   title?: string | null;   description?: string | null;   starts_at?: string | null;   signup_closes_at?: string | null;   format?: string | null;   sjtu_only?: boolean | null; };
-}
-
-export interface PatchApiAdminScrimsIdOut {
-  version: number;
-  saved: string[];
-  fields?: Record<string, string[]>;
-  saved_at: string;
-  values: {   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean; };
-}
-
-export function patchApiAdminScrimsId(r: Requester, id: string | number, body: PatchApiAdminScrimsIdIn, extras: CallExtras = {}): Promise<PatchApiAdminScrimsIdOut> {
-  return r<PatchApiAdminScrimsIdOut>("PATCH", "/api/admin/scrims/{id}", { ...extras, params: { id }, body })
-}
-
 export interface PatchApiAdminSettingsIn {
   max_game_accounts?: number | null;
   moderation_image_enabled?: boolean | null;
   base_version?: number | null;
-  changes?: {   max_game_accounts?: number | null;   moderation_image_enabled?: boolean | null;   site_description?: string | null;   from_name?: string | null;   email_subject_prefix?: string | null;   smtp_host?: string | null;   smtp_port?: number | null;   smtp_security?: string | null;   smtp_username?: string | null;   from_address?: string | null;   founded_on?: string | null;   default_share_image_id?: number | null;   hero_image_id?: number | null;   banner_news_id?: number | null;   banner_tournaments_id?: number | null;   banner_scrims_id?: number | null;   banner_teams_id?: number | null;   banner_members_id?: number | null;   qq_group_url?: string | null;   team_max_members?: number | null;   team_max_captained?: number | null;   tournament_reminder_hours?: number | null;   scrim_reminder_hours?: number | null;   moderation_enabled?: boolean | null;   moderation_provider?: string | null;   moderation_base_url?: string | null;   moderation_model?: string | null;   moderation_max_tokens?: number | null;   moderation_timeout_seconds?: number | null;   moderation_extra_params?: string | null;   moderation_daily_limit?: number | null;   moderation_notify_email?: string | null; } | null;
+  changes?: {   max_game_accounts?: number | null;   moderation_image_enabled?: boolean | null;   site_description?: string | null;   from_name?: string | null;   email_subject_prefix?: string | null;   smtp_host?: string | null;   smtp_port?: number | null;   smtp_security?: string | null;   smtp_username?: string | null;   from_address?: string | null;   founded_on?: string | null;   default_share_image_id?: number | null;   hero_image_id?: number | null;   banner_news_id?: number | null;   banner_tournaments_id?: number | null;   banner_members_id?: number | null;   qq_group_url?: string | null;   tournament_reminder_hours?: number | null;   moderation_enabled?: boolean | null;   moderation_provider?: string | null;   moderation_base_url?: string | null;   moderation_model?: string | null;   moderation_max_tokens?: number | null;   moderation_timeout_seconds?: number | null;   moderation_extra_params?: string | null;   moderation_daily_limit?: number | null;   moderation_notify_email?: string | null; } | null;
   site_description?: string | null;
   from_name?: string | null;
   email_subject_prefix?: string | null;
@@ -1759,14 +1388,9 @@ export interface PatchApiAdminSettingsIn {
   hero_image_id?: number | null;
   banner_news_id?: number | null;
   banner_tournaments_id?: number | null;
-  banner_scrims_id?: number | null;
-  banner_teams_id?: number | null;
   banner_members_id?: number | null;
   qq_group_url?: string | null;
-  team_max_members?: number | null;
-  team_max_captained?: number | null;
   tournament_reminder_hours?: number | null;
-  scrim_reminder_hours?: number | null;
   moderation_enabled?: boolean | null;
   moderation_provider?: string | null;
   moderation_api_key?: string | null;
@@ -1781,11 +1405,11 @@ export interface PatchApiAdminSettingsIn {
 }
 
 export interface PatchApiAdminSettingsOut {
-  settings: {   max_game_accounts: number;   moderation_image_enabled: boolean;   id: number;   site_description: string;   from_name: string;   email_subject_prefix: string;   smtp_host: string;   smtp_port: number;   smtp_security: string;   smtp_username: string;   has_smtp_password: boolean;   from_address: string;   founded_on: string;   default_share_image_id: number | null;   hero_image_id: number | null;   banner_news_id: number | null;   banner_tournaments_id: number | null;   banner_scrims_id: number | null;   banner_teams_id: number | null;   banner_members_id: number | null;   image_titles: Record<string, string>;   qq_group_url: string;   team_max_members: number;   team_max_captained: number;   tournament_reminder_hours: number;   scrim_reminder_hours: number;   moderation_enabled: boolean;   moderation_configured: boolean;   moderation_provider: string;   has_moderation_api_key: boolean;   moderation_base_url: string;   moderation_model: string;   moderation_max_tokens: number;   moderation_timeout_seconds: number;   moderation_extra_params: string;   moderation_daily_limit: number;   moderation_notify_email: string;   version: number;   updated_at: string; } | null;
+  settings: {   max_game_accounts: number;   moderation_image_enabled: boolean;   id: number;   site_description: string;   from_name: string;   email_subject_prefix: string;   smtp_host: string;   smtp_port: number;   smtp_security: string;   smtp_username: string;   has_smtp_password: boolean;   from_address: string;   founded_on: string;   default_share_image_id: number | null;   hero_image_id: number | null;   banner_news_id: number | null;   banner_tournaments_id: number | null;   banner_members_id: number | null;   image_titles: Record<string, string>;   qq_group_url: string;   tournament_reminder_hours: number;   moderation_enabled: boolean;   moderation_configured: boolean;   moderation_provider: string;   has_moderation_api_key: boolean;   moderation_base_url: string;   moderation_model: string;   moderation_max_tokens: number;   moderation_timeout_seconds: number;   moderation_extra_params: string;   moderation_daily_limit: number;   moderation_notify_email: string;   version: number;   updated_at: string; } | null;
   version: number;
   saved: string[];
   fields?: Record<string, string[]>;
-  values?: {   max_game_accounts: number;   moderation_image_enabled: boolean;   id: number;   site_description: string;   from_name: string;   email_subject_prefix: string;   smtp_host: string;   smtp_port: number;   smtp_security: string;   smtp_username: string;   has_smtp_password: boolean;   from_address: string;   founded_on: string;   default_share_image_id: number | null;   hero_image_id: number | null;   banner_news_id: number | null;   banner_tournaments_id: number | null;   banner_scrims_id: number | null;   banner_teams_id: number | null;   banner_members_id: number | null;   image_titles: Record<string, string>;   qq_group_url: string;   team_max_members: number;   team_max_captained: number;   tournament_reminder_hours: number;   scrim_reminder_hours: number;   moderation_enabled: boolean;   moderation_configured: boolean;   moderation_provider: string;   has_moderation_api_key: boolean;   moderation_base_url: string;   moderation_model: string;   moderation_max_tokens: number;   moderation_timeout_seconds: number;   moderation_extra_params: string;   moderation_daily_limit: number;   moderation_notify_email: string;   version: number;   updated_at: string; } | null;
+  values?: {   max_game_accounts: number;   moderation_image_enabled: boolean;   id: number;   site_description: string;   from_name: string;   email_subject_prefix: string;   smtp_host: string;   smtp_port: number;   smtp_security: string;   smtp_username: string;   has_smtp_password: boolean;   from_address: string;   founded_on: string;   default_share_image_id: number | null;   hero_image_id: number | null;   banner_news_id: number | null;   banner_tournaments_id: number | null;   banner_members_id: number | null;   image_titles: Record<string, string>;   qq_group_url: string;   tournament_reminder_hours: number;   moderation_enabled: boolean;   moderation_configured: boolean;   moderation_provider: string;   has_moderation_api_key: boolean;   moderation_base_url: string;   moderation_model: string;   moderation_max_tokens: number;   moderation_timeout_seconds: number;   moderation_extra_params: string;   moderation_daily_limit: number;   moderation_notify_email: string;   version: number;   updated_at: string; } | null;
   saved_at: string;
 }
 
@@ -1810,26 +1434,9 @@ export function patchApiAdminSettingsBackup(r: Requester, body: PatchApiAdminSet
   return r<PatchApiAdminSettingsBackupOut>("PATCH", "/api/admin/settings/backup", { ...extras, body })
 }
 
-export interface PatchApiAdminTeamsIdIn {
-  base_version: number;
-  changes: {   name?: string | null;   description?: string | null;   is_recruiting?: boolean | null;   recruiting_roles?: string[] | null;   member_contact?: string | null;   logo_image_id?: number | null;   remove_logo?: boolean | null; };
-}
-
-export interface PatchApiAdminTeamsIdOut {
-  values?: {   name: string;   description: string;   is_recruiting: boolean;   recruiting_roles: string[];   member_contact: string;   logo_image_id: number | null;   remove_logo: boolean; } | null;
-  version: number;
-  saved: string[];
-  fields?: Record<string, string[]>;
-  saved_at: string;
-}
-
-export function patchApiAdminTeamsId(r: Requester, id: string | number, body: PatchApiAdminTeamsIdIn, extras: CallExtras = {}): Promise<PatchApiAdminTeamsIdOut> {
-  return r<PatchApiAdminTeamsIdOut>("PATCH", "/api/admin/teams/{id}", { ...extras, params: { id }, body })
-}
-
 export interface PatchApiAdminTournamentsIdIn {
   base_version: number;
-  changes: {   title?: string | null;   summary?: string | null;   description?: string | null;   cover_image_id?: number | null;   remove_cover?: boolean | null;   starts_at?: string | null;   registration_opens_at?: string | null;   registration_closes_at?: string | null;   roster_min?: number | null;   roster_max?: number | null;   sjtu_only?: boolean | null;   registration_mode?: string | null;   auto_approve?: boolean | null;   participant_contact?: string | null; };
+  changes: {   title?: string | null;   summary?: string | null;   description?: string | null;   cover_image_id?: number | null;   remove_cover?: boolean | null;   starts_at?: string | null;   registration_opens_at?: string | null;   registration_closes_at?: string | null;   sjtu_only?: boolean | null;   participant_contact?: string | null; };
 }
 
 export interface PatchApiAdminTournamentsIdOut {
@@ -1837,7 +1444,7 @@ export interface PatchApiAdminTournamentsIdOut {
   saved: string[];
   fields?: Record<string, string[]>;
   saved_at: string;
-  values: {   title: string;   summary: string;   description: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   participant_contact: string; };
+  values: {   title: string;   summary: string;   description: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   participant_contact: string; };
 }
 
 export function patchApiAdminTournamentsId(r: Requester, id: string | number, body: PatchApiAdminTournamentsIdIn, extras: CallExtras = {}): Promise<PatchApiAdminTournamentsIdOut> {
@@ -1987,12 +1594,13 @@ export function patchApiMeGameAccountsId(r: Requester, id: string | number, body
 
 export interface PatchApiMeProfileIn {
   base_version?: number | null;
-  changes?: {   nickname?: string | null;   is_sjtu?: boolean | null;   motto?: string | null;   main_role?: string | null;   flex_roles?: string | null;   show_rank?: boolean | null; } | null;
+  changes?: {   nickname?: string | null;   is_sjtu?: boolean | null;   motto?: string | null;   main_role?: string | null;   flex_roles?: string | null;   show_rank?: boolean | null;   show_contacts?: boolean | null; } | null;
   nickname?: string;
   motto?: string;
   main_role?: string;
   flex_roles?: string;
   show_rank?: boolean;
+  show_contacts?: boolean | null;
   is_sjtu?: boolean | null;
 }
 
@@ -2002,29 +1610,12 @@ export interface PatchApiMeProfileOut {
   version: number;
   saved: string[];
   fields?: Record<string, string[]>;
-  values?: {   nickname: string;   is_sjtu: boolean;   motto: string;   main_role: string;   flex_roles: string;   show_rank: boolean; } | null;
+  values?: {   nickname: string;   is_sjtu: boolean;   motto: string;   main_role: string;   flex_roles: string;   show_rank: boolean;   show_contacts: boolean; } | null;
   saved_at: string;
 }
 
 export function patchApiMeProfile(r: Requester, body: PatchApiMeProfileIn, extras: CallExtras = {}): Promise<PatchApiMeProfileOut> {
   return r<PatchApiMeProfileOut>("PATCH", "/api/me/profile", { ...extras, body })
-}
-
-export interface PatchApiTeamsIdIn {
-  base_version: number;
-  changes: {   name?: string | null;   description?: string | null;   is_recruiting?: boolean | null;   recruiting_roles?: string[] | null;   member_contact?: string | null;   logo_image_id?: number | null;   remove_logo?: boolean | null; };
-}
-
-export interface PatchApiTeamsIdOut {
-  values?: {   name: string;   description: string;   is_recruiting: boolean;   recruiting_roles: string[];   member_contact: string;   logo_image_id: number | null;   remove_logo: boolean; } | null;
-  version: number;
-  saved: string[];
-  fields?: Record<string, string[]>;
-  saved_at: string;
-}
-
-export function patchApiTeamsId(r: Requester, id: string | number, body: PatchApiTeamsIdIn, extras: CallExtras = {}): Promise<PatchApiTeamsIdOut> {
-  return r<PatchApiTeamsIdOut>("PATCH", "/api/teams/{id}", { ...extras, params: { id }, body })
 }
 
 export interface PostApiAdminAnnounceKindIdQuery {
@@ -2312,63 +1903,6 @@ export function postApiAdminPagesIdPublish(r: Requester, id: string | number, bo
   return r<PostApiAdminPagesIdPublishOut>("POST", "/api/admin/pages/{id}/publish", { ...extras, params: { id }, body })
 }
 
-export interface PostApiAdminRegistrationsBulkApproveIn {
-  ids: number[];
-}
-
-export interface PostApiAdminRegistrationsBulkApproveOut {
-  approved: number[];
-  failed: {   id: number;   message: string; }[];
-}
-
-export function postApiAdminRegistrationsBulkApprove(r: Requester, body: PostApiAdminRegistrationsBulkApproveIn, extras: CallExtras = {}): Promise<PostApiAdminRegistrationsBulkApproveOut> {
-  return r<PostApiAdminRegistrationsBulkApproveOut>("POST", "/api/admin/registrations/bulk-approve", { ...extras, body })
-}
-
-export interface PostApiAdminRegistrationsExportQuery {
-  q?: string;
-  status?: string;
-  tournament_id?: number;
-  page?: number;
-}
-
-export interface PostApiAdminRegistrationsExportOut {
-  filename: string;
-  csv: string;
-}
-
-export function postApiAdminRegistrationsExport(r: Requester, query: PostApiAdminRegistrationsExportQuery = {}, extras: CallExtras = {}): Promise<PostApiAdminRegistrationsExportOut> {
-  return r<PostApiAdminRegistrationsExportOut>("POST", "/api/admin/registrations/export", { ...extras, query: { ...query } })
-}
-
-export interface PostApiAdminRegistrationsIdApproveOut {
-  registration: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminRegistrationsIdApprove(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminRegistrationsIdApproveOut> {
-  return r<PostApiAdminRegistrationsIdApproveOut>("POST", "/api/admin/registrations/{id}/approve", { ...extras, params: { id } })
-}
-
-export interface PostApiAdminRegistrationsIdDissolveOut {
-  result: string;
-}
-
-export function postApiAdminRegistrationsIdDissolve(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminRegistrationsIdDissolveOut> {
-  return r<PostApiAdminRegistrationsIdDissolveOut>("POST", "/api/admin/registrations/{id}/dissolve", { ...extras, params: { id } })
-}
-
-export interface PostApiAdminRegistrationsIdRejectIn {
-  note: string;
-}
-
-export interface PostApiAdminRegistrationsIdRejectOut {
-  registration: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminRegistrationsIdReject(r: Requester, id: string | number, body: PostApiAdminRegistrationsIdRejectIn, extras: CallExtras = {}): Promise<PostApiAdminRegistrationsIdRejectOut> {
-  return r<PostApiAdminRegistrationsIdRejectOut>("POST", "/api/admin/registrations/{id}/reject", { ...extras, params: { id }, body })
-}
-
 export interface PostApiAdminRolesIdRestrictionsIn {
   feature: string;
   note: string;
@@ -2381,139 +1915,6 @@ export interface PostApiAdminRolesIdRestrictionsOut {
 
 export function postApiAdminRolesIdRestrictions(r: Requester, id: string | number, body: PostApiAdminRolesIdRestrictionsIn, extras: CallExtras = {}): Promise<PostApiAdminRolesIdRestrictionsOut> {
   return r<PostApiAdminRolesIdRestrictionsOut>("POST", "/api/admin/roles/{id}/restrictions", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminScrimsOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminScrims(r: Requester, extras: CallExtras = {}): Promise<PostApiAdminScrimsOut> {
-  return r<PostApiAdminScrimsOut>("POST", "/api/admin/scrims", { ...extras })
-}
-
-export interface PostApiAdminScrimsIdBoardGenerateIn {
-  signup_ids: number[];
-  base_board_version: number;
-}
-
-export interface PostApiAdminScrimsIdBoardGenerateOut {
-  board: {   scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;   order: string;   signups: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];   selected_count: number;   needed: number;   teams: ({   team: string;   label: string;   total: number;   problems: string[];   members: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[]; })[];   bench: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];   gap: number;   has_teams: boolean;   teams_stale: boolean;   copy_text: string;   board_version: number;   warnings?: string[];   show_contacts: boolean; } | null;
-  score: number[];
-  unrated: string[];
-}
-
-export function postApiAdminScrimsIdBoardGenerate(r: Requester, id: string | number, body: PostApiAdminScrimsIdBoardGenerateIn, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdBoardGenerateOut> {
-  return r<PostApiAdminScrimsIdBoardGenerateOut>("POST", "/api/admin/scrims/{id}/board/generate", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminScrimsIdBoardSelectionIn {
-  signup_ids: number[];
-  base_board_version: number;
-}
-
-export interface PostApiAdminScrimsIdBoardSelectionOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  order: string;
-  signups: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];
-  selected_count: number;
-  needed: number;
-  teams: ({   team: string;   label: string;   total: number;   problems: string[];   members: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[]; })[];
-  bench: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];
-  gap: number;
-  has_teams: boolean;
-  teams_stale: boolean;
-  copy_text: string;
-  board_version: number;
-  warnings?: string[];
-  show_contacts: boolean;
-}
-
-export function postApiAdminScrimsIdBoardSelection(r: Requester, id: string | number, body: PostApiAdminScrimsIdBoardSelectionIn, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdBoardSelectionOut> {
-  return r<PostApiAdminScrimsIdBoardSelectionOut>("POST", "/api/admin/scrims/{id}/board/selection", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminScrimsIdBoardTeamsIn {
-  placements: {   signup_id: number;   team: string;   role: string; }[];
-  base_board_version: number;
-}
-
-export interface PostApiAdminScrimsIdBoardTeamsOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  order: string;
-  signups: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];
-  selected_count: number;
-  needed: number;
-  teams: ({   team: string;   label: string;   total: number;   problems: string[];   members: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[]; })[];
-  bench: ({   signup_id: number;   user_id: number;   nickname: string;   is_active: boolean;   is_sjtu: boolean;   battletag: string;   roles: string[];   ratings: Record<string, number>;   rank_text: Record<string, string>;   best_rating: number | null;   is_selected: boolean;   team: string;   assigned_role: string;   rating_used: number | null;   contacts?: string[];   created_at: string; })[];
-  gap: number;
-  has_teams: boolean;
-  teams_stale: boolean;
-  copy_text: string;
-  board_version: number;
-  warnings?: string[];
-  show_contacts: boolean;
-}
-
-export function postApiAdminScrimsIdBoardTeams(r: Requester, id: string | number, body: PostApiAdminScrimsIdBoardTeamsIn, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdBoardTeamsOut> {
-  return r<PostApiAdminScrimsIdBoardTeamsOut>("POST", "/api/admin/scrims/{id}/board/teams", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminScrimsIdCancelOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminScrimsIdCancel(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdCancelOut> {
-  return r<PostApiAdminScrimsIdCancelOut>("POST", "/api/admin/scrims/{id}/cancel", { ...extras, params: { id } })
-}
-
-export interface PostApiAdminScrimsIdCopyOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminScrimsIdCopy(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdCopyOut> {
-  return r<PostApiAdminScrimsIdCopyOut>("POST", "/api/admin/scrims/{id}/copy", { ...extras, params: { id } })
-}
-
-export interface PostApiAdminScrimsIdFinishOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminScrimsIdFinish(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdFinishOut> {
-  return r<PostApiAdminScrimsIdFinishOut>("POST", "/api/admin/scrims/{id}/finish", { ...extras, params: { id } })
-}
-
-export interface PostApiAdminScrimsIdNotifyIn {
-  note: string;
-}
-
-export interface PostApiAdminScrimsIdNotifyOut {
-  recipients: number;
-}
-
-export function postApiAdminScrimsIdNotify(r: Requester, id: string | number, body: PostApiAdminScrimsIdNotifyIn, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdNotifyOut> {
-  return r<PostApiAdminScrimsIdNotifyOut>("POST", "/api/admin/scrims/{id}/notify", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminScrimsIdPublishOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiAdminScrimsIdPublish(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdPublishOut> {
-  return r<PostApiAdminScrimsIdPublishOut>("POST", "/api/admin/scrims/{id}/publish", { ...extras, params: { id } })
-}
-
-export interface PostApiAdminScrimsIdPublishConfirmIn {
-  announce: boolean;
-  preview_version: string;
-}
-
-export interface PostApiAdminScrimsIdPublishConfirmOut {
-  scrim: {   default_cover_image_id: number | null;   id: number;   title: string;   description: string;   starts_at: string | null;   signup_closes_at: string | null;   format: string;   sjtu_only: boolean;   status: string;   teams_generated_at?: string | null;   roster_changed_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   created_by?: number | null;   version: number;   board_version: number;   created_at: string;   updated_at: string; } | null;
-  notice?: {   broadcast_id: number;   recipients: number;   waiting: boolean; } | null;
-}
-
-export function postApiAdminScrimsIdPublishConfirm(r: Requester, id: string | number, body: PostApiAdminScrimsIdPublishConfirmIn, extras: CallExtras = {}): Promise<PostApiAdminScrimsIdPublishConfirmOut> {
-  return r<PostApiAdminScrimsIdPublishConfirmOut>("POST", "/api/admin/scrims/{id}/publish-confirm", { ...extras, params: { id }, body })
 }
 
 export interface PostApiAdminSettingsBackupSecretIn {
@@ -2549,48 +1950,12 @@ export function postApiAdminSettingsTestStorage(r: Requester, extras: CallExtras
   return r<PostApiAdminSettingsTestStorageOut>("POST", "/api/admin/settings/test-storage", { ...extras })
 }
 
-export interface PostApiAdminTeamsIdAssignCaptainIn {
-  user_id: number;
-}
-
-export interface PostApiAdminTeamsIdAssignCaptainOut {
-  result: string;
-}
-
-export function postApiAdminTeamsIdAssignCaptain(r: Requester, id: string | number, body: PostApiAdminTeamsIdAssignCaptainIn, extras: CallExtras = {}): Promise<PostApiAdminTeamsIdAssignCaptainOut> {
-  return r<PostApiAdminTeamsIdAssignCaptainOut>("POST", "/api/admin/teams/{id}/assign-captain", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminTeamsIdDisbandOut {
-  result: string;
-}
-
-export function postApiAdminTeamsIdDisband(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminTeamsIdDisbandOut> {
-  return r<PostApiAdminTeamsIdDisbandOut>("POST", "/api/admin/teams/{id}/disband", { ...extras, params: { id } })
-}
-
 export interface PostApiAdminTournamentsOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
 }
 
 export function postApiAdminTournaments(r: Requester, extras: CallExtras = {}): Promise<PostApiAdminTournamentsOut> {
   return r<PostApiAdminTournamentsOut>("POST", "/api/admin/tournaments", { ...extras })
-}
-
-export interface PostApiAdminTournamentsIdBoardIn {
-  teams: ({   registration_id: number | null;   name: string;   signup_ids: number[];   base_version: number; })[];
-  base_pool_version: number;
-}
-
-export interface PostApiAdminTournamentsIdBoardOut {
-  created: number;
-  updated: number;
-  dissolved: number;
-  returned: number;
-}
-
-export function postApiAdminTournamentsIdBoard(r: Requester, id: string | number, body: PostApiAdminTournamentsIdBoardIn, extras: CallExtras = {}): Promise<PostApiAdminTournamentsIdBoardOut> {
-  return r<PostApiAdminTournamentsIdBoardOut>("POST", "/api/admin/tournaments/{id}/board", { ...extras, params: { id }, body })
 }
 
 export interface PostApiAdminTournamentsIdCancelIn {
@@ -2598,7 +1963,7 @@ export interface PostApiAdminTournamentsIdCancelIn {
 }
 
 export interface PostApiAdminTournamentsIdCancelOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
 }
 
 export function postApiAdminTournamentsIdCancel(r: Requester, id: string | number, body: PostApiAdminTournamentsIdCancelIn, extras: CallExtras = {}): Promise<PostApiAdminTournamentsIdCancelOut> {
@@ -2606,7 +1971,7 @@ export function postApiAdminTournamentsIdCancel(r: Requester, id: string | numbe
 }
 
 export interface PostApiAdminTournamentsIdCopyOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
 }
 
 export function postApiAdminTournamentsIdCopy(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminTournamentsIdCopyOut> {
@@ -2614,7 +1979,7 @@ export function postApiAdminTournamentsIdCopy(r: Requester, id: string | number,
 }
 
 export interface PostApiAdminTournamentsIdFinishOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
 }
 
 export function postApiAdminTournamentsIdFinish(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminTournamentsIdFinishOut> {
@@ -2634,7 +1999,7 @@ export function postApiAdminTournamentsIdNotify(r: Requester, id: string | numbe
 }
 
 export interface PostApiAdminTournamentsIdPublishOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
 }
 
 export function postApiAdminTournamentsIdPublish(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiAdminTournamentsIdPublishOut> {
@@ -2647,7 +2012,7 @@ export interface PostApiAdminTournamentsIdPublishConfirmIn {
 }
 
 export interface PostApiAdminTournamentsIdPublishConfirmOut {
-  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   roster_min: number;   roster_max: number;   sjtu_only: boolean;   registration_mode: string;   auto_approve: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
+  tournament: {   id: number;   title: string;   summary: string;   description: string;   cover_image_id: number | null;   default_cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
   notice?: {   broadcast_id: number;   recipients: number;   waiting: boolean; } | null;
 }
 
@@ -3089,185 +2454,13 @@ export function postApiMeGameAccounts(r: Requester, body: PostApiMeGameAccountsI
   return r<PostApiMeGameAccountsOut>("POST", "/api/me/game-accounts", { ...extras, body })
 }
 
-export interface PostApiRegistrationsIdLeaveOut {
-  dissolved: boolean;
-}
-
-export function postApiRegistrationsIdLeave(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiRegistrationsIdLeaveOut> {
-  return r<PostApiRegistrationsIdLeaveOut>("POST", "/api/registrations/{id}/leave", { ...extras, params: { id } })
-}
-
-export interface PostApiRegistrationsIdWithdrawOut {
-  registration: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiRegistrationsIdWithdraw(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiRegistrationsIdWithdrawOut> {
-  return r<PostApiRegistrationsIdWithdrawOut>("POST", "/api/registrations/{id}/withdraw", { ...extras, params: { id } })
-}
-
-export interface PostApiScrimsIdSignupIn {
-  game_account_id: number;
-  roles: string[];
-}
-
-export interface PostApiScrimsIdSignupOut {
-  signup_id: number;
-  roles: string[];
-}
-
-export function postApiScrimsIdSignup(r: Requester, id: string | number, body: PostApiScrimsIdSignupIn, extras: CallExtras = {}): Promise<PostApiScrimsIdSignupOut> {
-  return r<PostApiScrimsIdSignupOut>("POST", "/api/scrims/{id}/signup", { ...extras, params: { id }, body })
-}
-
-export interface PostApiTeamAlumniIdRemoveOut {
-  result: string;
-}
-
-export function postApiTeamAlumniIdRemove(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiTeamAlumniIdRemoveOut> {
-  return r<PostApiTeamAlumniIdRemoveOut>("POST", "/api/team-alumni/{id}/remove", { ...extras, params: { id } })
-}
-
-export interface PostApiTeamApplicationsIdApproveOut {
-  application: {   id: number;   team_id: number;   applicant_id: number;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   message: string;   status: string;   decided_by?: number | null;   decided_at?: string | null;   decision_note: string;   captain_reminded_at?: string | null;   created_at: string; } | null;
-}
-
-export function postApiTeamApplicationsIdApprove(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiTeamApplicationsIdApproveOut> {
-  return r<PostApiTeamApplicationsIdApproveOut>("POST", "/api/team-applications/{id}/approve", { ...extras, params: { id } })
-}
-
-export interface PostApiTeamApplicationsIdCancelOut {
-  application: {   id: number;   team_id: number;   applicant_id: number;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   message: string;   status: string;   decided_by?: number | null;   decided_at?: string | null;   decision_note: string;   captain_reminded_at?: string | null;   created_at: string; } | null;
-}
-
-export function postApiTeamApplicationsIdCancel(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiTeamApplicationsIdCancelOut> {
-  return r<PostApiTeamApplicationsIdCancelOut>("POST", "/api/team-applications/{id}/cancel", { ...extras, params: { id } })
-}
-
-export interface PostApiTeamApplicationsIdRejectIn {
-  note: string;
-}
-
-export interface PostApiTeamApplicationsIdRejectOut {
-  application: {   id: number;   team_id: number;   applicant_id: number;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   message: string;   status: string;   decided_by?: number | null;   decided_at?: string | null;   decision_note: string;   captain_reminded_at?: string | null;   created_at: string; } | null;
-}
-
-export function postApiTeamApplicationsIdReject(r: Requester, id: string | number, body: PostApiTeamApplicationsIdRejectIn, extras: CallExtras = {}): Promise<PostApiTeamApplicationsIdRejectOut> {
-  return r<PostApiTeamApplicationsIdRejectOut>("POST", "/api/team-applications/{id}/reject", { ...extras, params: { id }, body })
-}
-
-export interface PostApiTeamsIn {
-  name: string;
-  description: string;
-  is_recruiting?: boolean | null;
-  recruiting_roles?: string[];
-  logo_image_id?: number | null;
-}
-
-export interface PostApiTeamsOut {
-  team: {   id: number;   name: string;   description: string;   logo_image_id: number | null;   is_recruiting: boolean;   recruiting_roles: string[];   member_contact?: string;   disbanded_at?: string | null;   version: number;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiTeams(r: Requester, body: PostApiTeamsIn, extras: CallExtras = {}): Promise<PostApiTeamsOut> {
-  return r<PostApiTeamsOut>("POST", "/api/teams", { ...extras, body })
-}
-
-export interface PostApiTeamsLogoIn {
-  file_name: string;
-  data_url: string;
-}
-
-export interface PostApiTeamsLogoOut {
-  image: {   can_change: boolean;   can_delete: boolean;   uploader_nickname: string;   id: number;   collection_id: number | null;   title: string;   file_name: string;   file_size: number;   width: number;   height: number;   uploader_id: number | null;   created_at: string;   version: number; } | null;
-}
-
-export function postApiTeamsLogo(r: Requester, body: PostApiTeamsLogoIn, extras: CallExtras = {}): Promise<PostApiTeamsLogoOut> {
-  return r<PostApiTeamsLogoOut>("POST", "/api/teams/logo", { ...extras, body })
-}
-
-export interface PostApiTeamsIdApplicationsIn {
-  roles: string[];
-  message: string;
-}
-
-export interface PostApiTeamsIdApplicationsOut {
-  application: {   id: number;   team_id: number;   applicant_id: number;   role_tank: boolean;   role_damage: boolean;   role_support: boolean;   message: string;   status: string;   decided_by?: number | null;   decided_at?: string | null;   decision_note: string;   captain_reminded_at?: string | null;   created_at: string; } | null;
-}
-
-export function postApiTeamsIdApplications(r: Requester, id: string | number, body: PostApiTeamsIdApplicationsIn, extras: CallExtras = {}): Promise<PostApiTeamsIdApplicationsOut> {
-  return r<PostApiTeamsIdApplicationsOut>("POST", "/api/teams/{id}/applications", { ...extras, params: { id }, body })
-}
-
-export interface PostApiTeamsIdDisbandOut {
-  result: string;
-}
-
-export function postApiTeamsIdDisband(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiTeamsIdDisbandOut> {
-  return r<PostApiTeamsIdDisbandOut>("POST", "/api/teams/{id}/disband", { ...extras, params: { id } })
-}
-
-export interface PostApiTeamsIdLeaveOut {
-  result: string;
-}
-
-export function postApiTeamsIdLeave(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiTeamsIdLeaveOut> {
-  return r<PostApiTeamsIdLeaveOut>("POST", "/api/teams/{id}/leave", { ...extras, params: { id } })
-}
-
-export interface PostApiTeamsIdLogoIn {
-  file_name: string;
-  data_url: string;
-}
-
-export interface PostApiTeamsIdLogoOut {
-  image: {   can_change: boolean;   can_delete: boolean;   uploader_nickname: string;   id: number;   collection_id: number | null;   title: string;   file_name: string;   file_size: number;   width: number;   height: number;   uploader_id: number | null;   created_at: string;   version: number; } | null;
-}
-
-export function postApiTeamsIdLogo(r: Requester, id: string | number, body: PostApiTeamsIdLogoIn, extras: CallExtras = {}): Promise<PostApiTeamsIdLogoOut> {
-  return r<PostApiTeamsIdLogoOut>("POST", "/api/teams/{id}/logo", { ...extras, params: { id }, body })
-}
-
-export interface PostApiTeamsIdMembersUser_idRemoveOut {
-  result: string;
-}
-
-export function postApiTeamsIdMembersUser_idRemove(r: Requester, id: string | number, user_id: string | number, extras: CallExtras = {}): Promise<PostApiTeamsIdMembersUser_idRemoveOut> {
-  return r<PostApiTeamsIdMembersUser_idRemoveOut>("POST", "/api/teams/{id}/members/{user_id}/remove", { ...extras, params: { id, user_id } })
-}
-
-export interface PostApiTeamsIdTransferIn {
-  user_id: number;
-}
-
-export interface PostApiTeamsIdTransferOut {
-  result: string;
-}
-
-export function postApiTeamsIdTransfer(r: Requester, id: string | number, body: PostApiTeamsIdTransferIn, extras: CallExtras = {}): Promise<PostApiTeamsIdTransferOut> {
-  return r<PostApiTeamsIdTransferOut>("POST", "/api/teams/{id}/transfer", { ...extras, params: { id }, body })
-}
-
-export interface PostApiTournamentsIdRegistrationsIn {
-  team_id: number;
-  accounts: Record<string, number>;
-  base_team_version?: number;
-  base_roster_version?: number;
-}
-
-export interface PostApiTournamentsIdRegistrationsOut {
-  registration: {   status_label: string;   id: number;   tournament_id: number;   team_id: number | null;   status: string;   team_name: string;   roster_version: number;   submitted_by?: number | null;   submitted_at: string;   status_note: string;   created_at: string;   updated_at: string; } | null;
-}
-
-export function postApiTournamentsIdRegistrations(r: Requester, id: string | number, body: PostApiTournamentsIdRegistrationsIn, extras: CallExtras = {}): Promise<PostApiTournamentsIdRegistrationsOut> {
-  return r<PostApiTournamentsIdRegistrationsOut>("POST", "/api/tournaments/{id}/registrations", { ...extras, params: { id }, body })
-}
-
 export interface PostApiTournamentsIdSignupIn {
   game_account_id: number;
   roles: string[];
 }
 
 export interface PostApiTournamentsIdSignupOut {
-  signup: {   registration_team_name?: string | null;   id: number;   game_account_id: number | null;   roles: string[];   placed: boolean;   registration_id: number | null;   created_at: string; } | null;
+  signup: {   id: number;   game_account_id: number | null;   roles: string[];   created_at: string; } | null;
 }
 
 export function postApiTournamentsIdSignup(r: Requester, id: string | number, body: PostApiTournamentsIdSignupIn, extras: CallExtras = {}): Promise<PostApiTournamentsIdSignupOut> {

@@ -7,7 +7,7 @@ const rank = { score: null, label: "未定级", is_expired: false }
 const profile: GetApiMeProfileOut = {
   version:1, avatar_image_id:null,default_avatar_image_id:null,avatar_can_upload:true,avatar_denied:"",avatar_turned_down:null,max_game_accounts:5,profile_gaps:[],waiting_letters:0,deletion_blockers:[],
   id: 7, nickname: "成员", email: user.email, is_sjtu: true,
-  motto: "原宣言", main_role: "tank", flex_roles: "support", show_rank: false,
+  motto: "原宣言", main_role: "tank", flex_roles: "support", show_rank: false, show_contacts: false,
   is_complete: true,
   public_ranks: { tank: rank, damage: rank, support: rank },
   game_accounts: [{ id: 8,version:1,saved:[],saved_at:"2026-10-11T00:00:00Z", battletag: "Player#12345", rank_tank: 0, rank_damage: null, rank_support: 40, tank_label: "青铜 5", damage_label: "未定级", support_label: "前 500", ranks_updated_at: "2026-10-11T00:00:00Z" }],
@@ -43,7 +43,7 @@ test("profile SSR preserves privacy value and disables editing without a real ve
 })
 
 test("new game and contact forms use existing real endpoints without writing during SSR", async () => {
-  for (const [path, phrase] of [["/me/game-accounts/?new=1", "名称#12345"], ["/me/contacts/?new=1", "其他"]]) {
+  for (const [path, phrase] of [["/me/game-accounts/?new=1", "战网后缀（可选）"], ["/me/contacts/?new=1", "其他"]]) {
     const response = await page(path)
     expect(response.status).toBe(200)
     expect(response.body).toContain(phrase)

@@ -21,17 +21,17 @@ type applyOut struct {
 
 func TestRenderEmitsTypesAndNav(t *testing.T) {
 	reg := &api.Registry{}
-	api.Post(reg, "/api/teams/{id}/applications", api.Public,
+	api.Post(reg, "/api/tournaments/{id}/signup", api.Public,
 		func(*app.Ctx, applyIn) (applyOut, error) { return applyOut{}, nil },
-		api.NoLimit("生成器样例"), api.Nav("members", "teams"))
+		api.NoLimit("生成器样例"), api.Nav("tournaments", "list"))
 	index, nav := Render(reg)
 	for _, want := range []string{
-		"export interface PostApiTeamsIdApplicationsIn",
+		"export interface PostApiTournamentsIdSignupIn",
 		"message: string",
-		"export interface PostApiTeamsIdApplicationsOut",
+		"export interface PostApiTournamentsIdSignupOut",
 		"id: number",
-		`export function postApiTeamsIdApplications(r: Requester, id: string | number, body: PostApiTeamsIdApplicationsIn, extras: CallExtras = {}): Promise<PostApiTeamsIdApplicationsOut>`,
-		`return r<PostApiTeamsIdApplicationsOut>("POST", "/api/teams/{id}/applications", { ...extras, params: { id }, body })`,
+		`export function postApiTournamentsIdSignup(r: Requester, id: string | number, body: PostApiTournamentsIdSignupIn, extras: CallExtras = {}): Promise<PostApiTournamentsIdSignupOut>`,
+		`return r<PostApiTournamentsIdSignupOut>("POST", "/api/tournaments/{id}/signup", { ...extras, params: { id }, body })`,
 	} {
 		if !strings.Contains(index, want) {
 			t.Fatalf("缺 %s\n%s", want, index)
@@ -40,7 +40,7 @@ func TestRenderEmitsTypesAndNav(t *testing.T) {
 	if strings.Contains(index, "ID:") {
 		t.Fatal("路径参数不该进请求体类型")
 	}
-	if !strings.Contains(nav, `section: "members"`) || !strings.Contains(nav, `tab: "teams"`) {
+	if !strings.Contains(nav, `section: "tournaments"`) || !strings.Contains(nav, `tab: "list"`) {
 		t.Fatal(nav)
 	}
 }
@@ -104,9 +104,9 @@ func TestHyphenPathMakesValidIdentifiers(t *testing.T) {
 
 func TestRenderMarkdown(t *testing.T) {
 	reg := &api.Registry{}
-	api.Post(reg, "/api/teams/{id}/applications", api.Public,
+	api.Post(reg, "/api/tournaments/{id}/signup", api.Public,
 		func(*app.Ctx, applyIn) (applyOut, error) { return applyOut{}, nil },
-		api.NoLimit("生成器样例"), api.Nav("members", "teams"))
+		api.NoLimit("生成器样例"), api.Nav("tournaments", "list"))
 
 	md := RenderMarkdown(reg)
 	for _, want := range []string{
@@ -114,9 +114,9 @@ func TestRenderMarkdown(t *testing.T) {
 		"## 1. 架构概览与指标",
 		"## 2. 全量接口清单与准入门禁",
 		"`POST`",
-		"`/api/teams/{id}/applications`",
+		"`/api/tournaments/{id}/signup`",
 		"Public（公开）",
-		"members/teams",
+		"tournaments/list",
 		"## 3. 干部角色能力对照表 (Who Can Do What)",
 	} {
 		if !strings.Contains(md, want) {
@@ -135,7 +135,7 @@ type memberRow struct {
 	Role string `json:"role"`
 }
 
-type rosterOut struct {
+type groupOut struct {
 	Members []memberRow  `json:"members"`
 	Maybe   []*memberRow `json:"maybe"`
 	Leader  *memberRow   `json:"leader"`
@@ -153,8 +153,8 @@ type listQueryIn struct {
 // `(T | null)[]`、指针 `| null`、时间是字符串、omitempty 可选。
 func TestTypesFollowEncodingJSON(t *testing.T) {
 	reg := &api.Registry{}
-	api.Get(reg, "/api/roster", api.Public,
-		func(*app.Ctx, struct{}) (rosterOut, error) { return rosterOut{}, nil })
+	api.Get(reg, "/api/members", api.Public,
+		func(*app.Ctx, struct{}) (groupOut, error) { return groupOut{}, nil })
 	index, _ := Render(reg)
 	row := "{   user_id: number;   nickname: string;   role: string; }"
 	for _, want := range []string{

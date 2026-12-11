@@ -10,16 +10,13 @@ import AdminPage from "../../components/AdminPage.vue"
 import AdminNotice from "../../components/AdminNotice.vue"
 import ActivityField from "../../components/activities/ActivityField.vue"
 import { activityHref, numericId, queryText, noticeTime } from "./domain"
-import type { ActivityKind } from "./domain"
 import { getActivityNotice, noticePreview, sendActivityNotice } from "./pending"
 import type { ActivityNoticePreview } from "./pending"
 
-const props = defineProps<{ kind: ActivityKind }>()
 const api = useAdminApi()
 const route = useRoute()
 const id = numericId(route.params.id)
-const singular = computed(() => props.kind === "tournaments" ? "tournament" : "scrim")
-const audience = computed<"all" | "participants"> (() => queryText(route.query.to) === "participants" ? "participants" : "all")
+const audience = computed<"all" | "participants">(() => queryText(route.query.to) === "participants" ? "participants" : "all")
 const preview = shallowRef<ActivityNoticePreview | null>(null)
 const history = shallowRef<GetApiAdminAnnounceKindIdOut["history"]>([])
 const loading = shallowRef(true)
@@ -33,7 +30,7 @@ let sequence = 0
 let request: AbortController | null = null
 const title = computed(() => audience.value === "participants" ? "通知报名的人" : "通知全体成员")
 const mutation = useAdminAction<{ audience: "all" | "participants"; preview_version: string; note: string }, { recipients: number; waiting: boolean }>(
-  (body, extras) => sendActivityNotice(api, singular.value, id, body, extras),
+  (body, extras) => sendActivityNotice(api, id, body, extras),
   async (result) => {
     sent.value = result.waiting ? `已排入待发送队列，共 ${result.recipients} 人。` : `已安排发送，共 ${result.recipients} 人。`
     await load()
@@ -58,15 +55,16 @@ async function load(): Promise<void> {
   history.value = []
   try {
     if (!id) throw new ApiError(404, "not_found", "找不到这个页面")
-    const result = await getActivityNotice(api, singular.value, id, audience.value, { signal: request.signal }, requestedNote)
+    const result = await getActivityNotice(api, id, audience.value, { signal: request.signal }, requestedNote)
     if (sequence !== token || revision !== noteRevision.value) return
     history.value = result.history
     const parsed = noticePreview(result)
     if (parsed?.audience === audience.value) {
       preview.value = parsed
       previewRevision.value = revision
+    } else {
+      error.value = "暂时无法预览这封通知，请稍后再试。"
     }
-    else error.value = "暂时无法预览这封通知，请稍后再试。"
   } catch (failure) {
     if (sequence !== token || revision !== noteRevision.value || request.signal.aborted) return
     showReadError(failure)
@@ -96,7 +94,7 @@ onUnmounted(() => { sequence += 1; request?.abort(); if (noteTimer !== undefined
 </script>
 
 <template>
-  <AdminPage :title="title" section="activities" :back-href="activityHref(kind)">
+  <AdminPage :title="title" section="activities" :back-href="activityHref()">
     <AdminNotice v-if="sent" :message="sent" kind="ok" />
     <p v-if="loading" role="status">正在加载预览…</p>
     <AdminNotice v-if="error" :message="error" kind="error" />
@@ -110,7 +108,7 @@ onUnmounted(() => { sequence += 1; request?.abort(); if (noteTimer !== undefined
         <section class="b-section">
           <dl class="b-kv">
             <dt>内容</dt><dd>{{ preview.object_title }}</dd>
-            <dt>收信的人</dt><dd>{{ preview.recipients }} 人（{{ audience === 'participants' ? (kind === 'tournaments' ? '有效名单里的人和散人池里的人；和本人报的活动有关，不看「活动通知」开关' : '全部报名者；和本人报的活动有关，不看「活动通知」开关') : `在用、邮箱已验证、开着「活动通知」的成员${preview.sjtu_only ? '，只发交大成员' : ''}` }}）</dd>
+            <dt>收信的人</dt><dd>{{ preview.recipients }} 人（{{ audience === 'participants' ? '全部已报名成员，不看「活动通知」开关' : `在用、邮箱已验证、开着「活动通知」的成员${preview.sjtu_only ? '，只发交大成员' : ''}` }}）</dd>
             <dt>主题</dt><dd>{{ preview.subject }}</dd>
             <template v-if="history.length"><dt>发过</dt><dd data-announce-history>{{ history.length }} 次，上次 {{ noticeTime(history[0]?.created_at) }} 发给 {{ history[0]?.recipient_count }} 人（{{ history[0]?.audience === 'participants' ? '报名的人' : '全体成员' }}）</dd></template>
           </dl>
@@ -119,26 +117,26 @@ onUnmounted(() => { sequence += 1; request?.abort(); if (noteTimer !== undefined
           <AdminNotice v-if="preview.problem" :message="preview.problem" kind="warn" />
           <p v-if="preview.will_wait" class="b-sub">本次通知会进入待发送队列。</p>
           <form class="b-form" @submit.prevent="send">
-    <ActivityField v-if="audience === 'participants'" id="announce-note" label="说明（选填）" :errors="fields.note" :help="`最多 ${preview?.note_max ?? 500} 字，放进信里「管理员的说明」一段。`" v-slot="field">
-      <textarea
-        id="announce-note"
-        name="note"
-        class="c-input"
-        rows="4"
-        :value="note"
-        :maxlength="preview?.note_max ?? 500"
-        :disabled="pending || uncertain"
-        :aria-describedby="field.describedby"
-        :aria-invalid="Boolean(fields.note?.length)"
-        placeholder="比如：场地改到了线上，进群看房间号"
-        @input="editNote"
-      />
-    </ActivityField>
+            <ActivityField v-if="audience === 'participants'" id="announce-note" label="说明（选填）" :errors="fields.note" :help="`最多 ${preview?.note_max ?? 500} 字，放进信里「管理员的说明」一段。`" v-slot="field">
+              <textarea
+                id="announce-note"
+                name="note"
+                class="c-input"
+                rows="4"
+                :value="note"
+                :maxlength="preview?.note_max ?? 500"
+                :disabled="pending || uncertain"
+                :aria-describedby="field.describedby"
+                :aria-invalid="Boolean(fields.note?.length)"
+                placeholder="比如：场地改到了线上，进群看房间号"
+                @input="editNote"
+              />
+            </ActivityField>
             <AdminNotice v-if="message" :message="message" kind="error" />
             <div class="b-actions">
               <button type="submit" class="c-btn c-btn--primary" :disabled="!canSend">{{ pending ? '正在发送…' : `发给 ${preview.recipients} 人` }}</button>
               <button v-if="uncertain" type="button" class="c-btn c-btn--secondary" :disabled="pending" @click="mutation.retry()">重试上次提交</button>
-              <RouterLink class="c-btn c-btn--secondary" :to="activityHref(kind)">不发了</RouterLink>
+              <RouterLink class="c-btn c-btn--secondary" :to="activityHref()">不发了</RouterLink>
             </div>
           </form>
         </section>

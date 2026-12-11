@@ -33,22 +33,6 @@ type ListIn struct {
 	Legacy bool   `query:"legacy"`
 }
 
-var legacySampleKeys = []string{
-	"verify", "reset", "unknown", "exists", "smtp", "apply", "apply-ok", "apply-no", "applications-waiting", "removed",
-	"unplaced-reminder", "tournament-update", "tournament-update-again", "member-left", "captain", "disbanded",
-	"submitted", "entered", "approved", "rejected", "cancelled", "formed", "returned", "left", "tournament-reminder",
-	"reminder", "new-tournament", "new-article", "new-scrim", "scrim-update", "scrim-cancelled", "patrol", "ask-author", "avatar-taken-down",
-}
-
-func legacySample(key string) bool {
-	for _, old := range legacySampleKeys {
-		if old == key {
-			return true
-		}
-	}
-	return false
-}
-
 type SampleIn struct {
 	Key string `path:"key"`
 }
@@ -99,14 +83,11 @@ func describe(sample Sample) SampleOut {
 	}
 }
 
-func (m *Module) list(ctx *app.Ctx, in ListIn) (ListOut, error) {
+func (m *Module) list(_ *app.Ctx, in ListIn) (ListOut, error) {
 	out := ListOut{Items: []SampleOut{}, Groups: []SampleGroup{}, RootURL: sampleRoot, Prefix: mail.DefaultPrefix}
 	counts := map[string]int{}
 	order := []string{}
 	for _, sample := range m.samples {
-		if in.Legacy && !legacySample(sample.Key) {
-			continue
-		}
 		out.Total++
 		if counts[sample.Group] == 0 {
 			order = append(order, sample.Group)
@@ -116,21 +97,11 @@ func (m *Module) list(ctx *app.Ctx, in ListIn) (ListOut, error) {
 	for _, group := range order {
 		out.Groups = append(out.Groups, SampleGroup{Name: group, Count: counts[group]})
 	}
-	samples := m.samples
-	if in.Legacy {
-		samples = []Sample{}
-		for _, key := range legacySampleKeys {
-			samples = append(samples, m.byKey[key])
-		}
-	}
 	query := strings.ToLower(strings.TrimSpace(in.Q))
 	if len([]rune(query)) > 50 {
 		return out, api.InvalidFields(map[string][]string{"q": {"搜索不超过50字"}})
 	}
-	for _, sample := range samples {
-		if in.Legacy && !legacySample(sample.Key) {
-			continue
-		}
+	for _, sample := range m.samples {
 		if in.Group != "" && sample.Group != in.Group {
 			continue
 		}
@@ -142,7 +113,7 @@ func (m *Module) list(ctx *app.Ctx, in ListIn) (ListOut, error) {
 	return out, nil
 }
 
-func (m *Module) detail(ctx *app.Ctx, in SampleIn) (SampleOut, error) {
+func (m *Module) detail(_ *app.Ctx, in SampleIn) (SampleOut, error) {
 	sample, found := m.byKey[in.Key]
 	if !found {
 		return SampleOut{}, api.NotFound("邮件样张不存在")
@@ -163,7 +134,6 @@ func (m *Module) authorize(w http.ResponseWriter, r *http.Request) bool {
 	}
 	viewer := m.resolve(r)
 	if viewer == nil || viewer.Disabled || viewer.ID <= 0 || !viewer.HasCap("admin.enter") {
-		// Keep the private styleguide's hidden-document behavior.
 		http.NotFound(w, r)
 		return false
 	}
@@ -180,8 +150,6 @@ func previewHeaders(w http.ResponseWriter, contentType string) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox")
 }
 
-// BrowserHTML replaces only the production letter's two embedded CID pictures.
-// The letter frame remains mail.Letter.HTML, including its email inline CSS.
 func BrowserHTML(letter mail.Letter, name string) (string, error) {
 	body, err := letter.HTML(name, sampleRoot, specimenDate)
 	if err != nil {
@@ -194,8 +162,7 @@ func BrowserHTML(letter mail.Letter, name string) (string, error) {
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		data := "data:image/png;base64," + base64.StdEncoding.EncodeToString(art[key])
-		body = strings.ReplaceAll(body, "cid:"+key, data)
+		body = strings.ReplaceAll(body, "cid:"+key, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(art[key]))
 	}
 	return body, nil
 }

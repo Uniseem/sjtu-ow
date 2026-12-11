@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest"
 import type { CallOptions, Requester } from "@sjtu-ow/api"
 import {
-  getActivityNotice, getPublishNoticePreview, getScrimCopyPreview,
+  getActivityNotice, getPublishNoticePreview,
   getTournamentCopyPreview, noticePreview, publishWithNotice,
-  saveTeamBoard, sendActivityNotice,
+  sendActivityNotice,
 } from "./pending"
 import { keepSeconds, localMinute, timestamp } from "./domain"
-import { currentScrim, currentTournament } from "./form-schema"
+import { currentTournament } from "./form-schema"
 
 function recordingRequester() {
   const calls: { method: string; path: string; options: CallOptions | undefined }[] = []
@@ -19,7 +19,7 @@ function recordingRequester() {
 
 const preview = {
   audience: "participants",
-  subject: "赛事通知",
+  subject: "活动通知",
   body_text: "服务端的原始正文",
   body_html: "<html>邮件正文</html>",
   preview_url: "/api/admin/announce/tournament/7/preview?version=123.digest",
@@ -48,7 +48,7 @@ describe("预览与显式发送之间的冻结契约", () => {
   test("发送携带预览时确认的收件范围、备注和原签名及同一幂等键", async () => {
     const { api, calls } = recordingRequester()
     const body = { audience: "participants" as const, note: "管理员说明", preview_version: "signed-frozen-version" }
-    await sendActivityNotice(api, "tournament", 7, body, { key: "stable-key", unauthorized: "throw" })
+    await sendActivityNotice(api, 7, body, { key: "stable-key", unauthorized: "throw" })
     expect(calls).toEqual([{
       method: "POST",
       path: "/api/admin/announce/{kind}/{id}/confirm",
@@ -60,40 +60,29 @@ describe("预览与显式发送之间的冻结契约", () => {
         body,
       },
     }])
-    expect(calls[0]?.path.endsWith("/confirm")).toBe(true)
   })
 
   test("说明改动在GET预览重算，不提前发信或建草稿", async () => {
     const { api, calls } = recordingRequester()
-    await getActivityNotice(api, "scrim", 8, "participants", { unauthorized: "throw" }, "新说明")
+    await getActivityNotice(api, 7, "participants", { unauthorized: "throw" }, "新说明")
     await getTournamentCopyPreview(api, 7)
-    await getScrimCopyPreview(api, 8)
-    expect(calls.map((call) => call.method)).toEqual(["GET", "GET", "GET"])
+    expect(calls.map((call) => call.method)).toEqual(["GET", "GET"])
     expect(calls[0]?.options?.query).toEqual({ to: "participants", note: "新说明" })
     expect(calls.map((call) => call.path)).toEqual([
       "/api/admin/announce/{kind}/{id}",
       "/api/admin/tournaments/{id}/copy-preview",
-      "/api/admin/scrims/{id}/copy-preview",
     ])
   })
 
   test("发布通知预览和原子提交使用独立接口，不依次发布再另发通知", async () => {
     const { api, calls } = recordingRequester()
-    await getPublishNoticePreview(api, "scrims", 8)
-    await publishWithNotice(api, "scrims", 8, { announce: true, preview_version: "signed" }, { key: "publish-key" })
+    await getPublishNoticePreview(api, 8)
+    await publishWithNotice(api, 8, { announce: true, preview_version: "signed" }, { key: "publish-key" })
     expect(calls.map((call) => [call.method, call.path])).toEqual([
-      ["GET", "/api/admin/scrims/{id}/publish-preview"],
-      ["POST", "/api/admin/scrims/{id}/publish-confirm"],
+      ["GET", "/api/admin/tournaments/{id}/publish-preview"],
+      ["POST", "/api/admin/tournaments/{id}/publish-confirm"],
     ])
     expect(calls[1]?.options).toEqual({ key: "publish-key", params: { id: 8 }, body: { announce: true, preview_version: "signed" } })
-  })
-
-  test("编排名册载荷包含池版本与各队名单版本，不夹带用户资料字段", async () => {
-    const { api, calls } = recordingRequester()
-    const body = { base_pool_version: 12, teams: [{ registration_id: 40, name: "第一队", signup_ids: [1, 2], base_version: 3 }] }
-    await saveTeamBoard(api, 7, body, { key: "board-key" })
-    expect(calls[0]?.options).toEqual({ key: "board-key", params: { id: 7 }, body })
-    expect(Object.keys(calls[0]?.options?.body as object).sort()).toEqual(["base_pool_version", "teams"])
   })
 })
 
@@ -107,22 +96,15 @@ describe("按字段保存的时间和冲突恢复", () => {
     expect(keepSeconds("", committed)).toBeNull()
   })
 
-  test("当前保存值恢复隐私开关原值，不填默认true或改报名方式", () => {
+  test("当前保存值恢复交大限制原值，不填默认true", () => {
     const values = {
-      title: "当前赛事", summary: "", description: "", registration_mode: "team",
+      title: "当前活动", summary: "", description: "",
       cover_image_id: null, starts_at: null, registration_opens_at: null, registration_closes_at: null,
-      roster_min: 5, roster_max: 6, sjtu_only: false, auto_approve: false, participant_contact: "选手 QQ 群",
+      sjtu_only: false, participant_contact: "QQ 群",
     }
     expect(currentTournament({ version: 9, values })?.values).toEqual(values)
-    expect(currentTournament({ version: 9, values: { ...values, auto_approve: undefined } })).toBeNull()
+    expect(currentTournament({ version: 9, values: { ...values, sjtu_only: undefined } })).toBeNull()
     expect(currentTournament({ version: -1, values })).toBeNull()
-    expect(currentTournament({ version: 9, values: { ...values, roster_min: 1.5 } })).toBeNull()
-  })
-
-  test("冲突当前内战要有真实规格、时间、版本与开关，空对象不能清稿", () => {
-    const values = { title: "当前内战", description: "说明", starts_at: null, signup_closes_at: null, format: "rq_5v5", sjtu_only: false }
-    expect(currentScrim({ version: 8, values })).toEqual({ version: 8, values })
-    expect(currentScrim({ version: 8 })).toBeNull()
-    expect(currentScrim({ version: 8, values: { ...values, sjtu_only: "false" } })).toBeNull()
+    expect(currentTournament({ version: 9, values: { ...values, cover_image_id: 1.5 } })).toBeNull()
   })
 })

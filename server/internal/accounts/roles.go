@@ -6,33 +6,29 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 )
 
-// 4 个存储角色（12 号文档 5.8）。
+// 3 个存储角色。
 const (
 	RoleContentEditor   = "content_editor"
 	RoleCertifiedAuthor = "certified_author"
 	RoleTournamentAdmin = "tournament_admin"
-	RoleScrimAdmin      = "scrim_admin"
 )
 
-// 3 个派生角色（不存库，实时计算，12 号文档 5.8）。
+// 3 个派生角色（不存库，实时计算）。
 const (
 	RoleSJTU        = "sjtu_user"
 	RoleExternal    = "external_user"
 	RoleContributor = "contributor"
 )
 
-// 功能标识（设计 4.3.1，规则 11）。
+// 功能标识。
 const (
-	FeatureTeamCreate         app.Feature = "team_create"
-	FeatureTeamApply          app.Feature = "team_apply"
 	FeatureTournamentRegister app.Feature = "tournament_register"
-	FeatureScrimSignup        app.Feature = "scrim_signup"
 	FeatureArticleSubmit      app.Feature = "article_submit"
 	FeatureArticleComment     app.Feature = "article_comment"
 	FeatureAvatarUpload       app.Feature = "avatar_upload"
 )
 
-// 后台能力（12 号文档 5.8、docs/admin.md 4）。
+// 后台能力。
 const (
 	CapAdminEnter         app.Cap = "admin.enter"
 	CapArticlesPublishOwn app.Cap = "articles.publish_own"
@@ -43,7 +39,6 @@ const (
 	CapImagesContribute   app.Cap = "images.contribute"
 	CapImagesManage       app.Cap = "images.manage"
 	CapTournamentsManage  app.Cap = "tournaments.manage"
-	CapScrimsManage       app.Cap = "scrims.manage"
 	CapContactsView       app.Cap = "contacts.view"
 	CapCommentsModerate   app.Cap = "comments.moderate"
 	CapModerationReview   app.Cap = "moderation.review"
@@ -55,10 +50,7 @@ const (
 const FeatureDeniedMessage = "你暂时无法使用此功能，如有疑问请联系管理员"
 
 var allFeatures = map[app.Feature]struct{}{
-	FeatureTeamCreate:         {},
-	FeatureTeamApply:          {},
 	FeatureTournamentRegister: {},
-	FeatureScrimSignup:        {},
 	FeatureArticleSubmit:      {},
 	FeatureArticleComment:     {},
 	FeatureAvatarUpload:       {},
@@ -75,10 +67,9 @@ var AllStoredRoles = []string{
 	RoleContentEditor,
 	RoleCertifiedAuthor,
 	RoleTournamentAdmin,
-	RoleScrimAdmin,
 }
 
-// roleCaps 角色 → 能力对照表（12 号文档 5.8，照设计第 4 章的权限矩阵逐格搬）。
+// roleCaps 角色 → 能力对照表。
 var roleCaps = map[string][]app.Cap{
 	RoleContentEditor: {
 		CapAdminEnter,
@@ -103,13 +94,6 @@ var roleCaps = map[string][]app.Cap{
 	RoleTournamentAdmin: {
 		CapAdminEnter,
 		CapTournamentsManage,
-		CapImagesContribute,
-		CapContactsView,
-		CapActivityView,
-	},
-	RoleScrimAdmin: {
-		CapAdminEnter,
-		CapScrimsManage,
 		CapImagesContribute,
 		CapContactsView,
 		CapActivityView,

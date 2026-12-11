@@ -21,7 +21,7 @@ const save = useAdminSave({ initial, version: props.settings.version, readCurren
   transport: (body, key, signal) => patch(body, { key, signal }) })
 const email = useAdminAction<null, Awaited<ReturnType<typeof postApiAdminSettingsTestEmail>>>((_, extras) => postApiAdminSettingsTestEmail(api, extras), result => { emailMessage.value = result.message })
 import { ref, computed } from "vue"
-const orderedSections = computed(() => ["站点信息", "栏目横幅", "社区参数", "邮件发送"].map(title => { const section = settingsSections.find(section => section.title === title); if (!section) return { title, fields: [] }; const orders: Record<string, string[]> = { "社区参数": ["team_max_members","team_max_captained","max_game_accounts","scrim_reminder_hours","tournament_reminder_hours"], "邮件发送": ["smtp_host","smtp_port","smtp_security","smtp_username","from_address","from_name","email_subject_prefix"] }; return { title, fields: [...section.fields].sort((a,b) => (orders[title]?.indexOf(a.name) ?? 0) - (orders[title]?.indexOf(b.name) ?? 0)) } }))
+const orderedSections = computed(() => ["站点信息", "栏目横幅", "社区参数", "邮件发送"].map(title => { const section = settingsSections.find(section => section.title === title); if (!section) return { title, fields: [] }; const orders: Record<string, string[]> = { "社区参数": ["max_game_accounts","tournament_reminder_hours"], "邮件发送": ["smtp_host","smtp_port","smtp_security","smtp_username","from_address","from_name","email_subject_prefix"] }; return { title, fields: [...section.fields].sort((a,b) => (orders[title]?.indexOf(a.name) ?? 0) - (orders[title]?.indexOf(b.name) ?? 0)) } }))
 const emailMessage = ref("")
 const backup = ref<InstanceType<typeof BackupEditor>|null>(null)
 const sidePending=ref(false)

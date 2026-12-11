@@ -1,4 +1,3 @@
-import {emptyTeams,emptyTeam} from "./public-fixtures"
 import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { CSP, STATIC_IMG_CACHE, handle, staticImgPath, staticImgRoot, type Incoming } from "../server"
@@ -19,7 +18,7 @@ function api(status: number, body: unknown, seen?: { cookie: string | null }): t
 
 // An empty home page as Go sends it before the site is set up, and the
 // agenda an empty member has; everything else is the session, as before.
-const EMPTY_HOME = { stats: null, scrims: [], news: [], notices: [], teams: [] }
+const EMPTY_HOME = { stats: null, news: [], notices: [] }
 function apiWithHome(status: number, body: unknown, seen?: { cookie: string | null }): typeof fetch {
   return async (input, init) => {
     const path = new URL(String(input)).pathname
@@ -104,7 +103,7 @@ test("a missing trailing slash redirects when the slashed path exists", async ()
 test("a registered page shows its title and a non-numeric id is a 404", async () => {
   const news = await handle(incoming("GET", "/news/"), { ...base, fetch: api(200, { user: null }), assets: ASSETS })
   expect(news.status).toBe(200)
-  expect(news.body.replace(/<!--.*?-->/g, "")).toContain(">资讯</h1>")
+  expect(news.body.replace(/<!--.*?-->/g, "")).toContain(">新闻</h1>")
   const bare = await handle(incoming("GET", "/news"), { ...base, fetch: api(200, { user: null }) })
   expect(bare.status).toBe(301)
   expect(bare.headers.location).toBe("/news/")
@@ -204,14 +203,12 @@ test("the style guide is a 404 unless the viewer is staff", async () => {
   const html = staff.body.replace(/<!--.*?-->/g, "")
   expect(html).toContain('<main id="main"')
   expect(html).toContain(">设计体系样张</h1>")
-  expect(html).toContain("为战队报名")
-  expect(html).toContain("这个队名已经有人用了。")
+  expect(html).toContain("立即报名")
+  expect(html).toContain("这个昵称已经有人用了。")
   expect(html).toContain("评论已删除。")
   expect(html).toContain("/static/img/placeholders/cover-07.svg")
   expect(html).toContain("#9B3A33")
   expect(html).not.toContain('style="')
-  const historic = html.split('<section aria-labelledby="sg-components">')[0]
-  expect((historic.match(/is-taken/g) ?? []).length).toBe(36)
   expect(html).toContain("完整部件与布局样张")
   expect(html).toContain("data-component-samples")
 })
@@ -231,19 +228,19 @@ test("an unreachable API is a 503 page", async () => {
 // ---- 262: login gate, error mapping, the whole session, the loader context ----
 
 test("a page that needs a login sends a visitor to the login page and lets a member in", async () => {
-  const visitor = await handle(incoming("GET", "/me/teams/?x=1"), { ...base, fetch: api(200, { user: null }) })
+  const visitor = await handle(incoming("GET", "/me/registrations/?x=1"), { ...base, fetch: api(200, { user: null }) })
   expect(visitor.status).toBe(302)
-  expect(visitor.headers.location).toBe("/accounts/login/?next=" + encodeURIComponent("/me/teams/?x=1"))
-  const member = await handle(incoming("GET", "/me/teams/"), {
+  expect(visitor.headers.location).toBe("/accounts/login/?next=" + encodeURIComponent("/me/registrations/?x=1"))
+  const member = await handle(incoming("GET", "/me/registrations/"), {
     ...base,
-    fetch: async (input, init) => new URL(String(input)).pathname === "/api/me/teams"
-      ? Response.json({ teams: [], applications: [] })
+    fetch: async (input, init) => new URL(String(input)).pathname === "/api/me/registrations"
+      ? Response.json({ individual_signups: [] })
       : api(200, { user: { id: 3, nickname: "夜蛾", admin: false, superuser: false, caps: [] } })(input, init),
     assets: ASSETS,
   })
   expect(member.status).toBe(200)
   // A public page stays public.
-  const teams = await handle(incoming("GET", "/teams/"), { ...base, fetch:async input=>Response.json(new URL(String(input)).pathname==="/api/teams"?emptyTeams:{user:null}), assets: ASSETS })
+  const teams = await handle(incoming("GET", "/teams/"), { ...base, fetch: api(200, { user: null }), assets: ASSETS })
   expect(teams.status).toBe(200)
 })
 
@@ -259,7 +256,7 @@ test("a loader's ApiError decides the status: 404, 403, 429 are pages, a dead AP
 })
 
 test("the whole session goes into the page state, caps and all", async () => {
-  const user = { id: 9, nickname: "站长", email: "a@b.c", admin: true, superuser: false, caps: ["scrims.manage"], email_verified: true, is_sjtu: true }
+  const user = { id: 9, nickname: "站长", email: "a@b.c", admin: true, superuser: false, caps: ["tournaments.manage"], email_verified: true, is_sjtu: true }
   const out = await handle(incoming("GET", "/"), { ...base, fetch: apiWithHome(200, { user }), assets: ASSETS })
   const state = JSON.parse(out.body.match(/id="ow-state">([\s\S]*?)<\/script>/)![1])
   expect(state.viewer.user).toEqual(user)
@@ -279,14 +276,14 @@ test("a loader gets the API client, the params and the query", async () => {
     load: async (ctx) => {
       seen.params = ctx.params
       seen.query = ctx.query
-      seen.got = await ctx.api("GET", "/api/teams/{id}", { params: { id: ctx.params.id } })
-      return { title: "夜航",team:emptyTeam.team,detail:emptyTeam }
+      seen.got = await ctx.api("GET", "/api/members/{id}", { params: { id: ctx.params.id } })
+      return { title: "夜航" }
     },
   })
   expect(out.status).toBe(200)
   expect(seen.params).toEqual({ id: "12" })
   expect(seen.query).toEqual({ tab: "x" })
-  expect(seen.url).toBe("http://api.test/api/teams/12")
+  expect(seen.url).toBe("http://api.test/api/members/12")
   expect(seen.got).toEqual({ team: { name: "夜航" } })
 })
 

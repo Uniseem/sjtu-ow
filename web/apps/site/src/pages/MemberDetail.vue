@@ -13,15 +13,27 @@ import { imageUrl } from "@sjtu-ow/shared/media"
 import { hue, initial } from "@sjtu-ow/shared/initial"
 import { owDate, owDay, owMonthNum } from "@sjtu-ow/shared/time"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
+import CRank from "@sjtu-ow/ui/CRank.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 
 import { requirePageData } from "../personal"
-import { memberPlay, type MemberPage } from "../member-domain"
-import { teamScene, joinedMonth } from "../team-domain"
+import { memberPlay, type MemberPage, type PublicGameAccount } from "../member-domain"
+import { teamScene } from "../team-domain"
 const data = requirePageData(inject<{ page: MemberPage }>("page-data"))
 const member = computed(() => data.page.card)
 const play = computed(() => memberPlay(member.value))
 const face = computed(() => member.value.avatar_image_id || member.value.default_avatar_image_id)
+const gameAccounts = computed(() => data.page.game_accounts ?? [])
+const contacts = computed(() => data.page.contacts ?? [])
+
+function accountRanks(acc: PublicGameAccount): { code: string; label: string; rank: string }[] {
+  const out: { code: string; label: string; rank: string }[] = []
+  if (acc.rank_tank && acc.rank_tank !== "未定级") out.push({ code: "tank", label: "坦克", rank: acc.rank_tank })
+  if (acc.rank_damage && acc.rank_damage !== "未定级") out.push({ code: "damage", label: "输出", rank: acc.rank_damage })
+  if (acc.rank_support && acc.rank_support !== "未定级") out.push({ code: "support", label: "支援", rank: acc.rank_support })
+  return out
+}
+
 useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW", meta: [{ name: "robots", content: "noindex" }] })))
 </script>
 <template>
@@ -47,7 +59,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
             <dl class="c-stage__facts" data-member-facts>
               <div v-if="play.roles.length"><dt>常用位置</dt><dd>{{ play.is_flex ? '全能' : play.roles.map(role => role.label).join('、') }}</dd></div>
               <div v-if="play.main_rank"><dt>{{ play.main_rank.role_label }}段位</dt><dd :class="{ 'is-stale': play.main_rank.stale }">{{ play.main_rank.label }}</dd></div>
-              <div><dt>现役战队</dt><dd>{{ data.page.teams.length }} 支</dd></div>
+              <div v-if="gameAccounts.length"><dt>游戏 ID</dt><dd>{{ gameAccounts.length }} 个</dd></div>
               <div><dt>文章</dt><dd>{{ data.page.article_count }} 篇</dd></div>
             </dl>
           </div>
@@ -61,31 +73,35 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
           <p v-if="!member.motto" class="text-sm text-fg-2" data-owner-hint>还没写个人宣言，<a href="/me/" class="c-link">写一句</a>（只有你看得到这句提示）。</p>
           <p v-if="!member.roles.length" class="text-sm text-fg-2" data-owner-hint>还没选常用位置，<a href="/me/" class="c-link">去选</a>。</p>
         </section>
-        <section aria-labelledby="member-teams" data-member-teams>
-          <SectionHead title="所在战队" heading-id="member-teams" />
-          <ol v-if="data.page.teams.length" class="c-rows">
-            <li v-for="team in data.page.teams" :key="team.id" class="c-row" data-member-team>
-              <span :class="['c-avatar', 'c-avatar--md', 'c-hue-' + hue(team.id)]" aria-hidden="true"><img v-if="team.logo_image_id" :src="imageUrl(team.logo_image_id, 'fill-96x96')" alt="" loading="lazy"><template v-else>{{ initial(team.name) }}</template></span>
+
+        <section aria-labelledby="member-game-accounts" data-member-game-accounts>
+          <SectionHead title="游戏 ID" heading-id="member-game-accounts" />
+          <ol v-if="gameAccounts.length" class="c-rows">
+            <li v-for="acc in gameAccounts" :key="acc.battletag" class="c-row c-row--plain">
               <div class="c-row__main">
-                <h3 class="c-row__title"><a :href="'/teams/' + team.id + '/'" class="c-stretch">{{ team.name }}</a></h3>
-                <p class="c-row__meta"><span class="font-numeric">{{ team.member_count }}</span> 人<template v-if="team.is_recruiting !== undefined"> · {{ team.is_recruiting ? '招募中' : '暂不招募' }}</template></p>
+                <h3 class="c-row__title font-code">{{ acc.battletag }}</h3>
+              </div>
+              <div v-if="accountRanks(acc).length" class="flex flex-wrap items-center gap-3">
+                <span v-for="item in accountRanks(acc)" :key="item.code" class="c-play">
+                  <span class="c-role c-role--main"><CIcon :name="`role-${item.code}`" />{{ item.label }}</span>
+                  <CRank :label="item.rank" />
+                </span>
               </div>
             </li>
           </ol>
-          <p v-else class="text-fg-2">现在没有加入战队。<a v-if="data.page.is_owner" href="/teams/" class="c-link" data-owner-hint>去找一支招募中的</a></p>
+          <p v-else class="text-fg-2">暂未填写游戏 ID。<a v-if="data.page.is_owner" href="/me/game-accounts/" class="c-link">去添加</a></p>
         </section>
-        <section v-if="data.page.alumni.length" aria-labelledby="member-alumni" data-member-alumni>
-          <SectionHead title="待过的战队" heading-id="member-alumni" />
-          <ol class="c-rows">
-            <li v-for="(record, index) in data.page.alumni" :key="index" class="c-row">
-              <span :class="['c-avatar', 'c-avatar--md', 'c-hue-' + hue(record.team_id)]" aria-hidden="true">{{ initial(record.team_name) }}</span>
-              <div class="c-row__main">
-                <h3 class="c-row__title"><a :href="'/teams/' + record.team_id + '/'" class="c-stretch">{{ record.team_name }}</a></h3>
-                <p class="c-row__meta"><template v-if="record.joined_at"><time :datetime="record.joined_at">{{ joinedMonth(record.joined_at) }}</time> – </template><time :datetime="record.left_at">{{ joinedMonth(record.left_at) }}</time></p>
-              </div>
-            </li>
-          </ol>
+
+        <section v-if="contacts.length" aria-labelledby="member-contacts" data-member-contacts>
+          <SectionHead title="联系方式" heading-id="member-contacts" />
+          <dl class="c-facts c-panel">
+            <template v-for="(item, index) in contacts" :key="index">
+              <dt>{{ item.type_label }}</dt>
+              <dd class="font-code">{{ item.value }}</dd>
+            </template>
+          </dl>
         </section>
+
         <section v-if="data.page.articles.length" aria-labelledby="member-articles" data-member-articles>
           <div class="c-sectionhead"><h2 id="member-articles">发表的文章</h2><span class="text-fg-3">共 <span class="font-numeric">{{ data.page.article_count }}</span> 篇</span></div>
           <ol class="c-rows">

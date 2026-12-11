@@ -183,7 +183,7 @@ func TestReconcile(t *testing.T) {
 	ctx := context.Background()
 	d, _ := setupTestDB(t)
 
-	res, err := Reconcile(ctx, d, "")
+	res, err := Reconcile(ctx, d)
 	if err != nil {
 		t.Fatalf("自检 Reconcile 失败: %v", err)
 	}

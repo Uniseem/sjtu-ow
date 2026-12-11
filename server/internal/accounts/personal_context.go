@@ -1,10 +1,8 @@
 package accounts
 
 import (
-	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
@@ -96,25 +94,5 @@ func (s *Service) personalContext(ctx *app.Ctx, user *User) (PersonalContext, er
 		user.ID, cutoff).Scan(&out.WaitingLetters); err != nil {
 		return out, err
 	}
-	out.DeletionBlockers, err = s.deletionBlockers(ctx.Context, user.ID)
-	return out, err
-}
-
-func (s *Service) deletionBlockers(ctx context.Context, userID int64) ([]string, error) {
-	rows, err := s.d.ReadPool().QueryContext(ctx, `SELECT t.name FROM team_memberships m
-		JOIN teams t ON t.id=m.team_id WHERE m.user_id=? AND m.role='captain'
-		AND t.disbanded_at IS NULL ORDER BY t.id`, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []string{}
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		out = append(out, fmt.Sprintf("你是战队「%s」的队长，请先转让队长或解散战队。", name))
-	}
-	return out, rows.Err()
+	return out, nil
 }

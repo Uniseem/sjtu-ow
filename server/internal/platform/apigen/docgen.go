@@ -100,12 +100,11 @@ func RenderMarkdown(reg *api.Registry) string {
 	sb.WriteString("依据系统设计，后台功能实行细粒度能力权限控制，超级管理员与具备特定能力的角色可进入对应后台标签：\n\n")
 	sb.WriteString("| 干部角色 | 对应后台能力 (Capabilities) | 负责后台大类/标签 |\n")
 	sb.WriteString("|---|---|---|\n")
-	sb.WriteString("| **超级管理员 (Superuser)** | 全量所有能力 (`*`) | 全站后台所有八大分类与所有页面 |\n")
-	sb.WriteString("| **赛事总监 (Tournament Director)** | `tournament:manage`<br>`tournament:rosters`<br>`tournament:review`<br>`tournament:export` | 活动（赛事管理、报名审核、队伍编排板、数据导出） |\n")
-	sb.WriteString("| **内战裁判 (Scrim Manager)** | `scrim:manage`<br>`scrim:teaming` | 活动（内战管理、内战分队板与自动分队） |\n")
-	sb.WriteString("| **资讯编辑 (Editor)** | `article:manage`<br>`article:publish`<br>`home:pins`<br>`categories` | 内容（文章列表、双栏编辑器、首页置顶排序、分类设置、媒体库） |\n")
-	sb.WriteString("| **普通会员 (Member)** | 基础身份权限 | 个人中心资料、组队、报名活动、文章评论、头像上传 |\n")
-	sb.WriteString("| **访客 (Visitor)** | 公开访问 | 首页、公开资讯阅读、赛事内战公开展示、成员墙浏览 |\n")
+	sb.WriteString("| **超级管理员 (Superuser)** | 全量所有能力 (`*`) | 全站后台所有分类与所有页面 |\n")
+	sb.WriteString("| **活动管理员 (Activity Admin)** | `tournaments.manage`<br>`contacts.view` | 活动（活动发布与编辑、个人报名名单、报名者联系方式、活动通知） |\n")
+	sb.WriteString("| **内容编辑 (Content Editor)** | `articles.edit_any`<br>`articles.publish_own`<br>`site_pages.manage`<br>`member_groups.manage` | 内容与成员分组（文章与页面、首页置顶、分类、媒体库、成员分组、内容审核） |\n")
+	sb.WriteString("| **普通会员 (Member)** | 基础身份权限 | 个人中心资料、个人报名活动、文章评论、投稿、头像上传 |\n")
+	sb.WriteString("| **访客 (Visitor)** | 公开访问 | 首页、公开新闻阅读、活动公开展示、校队展示、成员墙浏览 |\n")
 
 	return sb.String()
 }

@@ -13,7 +13,6 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
 
-// Compatibility lists remain until the frontend has switched to Groups.
 type ArticleResult struct {
 	ID               int64      `json:"id"`
 	Slug             string     `json:"slug"`
@@ -21,12 +20,6 @@ type ArticleResult struct {
 	Summary          string     `json:"summary"`
 	CategoryName     string     `json:"category_name"`
 	FirstPublishedAt *time.Time `json:"first_published_at,omitempty"`
-}
-type TeamResult struct {
-	ID          int64  `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Recruiting  bool   `json:"is_recruiting"`
 }
 type MemberResult struct {
 	ID       int64  `json:"id"`
@@ -38,12 +31,7 @@ type TournamentResult struct {
 	Title   string `json:"title"`
 	Summary string `json:"summary"`
 }
-type ScrimResult struct {
-	ID    int64  `json:"id"`
-	Title string `json:"title"`
-}
 
-// Hit and Group mirror the old public search page, including empty groups.
 type Hit struct {
 	Title   string `json:"title"`
 	URL     string `json:"url"`
@@ -60,10 +48,8 @@ type Result struct {
 	Query       string              `json:"query"`
 	Groups      []Group             `json:"groups"`
 	Articles    []*ArticleResult    `json:"articles"`
-	Teams       []*TeamResult       `json:"teams"`
 	Members     []*MemberResult     `json:"members"`
 	Tournaments []*TournamentResult `json:"tournaments"`
-	Scrims      []*ScrimResult      `json:"scrims"`
 }
 
 type Service struct{ d *db.DB }
@@ -135,7 +121,6 @@ func (g *Group) add(hit Hit) {
 	}
 }
 
-// walk propagates database errors and stops only after the 21st match.
 func (s *Service) walk(ctx context.Context, query string, read func(*sql.Rows) (bool, error)) error {
 	rows, err := s.d.ReadPool().QueryContext(ctx, query)
 	if err != nil {
@@ -158,19 +143,19 @@ func (s *Service) walk(ctx context.Context, query string, read func(*sql.Rows) (
 	return rows.Err()
 }
 
-// Search reads saved plain text and applies the same Unicode case-folding as
-// search/services.py; SQLite lower() only folds ASCII.
 func (s *Service) Search(ctx context.Context, rawQuery string) (*Result, error) {
 	q, terms := parseQuery(rawQuery)
 	res := &Result{
-		Query:    q,
-		Groups:   []Group{{Key: "articles", Label: "文章", Hits: []Hit{}}, {Key: "events", Label: "赛事", Hits: []Hit{}}, {Key: "teams", Label: "战队", Hits: []Hit{}}, {Key: "members", Label: "成员", Hits: []Hit{}}},
-		Articles: []*ArticleResult{}, Teams: []*TeamResult{}, Members: []*MemberResult{}, Tournaments: []*TournamentResult{}, Scrims: []*ScrimResult{},
+		Query:       q,
+		Groups:      []Group{{Key: "articles", Label: "文章", Hits: []Hit{}}, {Key: "events", Label: "活动", Hits: []Hit{}}, {Key: "members", Label: "成员", Hits: []Hit{}}},
+		Articles:    []*ArticleResult{},
+		Members:     []*MemberResult{},
+		Tournaments: []*TournamentResult{},
 	}
 	if len(terms) == 0 {
 		return res, nil
 	}
-	err := s.walk(ctx, `SELECT p.id, p.slug, p.title, a.summary, a.body_plain, IFNULL(c.name, ''), p.first_published_at
+	if err := s.walk(ctx, `SELECT p.id, p.slug, p.title, a.summary, a.body_plain, IFNULL(c.name, ''), p.first_published_at
         FROM pages p JOIN articles a ON a.page_id=p.id LEFT JOIN article_categories c ON c.id=a.category_id
         WHERE p.kind='article' AND p.live=1 AND p.is_public=1 AND p.search_public=1
         ORDER BY p.last_published_at DESC, p.id DESC`, func(rows *sql.Rows) (bool, error) {
@@ -200,11 +185,10 @@ func (s *Service) Search(ctx context.Context, rawQuery string) (*Result, error) 
 			res.Articles = append(res.Articles, item)
 		}
 		return true, nil
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, fmt.Errorf("搜索文章: %w", err)
 	}
-	err = s.walk(ctx, `SELECT id,title,summary,description_plain FROM tournaments WHERE status IN ('published','finished') ORDER BY updated_at DESC,id DESC`, func(rows *sql.Rows) (bool, error) {
+	if err := s.walk(ctx, `SELECT id,title,summary,description_plain FROM tournaments WHERE status IN ('published','finished') ORDER BY updated_at DESC,id DESC`, func(rows *sql.Rows) (bool, error) {
 		item := &TournamentResult{}
 		var desc string
 		if err := rows.Scan(&item.ID, &item.Title, &item.Summary, &desc); err != nil {
@@ -214,58 +198,15 @@ func (s *Service) Search(ctx context.Context, rawQuery string) (*Result, error) 
 		if !matches(text, terms) {
 			return false, nil
 		}
-		res.Groups[1].add(Hit{item.Title, fmt.Sprintf("/tournaments/%d/", item.ID), excerpt(text, terms), "赛事"})
+		res.Groups[1].add(Hit{item.Title, fmt.Sprintf("/tournaments/%d/", item.ID), excerpt(text, terms), "活动"})
 		if len(res.Tournaments) < perTypeLimit {
 			res.Tournaments = append(res.Tournaments, item)
 		}
 		return true, nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("搜索赛事: %w", err)
+	}); err != nil {
+		return nil, fmt.Errorf("搜索活动: %w", err)
 	}
-	err = s.walk(ctx, `SELECT id,title,description_plain FROM scrims WHERE status IN ('published','finished') ORDER BY updated_at DESC,id DESC`, func(rows *sql.Rows) (bool, error) {
-		item := &ScrimResult{}
-		var desc string
-		if err := rows.Scan(&item.ID, &item.Title, &desc); err != nil {
-			return false, err
-		}
-		text := item.Title + "\n\n" + desc
-		if !matches(text, terms) {
-			return false, nil
-		}
-		res.Groups[1].add(Hit{item.Title, fmt.Sprintf("/scrims/%d/", item.ID), excerpt(text, terms), "赛事"})
-		if len(res.Scrims) < perTypeLimit {
-			res.Scrims = append(res.Scrims, item)
-		}
-		return true, nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("搜索内战: %w", err)
-	}
-	err = s.walk(ctx, `SELECT id,name,description,is_recruiting FROM teams WHERE disbanded_at IS NULL ORDER BY updated_at DESC,id DESC`, func(rows *sql.Rows) (bool, error) {
-		item := &TeamResult{}
-		var recruiting int
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &recruiting); err != nil {
-			return false, err
-		}
-		if !matches(item.Name+"\n"+item.Description, terms) {
-			return false, nil
-		}
-		item.Recruiting = recruiting == 1
-		meta := "战队"
-		if item.Recruiting {
-			meta = "招募中"
-		}
-		res.Groups[2].add(Hit{item.Name, fmt.Sprintf("/teams/%d/", item.ID), excerpt(item.Description, terms), meta})
-		if len(res.Teams) < perTypeLimit {
-			res.Teams = append(res.Teams, item)
-		}
-		return true, nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("搜索战队: %w", err)
-	}
-	err = s.walk(ctx, `SELECT id,nickname,motto FROM users WHERE is_active=1 AND email_verified_at IS NOT NULL ORDER BY nickname,id`, func(rows *sql.Rows) (bool, error) {
+	if err := s.walk(ctx, `SELECT id,nickname,motto FROM users WHERE is_active=1 AND email_verified_at IS NOT NULL ORDER BY nickname,id`, func(rows *sql.Rows) (bool, error) {
 		item := &MemberResult{}
 		if err := rows.Scan(&item.ID, &item.Nickname, &item.Motto); err != nil {
 			return false, err
@@ -273,13 +214,12 @@ func (s *Service) Search(ctx context.Context, rawQuery string) (*Result, error) 
 		if !matches(item.Nickname, terms) {
 			return false, nil
 		}
-		res.Groups[3].add(Hit{item.Nickname, fmt.Sprintf("/members/%d/", item.ID), item.Motto, "成员"})
+		res.Groups[2].add(Hit{item.Nickname, fmt.Sprintf("/members/%d/", item.ID), item.Motto, "成员"})
 		if len(res.Members) < perTypeLimit {
 			res.Members = append(res.Members, item)
 		}
 		return true, nil
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, fmt.Errorf("搜索成员: %w", err)
 	}
 	return res, nil

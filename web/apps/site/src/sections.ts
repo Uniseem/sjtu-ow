@@ -5,8 +5,8 @@ export type Section = "home" | "news" | "tournaments" | "teams" | "members"
 
 export const NAV: { to: string; label: string; section: Section }[] = [
   { to: "/", label: "首页", section: "home" },
-  { to: "/news/", label: "资讯", section: "news" },
-  { to: "/tournaments/", label: "赛事", section: "tournaments" },
+  { to: "/tournaments/", label: "活动", section: "tournaments" },
+  { to: "/news/", label: "新闻", section: "news" },
   { to: "/teams/", label: "战队", section: "teams" },
   { to: "/members/", label: "成员", section: "members" },
 ]

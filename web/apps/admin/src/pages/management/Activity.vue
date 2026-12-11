@@ -44,22 +44,21 @@ function longDay(value:string) { const p=shanghaiParts(new Date(value)); return 
         <h2 class="b-section__title">{{ longDay(resource.data.value.period.start) }} – {{ longDay(resource.data.value.period.end) }}</h2>
         <dl class="b-kv" data-activity-totals>
           <dt>新成员</dt><dd>{{ resource.data.value.totals.members }} 人（其中交大 {{ resource.data.value.totals.sjtu_members }} 人）</dd>
-          <dt>赛事</dt><dd>{{ resource.data.value.totals.scrims + resource.data.value.totals.tournaments }} 场</dd>
+          <dt>活动</dt><dd>{{ resource.data.value.totals.tournaments }} 场</dd>
           <dt>文章</dt><dd>发布 {{ resource.data.value.totals.articles }} 篇 · 评论 {{ resource.data.value.totals.comments }} 条</dd>
-          <dt>战队</dt><dd>新建 {{ resource.data.value.totals.teams }} 支</dd>
         </dl>
       </section>
       <section class="b-form">
         <div class="c-panel__head"><h2 class="b-section__title">逐场</h2><a v-if="resource.data.value.events.length && localHref(resource.data.value.export_url)" :href="localHref(resource.data.value.export_url)" class="c-btn c-btn--secondary c-btn--sm" data-activity-csv><CIcon name="download" />下载 CSV</a></div>
         <table v-if="resource.data.value.events.length" class="c-table c-table--stack" data-activity-events>
-          <thead><tr><th>标题</th><th>日期</th><th>类型</th><th>状态</th><th class="is-num">报名人次或队伍</th><th class="is-num">上场或参赛人数</th></tr></thead>
+          <thead><tr><th>标题</th><th>日期</th><th>状态</th><th class="is-num">报名人数</th></tr></thead>
           <tbody><tr v-for="event in resource.data.value.events" :key="event.url" data-activity-event>
             <td><a v-if="localHref(event.url)" class="b-title" :href="localHref(event.url)">{{ event.title }}</a><span v-else>{{ event.title }}</span></td>
-            <td data-label="日期">{{ date(event.when).replaceAll('.', '-') }}</td><td data-label="类型">{{ event.kind }}</td><td data-label="状态">{{ event.status }}</td>
-            <td data-label="报名人次或队伍" class="is-num">{{ event.entries }}</td><td data-label="上场或参赛人数" class="is-num">{{ event.players }}</td>
+            <td data-label="日期">{{ date(event.when).replaceAll('.', '-') }}</td><td data-label="状态">{{ event.status }}</td>
+            <td data-label="报名人数" class="is-num">{{ event.entries }}</td>
           </tr></tbody>
         </table>
-        <p v-else class="b-section__text" data-activity-empty>这段时间没有赛事。</p>
+        <p v-else class="b-section__text" data-activity-empty>这段时间没有活动。</p>
       </section>
     </template>
   </AdminPage>

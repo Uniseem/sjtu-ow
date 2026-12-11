@@ -29,21 +29,17 @@ type ArticleNeighbourOut struct {
 	Title string `json:"title"`
 }
 
-// ArticleTournamentOut 与赛事卡读取的公开字段相同，不输出参与者联系方式。
+// ArticleTournamentOut 与活动卡读取的公开字段相同，不输出参与者联系方式。
 type ArticleTournamentOut struct {
-	ID                    int64      `json:"id"`
-	Title                 string     `json:"title"`
-	Phase                 string     `json:"phase"`
-	StartsAt              *time.Time `json:"starts_at"`
-	RegistrationOpensAt   *time.Time `json:"registration_opens_at"`
-	RegistrationClosesAt  *time.Time `json:"registration_closes_at"`
-	CoverImageID          *int64     `json:"cover_image_id"`
-	DefaultCoverImageID   *int64     `json:"default_cover_image_id"`
-	RosterMin             int        `json:"roster_min"`
-	RosterMax             int        `json:"roster_max"`
-	RegistrationModeLabel string     `json:"registration_mode_label"`
-	TakesIndividuals      bool       `json:"takes_individuals"`
-	SJTUOnly              bool       `json:"sjtu_only"`
+	ID                   int64      `json:"id"`
+	Title                string     `json:"title"`
+	Phase                string     `json:"phase"`
+	StartsAt             *time.Time `json:"starts_at"`
+	RegistrationOpensAt  *time.Time `json:"registration_opens_at"`
+	RegistrationClosesAt *time.Time `json:"registration_closes_at"`
+	CoverImageID         *int64     `json:"cover_image_id"`
+	DefaultCoverImageID  *int64     `json:"default_cover_image_id"`
+	SJTUOnly             bool       `json:"sjtu_only"`
 }
 
 // ArticlePage 在服务层组合文章页，HTTP 不再负责公开投影或查询。
@@ -126,14 +122,11 @@ func (s *Service) articleProjection(ctx *app.Ctx, article *Article) (NewsDetailO
 			return NewsDetailOut{}, err
 		}
 		if t != nil && t.IsPublic() {
-			label := "整队报名"
-			if t.TakesIndividuals() {
-				label = "个人报名"
+			out.Tournament = &ArticleTournamentOut{
+				ID: t.ID, Title: t.Title, Phase: t.Phase(ctx.Now()), StartsAt: t.StartsAt,
+				RegistrationOpensAt: t.RegistrationOpensAt, RegistrationClosesAt: t.RegistrationClosesAt,
+				CoverImageID: t.CoverImageID, DefaultCoverImageID: media.PickCover(pool, t.ID, 13), SJTUOnly: t.SjtuOnly,
 			}
-			out.Tournament = &ArticleTournamentOut{ID: t.ID, Title: t.Title, Phase: t.Phase(ctx.Now()), StartsAt: t.StartsAt,
-				RegistrationOpensAt: t.RegistrationOpensAt, RegistrationClosesAt: t.RegistrationClosesAt, CoverImageID: t.CoverImageID,
-				DefaultCoverImageID: media.PickCover(pool, t.ID, 13), RosterMin: t.RosterMin, RosterMax: t.RosterMax,
-				RegistrationModeLabel: label, TakesIndividuals: t.TakesIndividuals(), SJTUOnly: t.SjtuOnly}
 		}
 	}
 	return out, nil

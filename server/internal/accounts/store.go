@@ -24,14 +24,14 @@ func NewStore(d *db.DB) *Store {
 
 const userColumns = `id, email, email_norm, password_hash, nickname, is_sjtu,
 	agreed_terms_at, agreed_cross_border_at, email_verified_at, password_changed_at,
-	version, is_active, is_superuser, deactivation_note, motto, main_role, flex_roles, show_rank,
+	version, is_active, is_superuser, deactivation_note, motto, main_role, flex_roles, show_rank, show_contacts,
 	avatar_image_id, created_at, updated_at`
 
 func scanUser(row interface {
 	Scan(dest ...any) error
 }) (*User, error) {
 	var u User
-	var isSJTU, isActive, isSuperuser, showRank int
+	var isSJTU, isActive, isSuperuser, showRank, showContacts int
 	var agreedTerms, agreedCB, created, updated string
 	var emailVerified, passwordChanged sql.NullString
 	var avatarID sql.NullInt64
@@ -54,6 +54,7 @@ func scanUser(row interface {
 		&u.MainRole,
 		&u.FlexRoles,
 		&showRank,
+		&showContacts,
 		&avatarID,
 		&created,
 		&updated,
@@ -65,6 +66,7 @@ func scanUser(row interface {
 	u.IsActive = isActive == 1
 	u.IsSuperuser = isSuperuser == 1
 	u.ShowRank = showRank == 1
+	u.ShowContacts = showContacts == 1
 	if avatarID.Valid {
 		v := avatarID.Int64
 		u.AvatarImageID = &v
@@ -354,11 +356,15 @@ func (s *Store) UpdatePasswordHash(ctx context.Context, tx *db.Tx, userID int64,
 // 个人资料 (Profile)、游戏 ID (GameAccount) 与联系方式 (Contact)
 // -------------------------------------------------------------
 
-// UpdateUserProfile 更新用户个人资料（昵称、宣言、位置、段位公开、交大标志等）。
-func (s *Store) UpdateUserProfile(ctx context.Context, tx *db.Tx, userID int64, nickname, motto, mainRole, flexRoles string, showRank, isSJTU bool, at time.Time) error {
+// UpdateUserProfile 更新用户个人资料（昵称、宣言、位置、段位公开、联系方式公开、交大标志等）。
+func (s *Store) UpdateUserProfile(ctx context.Context, tx *db.Tx, userID int64, nickname, motto, mainRole, flexRoles string, showRank, showContacts, isSJTU bool, at time.Time) error {
 	showRankInt := 0
 	if showRank {
 		showRankInt = 1
+	}
+	showContactsInt := 0
+	if showContacts {
+		showContactsInt = 1
 	}
 	isSJTUInt := 0
 	if isSJTU {
@@ -370,11 +376,12 @@ func (s *Store) UpdateUserProfile(ctx context.Context, tx *db.Tx, userID int64, 
 		main_role = ?,
 		flex_roles = ?,
 		show_rank = ?,
+		show_contacts = ?,
 		is_sjtu = ?,
 		version = version + 1,
 		updated_at = ?
 		WHERE id = ?`,
-		nickname, motto, mainRole, flexRoles, showRankInt, isSJTUInt, db.FormatUTC(at), userID)
+		nickname, motto, mainRole, flexRoles, showRankInt, showContactsInt, isSJTUInt, db.FormatUTC(at), userID)
 	return err
 }
 
@@ -704,6 +711,7 @@ func (s *Store) AnonymizeUserTx(ctx context.Context, tx *db.Tx, userID int64, at
 		main_role = '',
 		flex_roles = '',
 		show_rank = 0,
+		show_contacts = 0,
 		avatar_image_id = NULL,
 		version = version + 1,
 		updated_at = ?
@@ -739,107 +747,12 @@ func (s *Store) DeleteUserDataTx(ctx context.Context, tx *db.Tx, userID int64, k
 	return nil
 }
 
-// LeaveTeamsAndGroupsTx 注销账号时退出所有战队、删退役记录、撤回待审申请、移出所有成员分组
-// （规则 31：现行站 leave_all_teams 加 MemberGroupMembership）。在任队长的人进不到这里，
-// 服务层先拦下了（规则 29）。
-func (s *Store) LeaveTeamsAndGroupsTx(ctx context.Context, tx *db.Tx, userID int64, at time.Time) error {
-	if _, err := tx.ExecContext(ctx, `UPDATE teams SET version=version+1,updated_at=? WHERE id IN(SELECT team_id FROM team_memberships WHERE user_id=?)`, db.FormatUTC(at), userID); err != nil {
+// LeaveGroupsAndSignupsTx 注销账号时移出所有成员分组并删除个人活动报名。
+func (s *Store) LeaveGroupsAndSignupsTx(ctx context.Context, tx *db.Tx, userID int64) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM member_group_memberships WHERE user_id = ?`, userID); err != nil {
 		return err
 	}
-	stmts := []struct {
-		q    string
-		args []any
-	}{
-		{`DELETE FROM team_memberships WHERE user_id = ?`, []any{userID}},
-		{`DELETE FROM team_alumni WHERE user_id = ?`, []any{userID}},
-		{`UPDATE team_applications SET status = 'cancelled', decided_at = ?
-			WHERE applicant_id = ? AND status = 'pending'`, []any{db.FormatUTC(at), userID}},
-		{`DELETE FROM member_group_memberships WHERE user_id = ?`, []any{userID}},
-	}
-	for _, st := range stmts {
-		if _, err := tx.ExecContext(ctx, st.q, st.args...); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// LeaveTournamentsTx 注销账号时退出所有进行中的临时队伍并删个人报名（规则 31）。整队报名的
-// 名单快照保留（昵称、游戏 ID 都是当时定格的）。退出后没人的临时队伍自动解散。
-func (s *Store) LeaveTournamentsTx(ctx context.Context, tx *db.Tx, userID int64, at time.Time) error {
-	// 内战报名：先撤（报名占着游戏 ID）；已被分队或进了替补的，给那场内战打「名单有变动」标记（规则 31、158）。
-	if _, err := tx.ExecContext(ctx, `UPDATE scrims SET roster_changed_at = ?, board_version = board_version + 1
-		WHERE id IN (SELECT scrim_id FROM scrim_signups WHERE user_id = ? AND (is_selected = 1 OR team <> ''))`,
-		db.FormatUTC(at), userID); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM scrim_signups WHERE user_id = ?`, userID); err != nil {
-		return err
-	}
-	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT m.registration_id FROM registration_members m
-		JOIN registrations r ON r.id = m.registration_id
-		JOIN tournaments t ON t.id = r.tournament_id
-		WHERE m.user_id = ? AND m.is_active = 1 AND r.team_id IS NULL AND r.status IN ('pending', 'approved') AND t.status IN('draft','published')`, userID)
-	if err != nil {
-		return err
-	}
-	var regs []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			return err
-		}
-		regs = append(regs, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	stamp := db.FormatUTC(at)
-	for _, id := range regs {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM registration_members WHERE registration_id = ? AND user_id = ?`, id, userID); err != nil {
-			return err
-		}
-		var left int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM registration_members WHERE registration_id = ?`, id).Scan(&left); err != nil {
-			return err
-		}
-		if left > 0 {
-			continue
-		}
-		var from string
-		var version int64
-		if err := tx.QueryRowContext(ctx, `SELECT status, roster_version FROM registrations WHERE id = ?`, id).Scan(&from, &version); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE registrations SET status = 'withdrawn', status_note = '最后一名成员退出，队伍自动解散', updated_at = ? WHERE id = ?`, stamp, id); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO registration_status_logs
-			(registration_id, action, from_status, to_status, actor_type, roster_version, note, created_at)
-			VALUES (?, 'dissolve', ?, 'withdrawn', 'system', ?, '最后一名成员退出，队伍自动解散', ?)`, id, from, version, stamp); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE individual_signups SET registration_id = NULL WHERE user_id = ?`, userID); err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, `DELETE FROM individual_signups WHERE user_id = ?`, userID)
-	return err
-}
-
-// SuspendTeamActivityTx 停用账号时撤回它的待审入队申请，并让它任队长的战队停止招募
-// （规则 35：队长账号停了，战队收不了申请，就别再显示成招募中；下一任队长再打开）。
-func (s *Store) SuspendTeamActivityTx(ctx context.Context, tx *db.Tx, userID int64, at time.Time) error {
-	if _, err := tx.ExecContext(ctx, `UPDATE team_applications SET status = 'cancelled', decided_at = ?
-		WHERE applicant_id = ? AND status = 'pending'`, db.FormatUTC(at), userID); err != nil {
-		return err
-	}
-	_, err := tx.ExecContext(ctx, `UPDATE teams SET is_recruiting = 0, version = version + 1, updated_at = ?
-		WHERE disbanded_at IS NULL AND is_recruiting = 1 AND id IN
-			(SELECT team_id FROM team_memberships WHERE user_id = ? AND role = 'captain')`,
-		db.FormatUTC(at), userID)
+	_, err := tx.ExecContext(ctx, `DELETE FROM individual_signups WHERE user_id = ?`, userID)
 	return err
 }
 

@@ -59,8 +59,8 @@ export function useDocumentMeta() {
   const data = inject<PageData>("page-data")
   useHead(() => {
     const page = record(data?.page)
-    const subject = record(data?.article ?? data?.team ?? page.tournament ?? page.scrim ?? page)
-    const cover = subject.cover_image_id ?? subject.logo_image_id ?? page.default_cover_image_id
+    const subject = record(data?.article ?? page.tournament ?? page)
+    const cover = subject.cover_image_id ?? page.default_cover_image_id
     const head = pageHead({
       title: data?.title ?? SITE_NAME,
       description: String(data?.description ?? subject.search_description ?? subject.summary ?? ""),

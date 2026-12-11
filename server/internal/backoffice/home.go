@@ -12,8 +12,6 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
 
-var shanghai = time.FixedZone("Asia/Shanghai", 8*60*60)
-
 type HomeAction struct {
 	Label   string `json:"label"`
 	URL     string `json:"url"`
@@ -54,6 +52,7 @@ func addTodo(out *HomeOut, count int, text, url string) {
 		out.Todo = append(out.Todo, TodoRow{Text: text, URL: url, Count: count})
 	}
 }
+
 func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 	out := HomeOut{Actions: []HomeAction{}, Todo: []TodoRow{}, Articles: []MyArticle{}, Roles: []string{}}
 	if err := require(ctx, accounts.CapAdminEnter, false); err != nil {
@@ -62,14 +61,15 @@ func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 	viewer := ctx.Viewer
 	out.Nickname = viewer.Nickname
 	out.Roles = sortedRoles(viewer)
-	out.HasDuties = viewer.Superuser || viewer.HasCap(accounts.CapTournamentsManage) || viewer.HasCap(accounts.CapScrimsManage) || viewer.HasCap(accounts.CapModerationReview)
+	out.HasDuties = viewer.Superuser || viewer.HasCap(accounts.CapTournamentsManage) || viewer.HasCap(accounts.CapModerationReview)
 	if viewer.CanUse(accounts.FeatureArticleSubmit) {
 		out.Actions = append(out.Actions, HomeAction{Label: "写文章", URL: "/admin/articles/new/", Primary: true})
 	}
 	if viewer.HasCap(accounts.CapTournamentsManage) {
-		out.Actions = append(out.Actions, HomeAction{Label: "新建赛事", URL: "/admin/tournaments/new/", Primary: len(out.Actions) == 0})
+		out.Actions = append(out.Actions, HomeAction{Label: "新建活动", URL: "/admin/tournaments/new/", Primary: len(out.Actions) == 0})
 	}
 	out.Actions = append(out.Actions, HomeAction{Label: "打开网站", URL: "/"})
+
 	q := s.d.ReadPool()
 	now := ctx.Now().UTC()
 	var letters int
@@ -81,7 +81,20 @@ func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 		addTodo(&out, letters, fmt.Sprintf("有 %d 件事的信还没决定发不发", letters), "/admin/letters/")
 	}
 	if viewer.HasCap(accounts.CapTournamentsManage) {
-		if err := s.tournamentTodos(ctx.Context, q, now, &out); err != nil {
+		rows, err := q.QueryContext(ctx.Context, `SELECT title FROM tournaments WHERE status = 'published' AND starts_at < ? ORDER BY starts_at, id`, db.FormatUTC(now.Add(-3*24*time.Hour)))
+		if err != nil {
+			return out, err
+		}
+		for rows.Next() {
+			var title string
+			if err := rows.Scan(&title); err != nil {
+				rows.Close()
+				return out, err
+			}
+			addTodo(&out, 1, fmt.Sprintf("「%s」开始已经 3 天以上，结束了的话在活动列表的「更多」里标记已结束", title), "/admin/tournaments/")
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
 			return out, err
 		}
 	}
@@ -102,6 +115,7 @@ func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 	out.Articles = articles
 	return out, nil
 }
+
 func recentArticles(ctx context.Context, q db.DBTX, actor int64, now time.Time) ([]MyArticle, error) {
 	rows, err := q.QueryContext(ctx, `SELECT p.id, COALESCE(json_extract(r.content, '$.title'), p.title), p.live, p.go_live_at, p.has_unpublished_changes FROM pages p LEFT JOIN page_revisions r ON r.id = p.latest_revision_id WHERE p.kind = 'article' AND p.owner_id = ? ORDER BY p.updated_at DESC, p.id DESC LIMIT 5`, actor)
 	if err != nil {
@@ -122,10 +136,8 @@ func recentArticles(ctx context.Context, q db.DBTX, actor int64, now time.Time) 
 			if changed {
 				article.Status = "已发布·有改动"
 			}
-		}
-		if !live && goLive.Valid {
-			scheduled, err := db.ParseUTC(goLive.String)
-			if err == nil && scheduled.After(now) {
+		} else if goLive.Valid {
+			if scheduled, err := db.ParseUTC(goLive.String); err == nil && scheduled.After(now) {
 				article.Status = "scheduled"
 			}
 		}
@@ -133,32 +145,8 @@ func recentArticles(ctx context.Context, q db.DBTX, actor int64, now time.Time) 
 	}
 	return out, rows.Err()
 }
-func (s *Service) tournamentTodos(ctx context.Context, q db.DBTX, now time.Time, out *HomeOut) error {
-	var pending int
-	if err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM registrations r JOIN tournaments t ON t.id = r.tournament_id WHERE r.status = 'pending' AND t.status <> 'cancelled'`).Scan(&pending); err != nil {
-		return err
-	}
-	addTodo(out, pending, fmt.Sprintf("%d 份报名等待审核", pending), "/admin/registrations/?status=pending")
-	rows, err := q.QueryContext(ctx, `SELECT title FROM tournaments WHERE status = 'published' AND starts_at < ? ORDER BY starts_at, id`, db.FormatUTC(now.Add(-3*24*time.Hour)))
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var title string
-		if err := rows.Scan(&title); err != nil {
-			return err
-		}
-		addTodo(out, 1, fmt.Sprintf("「%s」开赛已经 3 天以上，打完了的话在赛事列表的「更多」里标记已结束", title), "/admin/tournaments/")
-	}
-	return rows.Err()
-}
+
 func (s *Service) siteTodos(ctx context.Context, q db.DBTX, now time.Time, out *HomeOut) error {
-	var stuck int
-	if err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM teams t WHERE t.disbanded_at IS NULL AND NOT EXISTS (SELECT 1 FROM team_memberships tm JOIN users u ON u.id = tm.user_id WHERE tm.team_id = t.id AND tm.role = 'captain' AND u.is_active = 1)`).Scan(&stuck); err != nil {
-		return err
-	}
-	addTodo(out, stuck, fmt.Sprintf("%d 支战队的队长账号已停用，没人能审批入队申请、为它报名，去指定新队长", stuck), "/admin/teams/?captain_inactive=1")
 	var heartbeat string
 	err := q.QueryRowContext(ctx, `SELECT heartbeat_at FROM worker_status WHERE id = 1`).Scan(&heartbeat)
 	if err != nil && err != sql.ErrNoRows {
@@ -191,6 +179,7 @@ func (s *Service) siteTodos(ctx context.Context, q db.DBTX, now time.Time, out *
 	}
 	return nil
 }
+
 func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 	out := SetupOut{Required: []SetupCheck{}, Optional: []SetupCheck{}, Done: []SetupCheck{}}
 	add := func(check SetupCheck, required, done bool) {
@@ -204,8 +193,7 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 	}
 	var host, address, description, group, founded string
 	var hero sql.NullInt64
-	err := q.QueryRowContext(ctx, `SELECT smtp_host, from_address, site_description, qq_group_url, founded_on, hero_image_id FROM site_settings WHERE id = 1`).Scan(&host, &address, &description, &group, &founded, &hero)
-	if err != nil {
+	if err := q.QueryRowContext(ctx, `SELECT smtp_host, from_address, site_description, qq_group_url, founded_on, hero_image_id FROM site_settings WHERE id = 1`).Scan(&host, &address, &description, &group, &founded, &hero); err != nil {
 		return out, err
 	}
 	mailDone := strings.TrimSpace(host) != "" && strings.TrimSpace(address) != ""
@@ -214,6 +202,7 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 		mailDetail = "已配置。改过之后在全站设置里点「发送测试邮件」确认能发出去。"
 	}
 	add(SetupCheck{Label: "邮件（SMTP）", Detail: mailDetail, URL: "/admin/settings/site/"}, true, mailDone)
+
 	for _, legal := range []struct{ slug, title string }{{"terms", "用户协议"}, {"privacy", "隐私政策"}} {
 		var id int64
 		var body string
@@ -223,12 +212,13 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 		}
 		done := err == nil && strings.TrimSpace(body) != "" && strings.Count(body, "【") == 0
 		detail := "已填写。"
-		if err == sql.ErrNoRows {
+		switch {
+		case err == sql.ErrNoRows:
 			detail = "页面不存在，先初始化网站页面。"
-		} else if strings.TrimSpace(body) == "" {
+		case strings.TrimSpace(body) == "":
 			detail = "还没有正文，请在网站页面里填写。"
-		} else if blanks := strings.Count(body, "【"); blanks > 0 {
-			detail = fmt.Sprintf("正文里还有 %d 处【】要社团填写（运营方、联系方式、生效日期等）。", blanks)
+		case strings.Count(body, "【") > 0:
+			detail = fmt.Sprintf("正文里还有 %d 处【】要社团填写（运营方、联系方式、生效日期等）。", strings.Count(body, "【"))
 		}
 		href := "/admin/pages/"
 		if id > 0 {
@@ -236,15 +226,17 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 		}
 		add(SetupCheck{Label: legal.title, Detail: detail, URL: href}, true, done)
 	}
+
 	var editors int
 	if err := q.QueryRowContext(ctx, `SELECT COUNT(DISTINCT ur.user_id) FROM user_roles ur JOIN users u ON u.id=ur.user_id WHERE ur.role=? AND u.is_active=1`, accounts.RoleContentEditor).Scan(&editors); err != nil {
 		return out, err
 	}
 	editorDetail := "已有人负责。"
 	if editors == 0 {
-		editorDetail = "还没有人在「内容编辑」组。处理内容审核记录、撤下头像、隐藏评论都只有超级管理员能做。在「成员 → 用户与权限」里给社团干部勾上这个角色（赛事、内战管理员同理）。"
+		editorDetail = "还没有人在「内容编辑」组。在「成员 → 用户与权限」里给社团干部勾上这个角色（活动管理员同理）。"
 	}
 	add(SetupCheck{Label: "内容编辑", Detail: editorDetail, URL: "/admin/users/"}, false, editors > 0)
+
 	var aboutID int64
 	var aboutBody string
 	aboutErr := q.QueryRowContext(ctx, `SELECT p.id, sp.body_md FROM pages p JOIN site_pages sp ON sp.page_id=p.id WHERE p.kind='site_page' AND p.slug='about'`).Scan(&aboutID, &aboutBody)
@@ -261,6 +253,7 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 		aboutDetail = "还是空的。页脚每页都链到它，写几句社团介绍和联系方式。"
 	}
 	add(SetupCheck{Label: "关于我们", Detail: aboutDetail, URL: aboutURL}, false, aboutDone)
+
 	missing := []string{}
 	for _, item := range []struct{ label, value string }{{"站点简介", description}, {"QQ 群链接", group}, {"成立日期", founded}} {
 		if strings.TrimSpace(item.value) == "" {
@@ -275,6 +268,7 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 		homeDetail = "还没填：" + strings.Join(missing, "、") + "。站点简介用在搜索结果和链接预览里，QQ 群链接是首页的「加入」按钮。"
 	}
 	add(SetupCheck{Label: "首页和分享信息", Detail: homeDetail, URL: "/admin/settings/site/"}, false, len(missing) == 0)
+
 	var covers, avatars int
 	if err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM images i JOIN image_collections c ON c.id = i.collection_id WHERE c.key = 'default_cover'`).Scan(&covers); err != nil {
 		return out, err
@@ -291,9 +285,10 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 	}
 	pictureDetail := "图库里有图。"
 	if len(pictureMissing) > 0 {
-		pictureDetail = "「" + strings.Join(pictureMissing, "」「") + "」图库是空的，没有封面、头像的地方会显示占位图。在「图片」里上传到这两个集合（可以建子文件夹）。"
+		pictureDetail = "「" + strings.Join(pictureMissing, "」「") + "」图库是空的，没有封面、头像的地方会显示占位图。"
 	}
 	add(SetupCheck{Label: "默认封面和默认头像", Detail: pictureDetail, URL: "/admin/images/"}, false, len(pictureMissing) == 0)
+
 	bannerDetail := "已关闭。"
 	if s.testEnvironment {
 		bannerDetail = "页面顶部有「测试环境」横幅、禁止搜索引擎收录。正式上线前去掉 .env 里的 TEST_ENVIRONMENT 并重启。"

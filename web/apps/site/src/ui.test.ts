@@ -12,16 +12,11 @@ import CRoleIcon from "@sjtu-ow/ui/CRoleIcon.vue"
 import CPlay from "@sjtu-ow/ui/CPlay.vue"
 import CProfileGaps from "@sjtu-ow/ui/CProfileGaps.vue"
 import CStatus from "@sjtu-ow/ui/CStatus.vue"
-import CRegStatus from "@sjtu-ow/ui/CRegStatus.vue"
-import CSeats from "@sjtu-ow/ui/CSeats.vue"
 
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
-import TeamTile from "@sjtu-ow/ui/TeamTile.vue"
 import CTournamentCard from "@sjtu-ow/ui/CTournamentCard.vue"
-import CScrimRow from "@sjtu-ow/ui/CScrimRow.vue"
 import CStartsAt from "@sjtu-ow/ui/CStartsAt.vue"
-import CTeamLogo from "@sjtu-ow/ui/CTeamLogo.vue"
 import AuthWhy from "@sjtu-ow/ui/AuthWhy.vue"
 import AuthBack from "@sjtu-ow/ui/AuthBack.vue"
 import AuthLayout from "@sjtu-ow/ui/AuthLayout.vue"
@@ -31,7 +26,7 @@ import CCommentItem from "@sjtu-ow/ui/CCommentItem.vue"
 import CCommentReply from "@sjtu-ow/ui/CCommentReply.vue"
 import CCommentComposer from "@sjtu-ow/ui/CCommentComposer.vue"
 
-const components: Record<string, Component> = { CAvatar, CEmpty, CField, CPager, CRank, CRoleIcon, CPlay, CProfileGaps, CStatus, CRegStatus, CSeats, CPagehead, PostCard, TeamTile, CTournamentCard, CScrimRow, CStartsAt, CTeamLogo, AuthWhy, AuthBack, AuthLayout, MeLayout, CComments, CCommentItem, CCommentReply, CCommentComposer }
+const components: Record<string, Component> = { CAvatar, CEmpty, CField, CPager, CRank, CRoleIcon, CPlay, CProfileGaps, CStatus, CPagehead, PostCard, CTournamentCard, CStartsAt, AuthWhy, AuthBack, AuthLayout, MeLayout, CComments, CCommentItem, CCommentReply, CCommentComposer }
 interface Fixture { component: string; props: Record<string, unknown>; html: string; control?: string; help?: string }
 const fixtures: Fixture[] = [
   ...JSON.parse(readFileSync(new URL("./testdata/legacy-ui.json", import.meta.url), "utf8")),

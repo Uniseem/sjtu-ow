@@ -5,14 +5,9 @@ import type { Load } from "./router"
 import { loadEvents, loadMembers, loadNews } from "./section-loaders"
 import { PageRedirect } from "@sjtu-ow/shared/navigation"
 
-// 02 号文档第 2、3 节里会打开成一页的地址，外加导航已经链到的四个说明页。
-// 编号只认 1 到 18 位数字。只接受 POST 的动作、探针、图标、地图和片段不在这里。
 const id = ":id(\\d{1,18})"
 
 type Opts = { auth?: "member"; guest?: boolean }
-
-// Pages that need a login (Django's login_required): SSR sends visitors to
-// the login page first (router.ts RouteMeta.auth).
 const MEMBER: Opts = { auth: "member" }
 
 function redirected(path: string, location: string, status: 301 | 302, opts: Opts = {}): RouteRecordRaw {
@@ -36,15 +31,8 @@ const standardPage = () => import("./pages/StandardPage.vue")
 
 export const PAGES: RouteRecordRaw[] = [
   { path: "/news/", component: () => import("./pages/News.vue"), meta: { load: loadNews, earlyLoad: true } },
-  // The slug follows Wagtail's (word characters and hyphens, Unicode
-  // allowed, so percent-encoded bytes too); never a dot.
   dynamicPage(`/news/:slug([\\w%\\u0080-\\uffff-]+)/`, () => import("./pages/ArticleDetail.vue"), "文章"),
   dynamicPage(`/admin/articles/${id}/preview/`, () => import("./pages/ArticleDetail.vue"), "文章预览", MEMBER),
-  {
-    path: `/admin/scrims/${id}/split/text/`,
-    component: Page,
-    meta: { ...MEMBER, load: ({ params }) => { throw new PageRedirect(`/admin/scrims/${params.id}/signups/`, 301) } },
-  },
   dynamicPage(`/admin/pages/${id}/preview/`, standardPage, "页面预览", MEMBER),
   dynamicPage("/about/", standardPage, "关于我们"),
   dynamicPage("/terms/", standardPage, "用户协议"),
@@ -64,22 +52,26 @@ export const PAGES: RouteRecordRaw[] = [
   dynamicPage(`/me/contacts/${id}/`, () => import("./pages/Contacts.vue"), "联系方式", MEMBER),
   dynamicPage("/me/security/", () => import("./pages/Security.vue"), "账号安全", MEMBER),
   dynamicPage("/me/delete/", () => import("./pages/DeleteAccount.vue"), "注销账号", MEMBER),
-  dynamicPage("/me/teams/", () => import("./pages/MyTeams.vue"), "我的战队", MEMBER),
+  redirected("/me/teams/", "/me/", 301, MEMBER),
   dynamicPage("/me/registrations/", () => import("./pages/MyRegistrations.vue"), "我的报名", MEMBER),
   redirected("/me/scrims/", "/me/registrations/", 301, MEMBER),
-  dynamicPage("/teams/new/", () => import("./pages/TeamCreate.vue"), "创建战队", MEMBER),
-  dynamicPage(`/teams/${id}/`, () => import("./pages/TeamDetail.vue"), "战队"),
-  dynamicPage(`/teams/${id}/apply/`, () => import("./pages/TeamApply.vue"), "申请入队", MEMBER),
-  dynamicPage(`/teams/${id}/manage/`, () => import("./pages/TeamManage.vue"), "管理战队", MEMBER),
+  redirected("/teams/new/", "/teams/", 301),
+  redirected(`/teams/${id}/`, "/teams/", 301),
+  redirected(`/teams/${id}/apply/`, "/teams/", 301),
+  redirected(`/teams/${id}/manage/`, "/teams/", 301),
   { path: "/members/", component: () => import("./pages/Members.vue"), meta: { load: loadMembers, earlyLoad: true } },
   dynamicPage(`/members/${id}/`, () => import("./pages/MemberDetail.vue"), "成员"),
   { path: "/tournaments/", component: () => import("./pages/Tournaments.vue"), meta: { load: loadEvents, earlyLoad: true } },
-  dynamicPage(`/tournaments/${id}/`, () => import("./pages/TournamentDetail.vue"), "赛事"),
-  dynamicPage(`/tournaments/${id}/register/`, () => import("./pages/TournamentRegister.vue"), "战队报名", MEMBER),
-  dynamicPage(`/tournaments/${id}/signup/`, () => import("./pages/TournamentSignup.vue"), "个人报名", MEMBER),
-  dynamicPage(`/registrations/${id}/`, () => import("./pages/RegistrationDetail.vue"), "报名", MEMBER),
+  dynamicPage(`/tournaments/${id}/`, () => import("./pages/TournamentDetail.vue"), "活动"),
+  {
+    path: `/tournaments/${id}/register/`,
+    component: Page,
+    meta: { ...MEMBER, load: ({ params }) => { throw new PageRedirect(`/tournaments/${params.id}/`, 301) } },
+  },
+  dynamicPage(`/tournaments/${id}/signup/`, () => import("./pages/TournamentSignup.vue"), "活动报名", MEMBER),
+  redirected(`/registrations/${id}/`, "/me/registrations/", 301, MEMBER),
   redirected("/scrims/", "/tournaments/", 301),
-  dynamicPage(`/scrims/${id}/`, () => import("./pages/ScrimDetail.vue"), "赛事"),
+  redirected(`/scrims/${id}/`, "/tournaments/", 301),
   dynamicPage("/accounts/login/", () => import("./pages/Login.vue"), "登录", { guest: true }),
   dynamicPage("/accounts/logout/", () => import("./pages/Logout.vue"), "退出登录"),
   dynamicPage("/accounts/inactive/", () => import("./pages/AccountResult.vue"), "账号已停用"),
@@ -94,10 +86,5 @@ export const PAGES: RouteRecordRaw[] = [
   dynamicPage("/accounts/password/reset/complete/", () => import("./pages/PasswordResetComplete.vue"), "设置新密码"),
   dynamicPage("/accounts/password/reset/done/", () => import("./pages/AccountResult.vue"), "密码已更新"),
   redirected("/accounts/login/code/confirm/", "/accounts/login/", 302, { guest: true }),
-  // Other pages an editor makes under the home page (Wagtail's /<slug>/).
-  // Fixed routes outrank it; Wagtail's slug is word characters and hyphens
-  // (Unicode allowed, so percent-encoded bytes too), never a dot: /x.php/
-  // stays a plain 404 without asking Go.
   dynamicPage("/:slug([\\w%\\u0080-\\uffff-]+)/", standardPage, "页面"),
 ]
-

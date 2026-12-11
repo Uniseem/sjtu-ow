@@ -1,30 +1,25 @@
 <script setup lang="ts">
 import { useRoute } from "vue-router"
-import { getApiAdminScrimsIdBoard, getApiAdminTournamentsIdBoard } from "@sjtu-ow/api"
+import { getApiAdminTournamentsIdBoard } from "@sjtu-ow/api"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
 import CRoleIcon from "@sjtu-ow/ui/CRoleIcon.vue"
 import AdminPage from "../../components/AdminPage.vue"
 import ResourceState from "../../components/management/ResourceState.vue"
 import { useAdminApi } from "../../core/api"
 import { useResource } from "../management/use-resource"
-import { activityHref, numericId, type ActivityKind } from "./domain"
+import { activityHref, numericId } from "./domain"
 
-const props = defineProps<{ kind: ActivityKind }>()
 const api = useAdminApi()
 const route = useRoute()
 const id = numericId(route.params.id)
 const resource = useResource(() => id, async (signal) => {
-  if (props.kind === "scrims") {
-    const board = await getApiAdminScrimsIdBoard(api, id, { order: "created" }, { signal })
-    return { title: board.scrim?.title, signups: board.signups }
-  }
   const board = await getApiAdminTournamentsIdBoard(api, id, { signal })
   return { title: board.tournament?.title, signups: board.entries }
 })
 </script>
 
 <template>
-  <AdminPage title="报名名单" section="activities" :back-href="activityHref(kind, id)" :back-label="resource.data.value?.title || '返回赛事'">
+  <AdminPage title="报名名单" section="activities" :back-href="activityHref(id)" :back-label="resource.data.value?.title || '返回活动'">
     <ResourceState :pending="resource.pending.value" :message="resource.message.value" :status="resource.status.value" @retry="resource.refresh" />
     <template v-if="resource.data.value">
       <table v-if="resource.data.value.signups.length" class="c-table c-table--stack">

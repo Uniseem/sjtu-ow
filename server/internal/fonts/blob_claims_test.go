@@ -2,7 +2,6 @@ package fonts
 
 import (
 	"context"
-	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"os"
@@ -238,50 +237,5 @@ func TestFontBlobCleanupRejectsUnsafePathsAndSymlinkObjects(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(env.media, blobPath())); err != nil {
 		t.Fatal("symlink was removed")
-	}
-}
-
-func TestLegacyFontImportFailureReleasesOnlyNewObjectClaims(t *testing.T) {
-	env := newFontEnv(t)
-	legacy, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "legacy.sqlite"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer legacy.Close()
-	for _, query := range []string{
-		`CREATE TABLE core_fontfamily(id INTEGER PRIMARY KEY,name TEXT,css_name TEXT,source TEXT,source_ref TEXT,license_type TEXT,license_note TEXT,license_confirmed INTEGER,created_by_id INTEGER,created_at TEXT)`,
-		`CREATE TABLE core_fontface(id INTEGER PRIMARY KEY,family_id INTEGER,weight INTEGER,style TEXT,status TEXT,error TEXT,slices TEXT)`,
-		`INSERT INTO core_fontfamily VALUES(100,'Old font','old-font','upload','source.ttf','other','Test license',1,1,'2026-10-11T12:00:00Z')`,
-	} {
-		if _, err := legacy.Exec(query); err != nil {
-			t.Fatal(err)
-		}
-	}
-	oldMedia := t.TempDir()
-	source := "fonts/old/source.woff2"
-	if err := os.MkdirAll(filepath.Dir(filepath.Join(oldMedia, source)), 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(oldMedia, source), woff2Envelope(), 0600); err != nil {
-		t.Fatal(err)
-	}
-	slices, _ := json.Marshal([]Slice{{Path: source, UnicodeRange: "U+20-7E"}, {Path: "fonts/old/missing.woff2", UnicodeRange: "U+80-FF"}})
-	if _, err := legacy.Exec("INSERT INTO core_fontface VALUES(200,100,400,'normal','ready','',?)", string(slices)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ImportLegacyFonts(context.Background(), env.d, legacy, oldMedia, env.media); err == nil {
-		t.Fatal("missing legacy slice accepted")
-	}
-	if claimCount(t, env) != 0 {
-		t.Fatal("legacy failure retained claim")
-	}
-	assertBlob(t, env, blobPath(), false)
-	sourceBytes, err := os.ReadFile(filepath.Join(oldMedia, source))
-	if err != nil || digest(sourceBytes) != digest(woff2Envelope()) {
-		t.Fatal("legacy source modified")
-	}
-	var families int
-	if err := env.d.ReadPool().QueryRow("SELECT COUNT(*) FROM font_families").Scan(&families); err != nil || families != 0 {
-		t.Fatal("partial legacy font metadata persisted")
 	}
 }

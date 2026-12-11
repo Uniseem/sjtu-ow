@@ -2,7 +2,6 @@ package moderation
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
@@ -161,38 +160,38 @@ func TestUnreadTextIsReplaced(t *testing.T) {
 	e := newEnv(t)
 	e.enable()
 	u := e.user("甲")
-	for _, step := range []string{"今", "今晚", "今晚八点", "今晚八点内战"} {
-		e.submit(TargetTeamDescription, 7, "description", step, u)
+	for _, step := range []string{"今", "今晚", "今晚八点", "今晚八点活动"} {
+		e.submit(TargetTournamentDesc, 7, "description", step, u)
 	}
 	if e.count(`SELECT COUNT(*) FROM moderation_items WHERE target_id = 7`) != 1 {
 		t.Fatal("自动保存的半成品应被替换成只剩一条")
 	}
 	var excerpt string
 	e.d.ReadPool().QueryRow(`SELECT excerpt FROM moderation_items WHERE target_id = 7`).Scan(&excerpt)
-	if excerpt != "今晚八点内战" {
+	if excerpt != "今晚八点活动" {
 		t.Fatalf("留下的是最新文本：%q", excerpt)
 	}
 	// 相同文本再送：不新增
-	e.submit(TargetTeamDescription, 7, "description", "今晚八点内战", u)
+	e.submit(TargetTournamentDesc, 7, "description", "今晚八点活动", u)
 	if e.count(`SELECT COUNT(*) FROM moderation_items WHERE target_id = 7`) != 1 {
 		t.Fatal("文本相同应复用")
 	}
 	// 已经被读过（checked_at 有值）的旧文本不被替换，新文本另起一条
 	e.exec(`UPDATE moderation_items SET checked_at = ?, risk = 'low' WHERE target_id = 7`, db.FormatUTC(t0))
-	e.submit(TargetTeamDescription, 7, "description", "改成了新的内容", u)
+	e.submit(TargetTournamentDesc, 7, "description", "改成了新的内容", u)
 	if e.count(`SELECT COUNT(*) FROM moderation_items WHERE target_id = 7`) != 2 {
 		t.Fatal("读过的旧记录要保留，新文本另起一条")
 	}
 	// 同一处有一条读过的旧记录和一条没读过的：再送没读过的那份文本，读过的旧记录不能被清掉
-	e.submit(TargetTeamDescription, 8, "description", "已经读过的老文本", u)
+	e.submit(TargetTournamentDesc, 8, "description", "已经读过的老文本", u)
 	e.exec(`UPDATE moderation_items SET checked_at = ?, risk = 'low' WHERE target_id = 8`, db.FormatUTC(t0))
-	e.submit(TargetTeamDescription, 8, "description", "新写的还没读", u)
-	e.submit(TargetTeamDescription, 8, "description", "新写的还没读", u)
+	e.submit(TargetTournamentDesc, 8, "description", "新写的还没读", u)
+	e.submit(TargetTournamentDesc, 8, "description", "新写的还没读", u)
 	if e.count(`SELECT COUNT(*) FROM moderation_items WHERE target_id = 8`) != 2 || e.count(`SELECT COUNT(*) FROM moderation_items WHERE target_id = 8 AND checked_at IS NOT NULL`) != 1 {
 		t.Fatal("读过的旧记录要保留，只替换没读过的")
 	}
 	// 不同的位置互不影响
-	e.submit(TargetTeamName, 7, "name", "星队", u)
+	e.submit(TargetNickname, 7, "nickname", "星辉", u)
 	if e.count(`SELECT COUNT(*) FROM moderation_items WHERE target_id = 7`) != 3 {
 		t.Fatal("不同字段各一条")
 	}
@@ -293,7 +292,7 @@ func TestAskAuthor(t *testing.T) {
 	e := newEnv(t)
 	rev := e.reviewer()
 	author := e.user("作者")
-	id := e.seed(TargetTeamName, 3, "high", StatusPending, true, author)
+	id := e.seed(TargetNickname, 3, "high", StatusPending, true, author)
 
 	_, err := e.svc.AskAuthor(rev, id, "  ")
 	wantErr(t, err, http.StatusUnprocessableEntity, "写一段说明")
@@ -315,13 +314,13 @@ func TestAskAuthor(t *testing.T) {
 		t.Fatal("不能发信的情况下一封都不该发")
 	}
 
-	it, err := e.svc.AskAuthor(rev, id, "队名里有不合适的词，请改掉")
+	it, err := e.svc.AskAuthor(rev, id, "昵称里有不合适的词，请改掉")
 	if err != nil || it.Status != StatusHandled || it.HandlingNote != "已发信要求作者修改" {
 		t.Fatalf("发信：%+v %v", it, err)
 	}
 	var args string
 	e.d.ReadPool().QueryRow(`SELECT args FROM jobs WHERE kind = 'mail.letter'`).Scan(&args)
-	if !strings.Contains(args, "请修改你的队名") || !strings.Contains(args, "队名里有不合适的词") || !strings.Contains(args, "/teams/3/manage/") ||
+	if !strings.Contains(args, "请修改你的昵称") || !strings.Contains(args, "昵称里有不合适的词") || !strings.Contains(args, "/me/") ||
 		!strings.Contains(args, fmt.Sprintf("u%d@sjtu.example", author)) {
 		t.Fatalf("信：%s", args)
 	}
@@ -366,41 +365,5 @@ func TestCleanup(t *testing.T) {
 		if got := e.count(`SELECT COUNT(*) FROM moderation_items WHERE id = ?`, id); got != want {
 			t.Fatalf("记录 %d 应剩 %d 条，剩 %d", id, want, got)
 		}
-	}
-}
-
-// 导入器：编号沿用、可重复跑、作者不存在的置空
-func TestImportLegacyModeration(t *testing.T) {
-	e := newEnv(t)
-	u := e.user("作者")
-	legacy, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "legacy.sqlite3"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer legacy.Close()
-	for _, s := range []string{
-		`CREATE TABLE moderation_moderationitem (id INTEGER, target_type TEXT, target_id INTEGER, field TEXT, url TEXT, author_id INTEGER,
-			excerpt TEXT, full_text TEXT, text_hash TEXT, risk TEXT, categories TEXT, reason TEXT, quote TEXT, model TEXT, input_tokens INTEGER,
-			output_tokens INTEGER, status TEXT, reviewed_by_id INTEGER, reviewed_at TEXT, handling_note TEXT, checked_at TEXT, notified_at TEXT,
-			attempts INTEGER, last_error TEXT, failed_at TEXT, created_at TEXT)`,
-		`INSERT INTO moderation_moderationitem VALUES (12, 'comment', 5, 'body', '/news/1/', ` + strconv.FormatInt(u, 10) + `, '摘录', '', 'abc', 'medium',
-			'["attack","other"]', '理由', '引用', 'deepseek', 10, 5, 'handled', 999, '2026-06-02 00:00:00', '已发信要求作者修改', '2026-06-01 00:00:00',
-			NULL, 0, '', NULL, '2026-06-01 00:00:00')`,
-	} {
-		if _, err := legacy.Exec(s); err != nil {
-			t.Fatalf("%s: %v", s, err)
-		}
-	}
-	for i := 0; i < 2; i++ {
-		if err := ImportLegacyModeration(context.Background(), e.d, legacy); err != nil {
-			t.Fatalf("第 %d 次导入：%v", i+1, err)
-		}
-	}
-	it, err := getItem(context.Background(), e.d.ReadPool(), 12)
-	if err != nil || it == nil || it.Risk != "medium" || len(it.Categories) != 2 || it.ReviewedBy != nil || it.AuthorID == nil || it.Status != StatusHandled {
-		t.Fatalf("导入：%+v %v", it, err)
-	}
-	if it.ReviewedAt == nil || it.ReviewedAt.Format("2006-01-02T15:04:05Z") != "2026-06-02T00:00:00Z" {
-		t.Fatalf("时间按 UTC 沿用：%v", it.ReviewedAt)
 	}
 }

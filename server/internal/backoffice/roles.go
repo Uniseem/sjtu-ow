@@ -30,8 +30,7 @@ type RolesOut struct {
 var standardRoles = []RoleGroup{
 	{ID: 1, Name: accounts.RoleContentEditor, Label: "内容编辑", Summary: "改和发布所有文章、撤下别人的文章，改网站页面、文章分类、成员分组，查看和处理内容审核记录、撤下头像、隐藏评论。", Assignable: true},
 	{ID: 2, Name: accounts.RoleCertifiedAuthor, Label: "认证作者", Summary: "写文章直接发布，能设文章网址、搜索描述和定时上线下线。", Assignable: true},
-	{ID: 3, Name: accounts.RoleTournamentAdmin, Label: "赛事管理员", Summary: "建赛事、审核报名、编排队伍，能看报名者的联系方式。", Assignable: true},
-	{ID: 4, Name: accounts.RoleScrimAdmin, Label: "历史赛事管理员", Summary: "管理历史赛事并查看报名名单。", Assignable: true},
+	{ID: 3, Name: accounts.RoleTournamentAdmin, Label: "活动管理员", Summary: "创建和管理活动、查看报名名单，能看报名者的联系方式。", Assignable: true},
 	{ID: 5, Name: accounts.RoleContributor, Label: "投稿者", Summary: "验证过邮箱的成员都在这一组，由系统维护：能进后台写文章、发布和撤下自己的文章、上传投稿图片。", Assignable: false},
 	{ID: 6, Name: accounts.RoleSJTU, Label: "交大用户", Summary: "按「是否来自交大」自动分组，本身没有后台权限，用来按组关功能。", Assignable: false},
 	{ID: 7, Name: accounts.RoleExternal, Label: "校外用户", Summary: "按「是否来自交大」自动分组，本身没有后台权限，用来按组关功能。", Assignable: false},

@@ -29,7 +29,7 @@ var ownerPart = Part{
 			LinkLabel: "后台首页",
 		},
 		{
-			Text:      "分配角色：「成员 → 用户与权限」里编辑某人 → 角色，勾「内容编辑」「赛事管理员」「内战管理员」或「认证作者」。各角色能做什么、按组关功能在旁边的「角色」小标签里。",
+			Text:      "分配角色：「成员 → 用户与权限」里编辑某人 → 角色，勾「内容编辑」「活动管理员」或「认证作者」。各角色能做什么、按组关功能在旁边的「角色」小标签里。",
 			LinkURL:   "/admin/users/",
 			LinkLabel: "用户",
 		},
@@ -37,10 +37,10 @@ var ownerPart = Part{
 			Text: "出问题时看待办：邮件发不出去、后台任务没在运行、备份没跑或上传失败、AI 审核有内容没看成，每条都写了原因和去哪儿处理。",
 		},
 		{
-			Text: "每天夜里服务器的定时任务会备份、清理旧数据（顺带提醒和关闭没人处理的入队申请），见 README「定时维护」。本地备份按全站设置中的保留天数清理。",
+			Text: "每天夜里服务器的定时任务会备份、清理过期数据，见 README「定时维护」。本地备份按全站设置中的保留天数清理。",
 		},
 		{
-			Text:      "年审、换届总结要报的数（办了几场赛事、多少人参加、新增多少成员）在「数据」，选好时间段可以下载逐场的表。",
+			Text:      "年审、换届总结要报的数（办了几场活动、多少人参加、新增多少成员）在「数据」，选好时间段可以下载逐场的表。",
 			LinkURL:   "/admin/activity/",
 			LinkLabel: "活动数据",
 		},
@@ -94,19 +94,10 @@ var contentPart = Part{
 
 var tournamentsPart = Part{
 	Key:   "tournaments",
-	Title: "赛事管理员",
+	Title: "活动管理员",
 	Steps: []Step{
-		{Text: "新建赛事时填写标题和报名时间。发布前可以预览通知，发布后成员可以自行报名。", LinkURL: "/admin/tournaments/new/", LinkLabel: "新建赛事"},
-		{Text: "在赛事列表打开报名名单。改期后可通知报名者，比赛结束后在更多菜单里标记已结束。", LinkURL: "/admin/tournaments/", LinkLabel: "赛事"},
-		{Text: "需要审核的历史战队报名在审核区处理。驳回时要写备注。", LinkURL: "/admin/registrations/", LinkLabel: "报名审核"},
-	},
-}
-
-var scrimsPart = Part{
-	Key:   "scrims",
-	Title: "历史赛事管理",
-	Steps: []Step{
-		{Text: "在赛事列表查看已有报名、更新赛事和通知报名者。", LinkURL: "/admin/tournaments/", LinkLabel: "赛事"},
+		{Text: "新建活动时填写标题和报名时间。发布前可以预览通知，发布后成员可以自行个人报名。", LinkURL: "/admin/tournaments/new/", LinkLabel: "新建活动"},
+		{Text: "在活动列表打开报名名单。改期后可通知报名者，活动结束后在更多菜单里标记已结束。", LinkURL: "/admin/tournaments/", LinkLabel: "活动"},
 	},
 }
 
@@ -128,7 +119,7 @@ func PartsFor(v *app.Viewer) []Part {
 		return nil
 	}
 	if v.Superuser {
-		return []Part{ownerPart, contentPart, tournamentsPart, scrimsPart}
+		return []Part{ownerPart, contentPart, tournamentsPart}
 	}
 
 	var parts []Part
@@ -137,9 +128,6 @@ func PartsFor(v *app.Viewer) []Part {
 	}
 	if v.HasRole(accounts.RoleTournamentAdmin) || v.HasCap(accounts.CapTournamentsManage) {
 		parts = append(parts, tournamentsPart)
-	}
-	if v.HasRole(accounts.RoleScrimAdmin) || v.HasCap(accounts.CapScrimsManage) {
-		parts = append(parts, scrimsPart)
 	}
 	if v.HasRole(accounts.RoleCertifiedAuthor) && !v.HasRole(accounts.RoleContentEditor) {
 		parts = append(parts, authorsPart)

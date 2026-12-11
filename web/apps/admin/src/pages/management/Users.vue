@@ -17,7 +17,7 @@ const search = ref(text(route.query.q))
 const role = ref(text(route.query.role))
 const state = ref(text(route.query.state))
 const sjtu = ref(text(route.query.sjtu))
-const roleKeys: Record<string,string> = { '内容编辑':'content_editor', '认证作者':'certified_author', '赛事管理员':'tournament_admin', '内战管理员':'scrim_admin', '投稿者':'contributor', '交大用户':'sjtu_user', '校外用户':'external_user' }
+const roleKeys: Record<string,string> = { '内容编辑':'content_editor', '认证作者':'certified_author', '活动管理员':'tournament_admin', '投稿者':'contributor', '交大用户':'sjtu_user', '校外用户':'external_user' }
 const resource = useResource(() => route.fullPath, signal => getApiAdminUsersSearch(api, {
   q:text(route.query.q), role:roleKeys[text(route.query.role)] ?? text(route.query.role),
   active:text(route.query.state)==='active'?'yes':text(route.query.state)==='stopped'?'no':'',

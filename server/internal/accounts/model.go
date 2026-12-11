@@ -25,6 +25,7 @@ type User struct {
 	MainRole            string
 	FlexRoles           string
 	ShowRank            bool
+	ShowContacts        bool
 	AvatarImageID       *int64
 	CreatedAt           time.Time
 	UpdatedAt           time.Time

@@ -1,4 +1,3 @@
-import {emptyTeams} from "./public-fixtures"
 import { expect, test } from "vitest"
 import { assetsForPage, assetsFromManifest, documentHTML, type Assets } from "../server"
 import { render } from "./entry-server"
@@ -14,8 +13,7 @@ function at(user: unknown): Parameters<typeof render>[1] {
     // everywhere else (the old all-paths session stub painted broken homes).
     fetch: async (input) => {
       const path = new URL(String(input)).pathname
-      if(path==="/api/teams")return Response.json(emptyTeams)
-      if (path === "/api/page/home") return new Response(JSON.stringify({ stats: null, scrims: [], news: [], notices: [], teams: [] }), { headers: { "content-type": "application/json" } })
+      if (path === "/api/page/home") return new Response(JSON.stringify({ stats: null, news: [], notices: [], agenda: [] }), { headers: { "content-type": "application/json" } })
       if (path === "/api/me/agenda") return new Response(JSON.stringify({ items: [] }), { headers: { "content-type": "application/json" } })
       return new Response(JSON.stringify({ user }), { headers: { "content-type": "application/json" } })
     },
@@ -50,8 +48,8 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
   const nav = navBlock(html)
   for (const item of [
     ["首页", "/"],
-    ["资讯", "/news/"],
-    ["赛事", "/tournaments/"],
+    ["活动", "/tournaments/"],
+    ["新闻", "/news/"],
     ["战队", "/teams/"],
     ["成员", "/members/"],
   ] as const) {
@@ -89,7 +87,7 @@ test("a member sees their own account area and footer column", async () => {
   expect(html).toContain("夜蛾")
   expect(html).toContain('href="/me/"')
   expect(html).toContain('href="/me/registrations/"')
-  expect(html).toContain('href="/me/teams/"')
+  expect(html).not.toContain('href="/me/teams/"')
   expect(html).toContain('href="/accounts/logout/"')
   expect(html).not.toContain("管理后台")
   // The account menu never offers signup; the hero's 加入社区 stays on the

@@ -332,46 +332,8 @@ func TestPersonalContactTypeAndValueAreValidatedAsOneGroup(t *testing.T) {
 	}
 }
 
-func TestPersonalDeleteAccountRechecksCaptainInsideWriteTransaction(t *testing.T) {
-	database, service, clock, owner, ctx := personalPatchFixture(t)
-	preflight, err := service.GetProfile(ctx)
-	if err != nil || len(preflight.DeletionBlockers) != 0 {
-		t.Fatalf("fixture has blocker: %+v %v", preflight, err)
-	}
-	// DeleteAccount calls its clock after the optimistic captain read and before
-	// opening its write transaction. Add the captain at that exact boundary.
-	fired := false
-	var hookErr error
-	clock.hook = func() {
-		fired = true
-		hookErr = database.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
-			if _, err := tx.ExecContext(c, "INSERT INTO teams(id,name,created_at,updated_at) VALUES(1000,'New captain team',?,?)", clock.now.Format(time.RFC3339Nano), clock.now.Format(time.RFC3339Nano)); err != nil {
-				return err
-			}
-			_, err := tx.ExecContext(c, "INSERT INTO team_memberships(team_id,user_id,role,joined_at) VALUES(1000,?,'captain',?)", owner.ID, clock.now.Format(time.RFC3339Nano))
-			return err
-		})
-	}
-	_, err = service.DeleteAccount(ctx, DeleteAccountInput{Password: "Password123!@#"})
-	if hookErr != nil || !fired {
-		t.Fatalf("race boundary hook failed: fired=%v err=%v", fired, hookErr)
-	}
-	personalPatchStatus(t, err, http.StatusBadRequest)
-	current, err := service.Store().GetByID(ctx.Context, owner.ID)
-	if err != nil || current == nil || !current.IsActive || current.Email != owner.Email {
-		t.Fatalf("captain account anonymized: %+v %v", current, err)
-	}
-	session, err := service.sessions.Lookup(ctx.Context, ctx.SessionToken)
-	if err != nil || session == nil {
-		t.Fatalf("rejected deletion revoked session: %+v %v", session, err)
-	}
-	if countOf(t, database, "SELECT COUNT(*) FROM team_memberships WHERE team_id=1000 AND user_id=? AND role='captain'", owner.ID) != 1 {
-		t.Fatal("rejected deletion removed captain membership")
-	}
-}
-
 func TestGameDeletionPreservesUnfinishedActivitySignups(t *testing.T) {
-	for _, activity := range []struct{ table, signups, foreign string }{{"scrims", "scrim_signups", "scrim_id"}, {"tournaments", "individual_signups", "tournament_id"}} {
+	for _, activity := range []struct{ table, signups, foreign string }{{"tournaments", "individual_signups", "tournament_id"}} {
 		for _, state := range []string{"draft", "published", "finished", "cancelled"} {
 			t.Run(activity.table+"/"+state, func(t *testing.T) {
 				database, service, _, owner, ctx := personalPatchFixture(t)

@@ -61,8 +61,8 @@ useHead({ title: "注销账号 · SJTU-OW", meta: [{ name: "robots", content: "n
           <p class="font-semibold">注销后不能恢复。</p>
           <ul class="mt-2 list-[square] pl-5">
             <li>邮箱、游戏 ID、联系方式会被删除，昵称改为「已注销用户」</li>
-            <li>你会退出所有战队，内战报名会被取消</li>
-            <li>已经提交的赛事报名名单会保留提交时的记录；你署名的文章会保留，署名显示「已注销用户」</li>
+            <li>未开始的活动报名会被取消，也会移出所有成员分组</li>
+            <li>你署名的文章会保留，署名显示「已注销用户」</li>
             <li>之后可以重新注册一个新账号</li>
           </ul>
         </div>

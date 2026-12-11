@@ -53,12 +53,12 @@ func TestGenerateCSV(t *testing.T) {
 	events := []Event{
 		{
 			When:    time.Date(2026, 10, 5, 19, 0, 0, 0, time.UTC),
-			Kind:    "内战",
-			Title:   "周五内战第一场",
+			Kind:    "活动",
+			Title:   "周末社区活动第一场",
 			Status:  "已结束",
 			Entries: 12,
 			Players: 10,
-			URL:     "https://sjtu.example/scrims/1/",
+			URL:     "https://sjtu.example/tournaments/1/",
 		},
 	}
 
@@ -67,16 +67,15 @@ func TestGenerateCSV(t *testing.T) {
 		t.Fatalf("GenerateCSV failed: %v", err)
 	}
 
-	// 检查 UTF-8 BOM
 	if !bytes.HasPrefix(data, []byte{0xEF, 0xBB, 0xBF}) {
 		t.Errorf("expected UTF-8 BOM prefix")
 	}
 
 	csvStr := string(data)
-	if !strings.Contains(csvStr, "周五内战第一场") {
+	if !strings.Contains(csvStr, "周末社区活动第一场") {
 		t.Errorf("CSV missing event title")
 	}
-	if !strings.Contains(csvStr, "内战") {
+	if !strings.Contains(csvStr, "活动") {
 		t.Errorf("CSV missing event kind")
 	}
 }
@@ -100,7 +99,7 @@ func TestQueryTotalsAndEvents(t *testing.T) {
 	}
 
 	// 初始空库，汇总值应当均为 0
-	if totals.Members != 0 || totals.Scrims != 0 {
+	if totals.Members != 0 || totals.Tournaments != 0 {
 		t.Errorf("expected 0 totals on empty DB, got %+v", totals)
 	}
 }

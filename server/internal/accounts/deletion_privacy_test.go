@@ -130,45 +130,28 @@ func TestDeletionFailureRollsBackAvatarAndHeldLetterCleanup(t *testing.T) {
 	}
 }
 
-func TestDeletionPreservesCompletedAdhocSnapshotsAndLeavesOngoingTeams(t *testing.T) {
+func TestDeletionRemovesIndividualSignupsAndGroupMemberships(t *testing.T) {
 	d, svc, _, owner, ctx := personalPatchFixture(t)
-	states := []string{"draft", "published", "finished", "cancelled"}
 	if err := d.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
-		for i, state := range states {
-			id := int64(100 + i)
-			if _, err := tx.ExecContext(c, `INSERT INTO tournaments(id,title,status,registration_mode,created_at,updated_at) VALUES(?,'历史赛事',?,'individual','2026-01-01','2026-01-01')`, id, state); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(c, `INSERT INTO registrations(id,tournament_id,status,team_name,submitted_at,created_at,updated_at) VALUES(?,?,'approved','历史临时队','2026-01-01','2026-01-01','2026-01-01')`, id, id); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(c, `INSERT INTO registration_members(registration_id,tournament_id,user_id,nickname,battletag,is_active) VALUES(?,?,?,'冻结昵称','Frozen#1234',1)`, id, id, owner.ID); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(c, `INSERT INTO individual_signups(tournament_id,user_id,registration_id,role_tank,created_at,updated_at) VALUES(?,?,?,1,'2026-01-01','2026-01-01')`, id, owner.ID, id); err != nil {
-				return err
-			}
+		if _, err := tx.ExecContext(c, `INSERT INTO tournaments(id,title,status,registration_mode,created_at,updated_at) VALUES(100,'周末活动','published','individual','2026-01-01','2026-01-01')`); err != nil {
+			return err
 		}
-		return nil
+		if _, err := tx.ExecContext(c, `INSERT INTO individual_signups(tournament_id,user_id,role_tank,created_at,updated_at) VALUES(100,?,1,'2026-01-01','2026-01-01')`, owner.ID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(c, `INSERT INTO member_groups(id,name,created_at,updated_at) VALUES(1,'干部','2026-01-01','2026-01-01')`); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(c, `INSERT INTO member_group_memberships(group_id,user_id,title,sort_order) VALUES(1,?,'社长',0)`, owner.ID)
+		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.DeleteAccount(ctx, DeleteAccountInput{Password: "Password123!@#"}); err != nil {
 		t.Fatal(err)
 	}
-	for i, state := range states {
-		id := int64(100 + i)
-		if state == "draft" || state == "published" {
-			if countOf(t, d, `SELECT COUNT(*) FROM registration_members WHERE registration_id=?`, id) != 0 || countOf(t, d, `SELECT COUNT(*) FROM registrations WHERE id=? AND status='withdrawn'`, id) != 1 {
-				t.Fatalf("ongoing %s team was not left", state)
-			}
-		} else {
-			if countOf(t, d, `SELECT COUNT(*) FROM registration_members WHERE registration_id=? AND nickname='冻结昵称' AND battletag='Frozen#1234'`, id) != 1 || countOf(t, d, `SELECT COUNT(*) FROM registrations WHERE id=? AND status='approved' AND roster_version=1`, id) != 1 {
-				t.Fatalf("completed %s frozen snapshot changed", state)
-			}
-		}
-	}
-	if countOf(t, d, `SELECT COUNT(*) FROM individual_signups WHERE user_id=?`, owner.ID) != 0 {
-		t.Fatal("own individual signups survived deletion")
+	if countOf(t, d, `SELECT COUNT(*) FROM individual_signups WHERE user_id=?`, owner.ID) != 0 ||
+		countOf(t, d, `SELECT COUNT(*) FROM member_group_memberships WHERE user_id=?`, owner.ID) != 0 {
+		t.Fatal("own individual signups or group memberships survived deletion")
 	}
 }

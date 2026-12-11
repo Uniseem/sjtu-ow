@@ -18,13 +18,13 @@ const viewer = useViewer()
         <div class="c-footer__links">
           <nav class="c-footer__col font-nav" aria-label="社区">
             <h2 class="c-eyebrow">社区</h2>
-            <a href="/news/">社区资讯</a>
-            <a href="/members/">成员展示</a>
+            <a href="/news/">新闻</a>
             <a href="/teams/">战队</a>
+            <a href="/members/">成员</a>
           </nav>
           <nav class="c-footer__col font-nav" aria-label="参与">
             <h2 class="c-eyebrow">参与</h2>
-            <a href="/tournaments/">赛事</a>
+            <a href="/tournaments/">活动</a>
             <a href="/submit/">我要投稿</a>
           </nav>
           <nav class="c-footer__col font-nav" aria-label="账号">
@@ -33,7 +33,6 @@ const viewer = useViewer()
               <a v-if="runsAdmin(viewer.user)" href="/admin/" data-admin-link>管理后台</a>
               <a href="/me/">个人中心</a>
               <a href="/me/registrations/">我的报名</a>
-              <a href="/me/teams/">我的战队</a>
             </template>
             <template v-else>
               <a href="/accounts/login/">登录</a>

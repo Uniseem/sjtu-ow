@@ -1,67 +1,37 @@
-// Package tournaments 是赛事域（12 号文档 5、规则 R109–R143）：赛事的生命周期、整队报名的
-// 预检/快照/状态机、个人报名与编队（散人池）、改期与提醒。
 package tournaments
 
-import "time"
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"time"
 
-// 赛事状态。
+	"github.com/Uniseem/sjtu-ow/server/internal/app"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
+)
+
 const (
 	StatusDraft     = "draft"
 	StatusPublished = "published"
 	StatusFinished  = "finished"
 	StatusCancelled = "cancelled"
-)
 
-// 报名方式（一项赛事只有一种，规则 111）。
-const (
-	ModeIndividual = "individual"
-	ModeTeam       = "team"
-)
-
-// 报名状态。待审和已通过占名额。
-const (
-	RegPending   = "pending"
-	RegApproved  = "approved"
-	RegRejected  = "rejected"
-	RegWithdrawn = "withdrawn"
-)
-
-// 状态日志里的操作。
-const (
-	ActSubmit     = "submit"
-	ActResubmit   = "resubmit"
-	ActSyncRoster = "sync_roster"
-	ActApprove    = "approve"
-	ActReject     = "reject"
-	ActRevoke     = "revoke"
-	ActWithdraw   = "withdraw"
-	ActFormTeam   = "form_team"
-	ActMemberLeft = "member_left"
-	ActDissolve   = "dissolve"
-)
-
-// 操作方。
-const (
-	ActorCaptain = "captain"
-	ActorAdmin   = "admin"
-	ActorSystem  = "system"
-	ActorMember  = "member"
-)
-
-const (
-	// TeamNameMax 临时队伍名上限（规则 130）。
-	TeamNameMax = 16
-	// NoteMax 驳回备注上限（规则 125）。
-	NoteMax = 300
-	// NotifyNoteMax 「通知报名的人」的说明上限（规则 137）。
 	NotifyNoteMax = 500
-	// ReminderGrace 提醒落在窗口内保存的，至少推迟这么久再发（规则 139）。
 	ReminderGrace = 10 * time.Minute
-	// AutoApproveNote 自动通过写进日志的备注。
-	AutoApproveNote = "自动通过"
 )
 
-// Tournament 是一项赛事。
+var (
+	shanghai    = time.FixedZone("Asia/Shanghai", 8*3600)
+	phaseLabels = map[string]string{"open": "报名中", "upcoming": "即将开始报名", "closed": "已截止", "finished": "已结束", "cancelled": "已取消"}
+)
+
+type ViewerBuilder func(ctx context.Context, userID int64) (*app.Viewer, error)
+type CalendarAddressReader func(*app.Ctx) (url, webcal string, err error)
+
+type ModerationSink interface {
+	Submit(ctx context.Context, targetType string, targetID int64, field, text, url string, authorID int64) error
+}
+
 type Tournament struct {
 	ID                   int64      `json:"id"`
 	Title                string     `json:"title"`
@@ -72,11 +42,7 @@ type Tournament struct {
 	StartsAt             *time.Time `json:"starts_at"`
 	RegistrationOpensAt  *time.Time `json:"registration_opens_at"`
 	RegistrationClosesAt *time.Time `json:"registration_closes_at"`
-	RosterMin            int        `json:"roster_min"`
-	RosterMax            int        `json:"roster_max"`
 	SjtuOnly             bool       `json:"sjtu_only"`
-	RegistrationMode     string     `json:"registration_mode"`
-	AutoApprove          bool       `json:"auto_approve"`
 	Status               string     `json:"status"`
 	CreatedBy            *int64     `json:"created_by,omitempty"`
 	PublishedAt          *time.Time `json:"published_at,omitempty"`
@@ -88,7 +54,6 @@ type Tournament struct {
 	UpdatedAt            time.Time  `json:"updated_at"`
 }
 
-// Phase 赛事在列表页属于哪一组（设计 8.2）。
 func (t *Tournament) Phase(now time.Time) string {
 	switch t.Status {
 	case StatusFinished:
@@ -96,10 +61,7 @@ func (t *Tournament) Phase(now time.Time) string {
 	case StatusCancelled:
 		return "cancelled"
 	}
-	if t.RegistrationOpensAt == nil || t.RegistrationClosesAt == nil {
-		return "upcoming"
-	}
-	if now.Before(*t.RegistrationOpensAt) {
+	if t.RegistrationOpensAt == nil || t.RegistrationClosesAt == nil || now.Before(*t.RegistrationOpensAt) {
 		return "upcoming"
 	}
 	if !now.After(*t.RegistrationClosesAt) {
@@ -108,89 +70,258 @@ func (t *Tournament) Phase(now time.Time) string {
 	return "closed"
 }
 
-// RegistrationOpen 现在能不能报名。
 func (t *Tournament) RegistrationOpen(now time.Time) bool {
 	return t.Status == StatusPublished && t.Phase(now) == "open"
 }
 
-// IsPublic 草稿对前台不可达（设计 8.2）。
 func (t *Tournament) IsPublic() bool { return t.Status != StatusDraft }
 
-// TakesTeams 整队报名。
-func (t *Tournament) TakesTeams() bool { return t.RegistrationMode == ModeTeam }
-
-// TakesIndividuals 个人报名。
-func (t *Tournament) TakesIndividuals() bool { return t.RegistrationMode == ModeIndividual }
-
-// Registration 是一支队对一项赛事的一次报名；TeamID 为空是临时队伍。
-type Registration struct {
-	StatusLabel   string    `json:"status_label"`
+type IndividualSignup struct {
 	ID            int64     `json:"id"`
 	TournamentID  int64     `json:"tournament_id"`
-	TeamID        *int64    `json:"team_id"`
-	Status        string    `json:"status"`
-	TeamName      string    `json:"team_name"`
-	RosterVersion int64     `json:"roster_version"`
-	SubmittedBy   *int64    `json:"submitted_by,omitempty"`
-	SubmittedAt   time.Time `json:"submitted_at"`
-	StatusNote    string    `json:"status_note"`
+	UserID        int64     `json:"user_id"`
+	GameAccountID *int64    `json:"game_account_id"`
+	RoleTank      bool      `json:"role_tank"`
+	RoleDamage    bool      `json:"role_damage"`
+	RoleSupport   bool      `json:"role_support"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
 
-// Active 待审和已通过占名额。
-func (r *Registration) Active() bool { return r.Status == RegPending || r.Status == RegApproved }
+type SignupView struct {
+	ID            int64     `json:"id"`
+	GameAccountID *int64    `json:"game_account_id"`
+	Roles         []string  `json:"roles"`
+	CreatedAt     time.Time `json:"created_at"`
+}
 
-// Adhoc 临时队伍（管理员从散人池编的）。
-func (r *Registration) Adhoc() bool { return r.TeamID == nil }
+type Card struct {
+	ID                   int64      `json:"id"`
+	Title                string     `json:"title"`
+	Summary              string     `json:"summary"`
+	CoverImageID         *int64     `json:"cover_image_id"`
+	DefaultCoverImageID  *int64     `json:"default_cover_image_id"`
+	StartsAt             *time.Time `json:"starts_at"`
+	RegistrationOpensAt  *time.Time `json:"registration_opens_at"`
+	RegistrationClosesAt *time.Time `json:"registration_closes_at"`
+	SjtuOnly             bool       `json:"sjtu_only"`
+	Status               string     `json:"status"`
+	Phase                string     `json:"phase"`
+	SignupCount          int        `json:"signup_count"`
+}
 
-// RosterMember 是名单快照里的一个人。
-type RosterMember struct {
-	RankLabels    []string `json:"rank_labels"`
-	RankSummary   string   `json:"rank_summary"`
-	ID            int64    `json:"id"`
+type Group struct {
+	Phase       string `json:"phase"`
+	Label       string `json:"label"`
+	Tournaments []Card `json:"tournaments"`
+}
+
+type ViewerState struct {
+	ParticipantContact string      `json:"participant_contact,omitempty"`
+	RegistrationOpen   bool        `json:"registration_open"`
+	MySignup           *SignupView `json:"my_signup"`
+	IndividualProblems []string    `json:"individual_problems"`
+	IsManager          bool        `json:"is_manager"`
+}
+
+type RelatedArticle struct {
+	ID               int64      `json:"id"`
+	Title            string     `json:"title"`
+	Slug             string     `json:"slug"`
+	URL              string     `json:"url"`
+	FirstPublishedAt *time.Time `json:"first_published_at"`
+}
+
+type PoolEntry struct {
+	AvatarImageID *int64   `json:"avatar_image_id"`
+	SignupID      int64    `json:"signup_id"`
 	UserID        int64    `json:"user_id"`
-	GameAccountID *int64   `json:"game_account_id"`
 	Nickname      string   `json:"nickname"`
-	Battletag     string   `json:"battletag"`
-	IsSJTU        bool     `json:"is_sjtu"`
-	RankTank      *int     `json:"rank_tank"`
-	RankDamage    *int     `json:"rank_damage"`
-	RankSupport   *int     `json:"rank_support"`
-	IsCaptain     bool     `json:"is_captain"`
-	Active        bool     `json:"is_active"`
+	Roles         []string `json:"roles"`
 }
 
-// StatusLog 是一条状态日志。
-type StatusLog struct {
-	ActionLabel     string    `json:"action_label"`
-	FromStatusLabel string    `json:"from_status_label"`
-	ToStatusLabel   string    `json:"to_status_label"`
-	ActorTypeLabel  string    `json:"actor_type_label"`
-	ID              int64     `json:"id"`
-	Action          string    `json:"action"`
-	FromStatus      string    `json:"from_status"`
-	ToStatus        string    `json:"to_status"`
-	ActorType       string    `json:"actor_type"`
-	ActorUserID     *int64    `json:"actor_user_id,omitempty"`
-	RosterVersion   int64     `json:"roster_version"`
-	Note            string    `json:"note"`
-	CreatedAt       time.Time `json:"created_at"`
+type PoolView struct {
+	Total   int         `json:"total"`
+	Tank    int         `json:"tank"`
+	Damage  int         `json:"damage"`
+	Support int         `json:"support"`
+	Entries []PoolEntry `json:"entries"`
 }
 
-// IndividualSignup 是散人池里的一个人。
-type IndividualSignup struct {
-	ID             int64     `json:"id"`
-	TournamentID   int64     `json:"tournament_id"`
-	UserID         int64     `json:"user_id"`
-	GameAccountID  *int64    `json:"game_account_id"`
-	RoleTank       bool      `json:"role_tank"`
-	RoleDamage     bool      `json:"role_damage"`
-	RoleSupport    bool      `json:"role_support"`
-	RegistrationID *int64    `json:"registration_id"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+type Page struct {
+	Tournament          *Tournament      `json:"tournament"`
+	Phase               string           `json:"phase"`
+	PhaseLabel          string           `json:"phase_label"`
+	Pool                *PoolView        `json:"pool,omitempty"`
+	Viewer              ViewerState      `json:"viewer"`
+	Card                Card             `json:"card"`
+	BodyHTML            string           `json:"body_html"`
+	DefaultCoverImageID *int64           `json:"default_cover_image_id"`
+	Articles            []RelatedArticle `json:"articles"`
 }
 
-// Placed 已被编入队伍。
-func (s *IndividualSignup) Placed() bool { return s.RegistrationID != nil }
+type AdminRow struct {
+	Card
+	Missing            []string `json:"missing"`
+	CanDelete          bool     `json:"can_delete"`
+	EveryoneNotices    int      `json:"everyone_notices"`
+	ParticipantNotices int      `json:"participant_notices"`
+}
+
+type AdminDetail struct {
+	CreatorNickname   string      `json:"creator_nickname"`
+	RegistrationCount int         `json:"registration_count"`
+	Tournament        *Tournament `json:"tournament"`
+	Missing           []string    `json:"missing"`
+	HasEntries        bool        `json:"has_entries"`
+	CanDelete         bool        `json:"can_delete"`
+}
+
+type Changes struct {
+	Title                *string `json:"title,omitempty"`
+	Summary              *string `json:"summary,omitempty"`
+	Description          *string `json:"description,omitempty"`
+	CoverImageID         *int64  `json:"cover_image_id,omitempty"`
+	RemoveCover          *bool   `json:"remove_cover,omitempty"`
+	StartsAt             *string `json:"starts_at,omitempty"`
+	RegistrationOpensAt  *string `json:"registration_opens_at,omitempty"`
+	RegistrationClosesAt *string `json:"registration_closes_at,omitempty"`
+	SjtuOnly             *bool   `json:"sjtu_only,omitempty"`
+	ParticipantContact   *string `json:"participant_contact,omitempty"`
+}
+
+type EditValues struct {
+	Title                string     `json:"title"`
+	Summary              string     `json:"summary"`
+	Description          string     `json:"description"`
+	CoverImageID         *int64     `json:"cover_image_id"`
+	StartsAt             *time.Time `json:"starts_at"`
+	RegistrationOpensAt  *time.Time `json:"registration_opens_at"`
+	RegistrationClosesAt *time.Time `json:"registration_closes_at"`
+	SjtuOnly             bool       `json:"sjtu_only"`
+	ParticipantContact   string     `json:"participant_contact"`
+}
+
+type SaveResult struct {
+	Version int64               `json:"version"`
+	Saved   []string            `json:"saved"`
+	Fields  map[string][]string `json:"fields,omitempty"`
+	SavedAt time.Time           `json:"saved_at"`
+	Values  EditValues          `json:"values"`
+}
+
+type BoardEntry struct {
+	SignupID    int64    `json:"signup_id"`
+	UserID      int64    `json:"user_id"`
+	Nickname    string   `json:"nickname"`
+	Battletag   string   `json:"battletag"`
+	Roles       []string `json:"roles"`
+	RankTank    *int     `json:"rank_tank"`
+	RankDamage  *int     `json:"rank_damage"`
+	RankSupport *int     `json:"rank_support"`
+	IsActive    bool     `json:"is_active"`
+	IsSJTU      bool     `json:"is_sjtu"`
+}
+
+type Board struct {
+	Tournament *Card        `json:"tournament"`
+	Entries    []BoardEntry `json:"entries"`
+}
+
+func nullTime(ns sql.NullString) *time.Time {
+	if !ns.Valid || ns.String == "" {
+		return nil
+	}
+	t, err := db.ParseUTC(ns.String)
+	if err != nil {
+		return nil
+	}
+	return &t
+}
+
+func parseTime(s string) time.Time { t, _ := db.ParseUTC(s); return t }
+
+func timeArg(t *time.Time) any {
+	if t == nil {
+		return nil
+	}
+	return db.FormatUTC(*t)
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func idArg(p *int64) any {
+	if p == nil {
+		return nil
+	}
+	return *p
+}
+
+const tournamentCols = `id, title, summary, description, cover_image_id, starts_at, registration_opens_at,
+	registration_closes_at, sjtu_only, status, created_by, published_at, reminder_sent_at, moved_from,
+	participant_contact, version, created_at, updated_at`
+
+func scanTournament(row interface{ Scan(...any) error }) (*Tournament, error) {
+	var t Tournament
+	var cover, by sql.NullInt64
+	var starts, opens, closes, published, reminded, moved sql.NullString
+	var sjtu int
+	var created, updated string
+	if err := row.Scan(&t.ID, &t.Title, &t.Summary, &t.Description, &cover, &starts, &opens, &closes,
+		&sjtu, &t.Status, &by, &published, &reminded, &moved, &t.ParticipantContact, &t.Version, &created, &updated); err != nil {
+		return nil, err
+	}
+	if cover.Valid {
+		v := cover.Int64
+		t.CoverImageID = &v
+	}
+	if by.Valid {
+		v := by.Int64
+		t.CreatedBy = &v
+	}
+	t.StartsAt, t.RegistrationOpensAt, t.RegistrationClosesAt = nullTime(starts), nullTime(opens), nullTime(closes)
+	t.PublishedAt, t.ReminderSentAt, t.MovedFrom = nullTime(published), nullTime(reminded), nullTime(moved)
+	t.SjtuOnly = sjtu == 1
+	t.CreatedAt, t.UpdatedAt = parseTime(created), parseTime(updated)
+	return &t, nil
+}
+
+func GetTournament(ctx context.Context, q db.DBTX, id int64) (*Tournament, error) {
+	t, err := scanTournament(q.QueryRowContext(ctx, `SELECT `+tournamentCols+` FROM tournaments WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return t, err
+}
+
+func HomeCandidates(ctx context.Context, q db.DBTX) ([]*Tournament, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+tournamentCols+` FROM tournaments WHERE status IN ('published','finished')
+ ORDER BY CASE status WHEN 'published' THEN 0 ELSE 1 END,
+ CASE WHEN status='finished' THEN starts_at ELSE registration_opens_at END DESC,
+ registration_opens_at DESC,CASE WHEN status='published' THEN id END DESC,id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []*Tournament{}
+	finished := false
+	for rows.Next() {
+		t, err := scanTournament(rows)
+		if err != nil {
+			return nil, err
+		}
+		if t.Status == StatusFinished {
+			if finished {
+				continue
+			}
+			finished = true
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}

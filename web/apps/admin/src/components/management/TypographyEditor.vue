@@ -98,7 +98,7 @@ const numericFields = [{ key: 'size_rem', label: '字号（rem）', step: '0.001
         <h2 class="p-h2">赛事公告：2026 春季赛报名开启</h2>
         <p >正文示例：本次比赛面向全体交大学生与校友，报名时请填写一个游戏 ID 与一种联系方式。守望先锋，启动。</p>
         <h3 class="p-h3">分组结果</h3>
-        <p class="p-code">Genji#51234 · Tracer#12345 · 分队 A</p>
+        <p class="p-code">Genji#51234 · Tracer#12345</p>
         <h4 class="p-h4">数据</h4>
         <p class="p-numeric">钻石 3 · 3250 分 · 12 胜 8 负 · 2026-09-16 19:30</p>
         <p><button type="button" class="p-button">报名</button></p>

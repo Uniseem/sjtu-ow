@@ -59,13 +59,6 @@ var (
 	// AccountDeleteTry 注销时重输密码尝试：每人每小时 5 次（规则 28/223）。
 	AccountDeleteTry = Decl{Name: "account_delete_try", Kind: PerUser, N: 5, Window: time.Hour}
 
-	// TeamApply 申请入队：每人每天 20 次（附录 C「业务操作限流」）
-	TeamApply = Decl{Name: "team_apply", Kind: PerUser, N: 20, Window: 24 * time.Hour}
-
-	// TeamCreate 创建战队：每人每天 3 次（附录 C；现行站只数表单填对了的那几次，
-	// 新栈在服务层同样只对「通过了校验的」计数——M5 落地时接）
-	TeamCreate = Decl{Name: "team_create", Kind: PerUser, N: 3, Window: 24 * time.Hour}
-
 	// CommentCreate 发表/编辑评论：每人每分钟 3 条 + 每天 100 条（附录 C、设计 5.6）
 	CommentCreateMinute = Decl{Name: "comment_create_minute", Kind: PerUser, N: 3, Window: time.Minute}
 	CommentCreateDaily  = Decl{Name: "comment_create_daily", Kind: PerUser, N: 100, Window: 24 * time.Hour}

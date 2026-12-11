@@ -49,7 +49,7 @@ watch(() => [props.current, props.nav], async () => {
         <div class="flex min-w-0 flex-col gap-10">
           <div id="profile-incomplete">
             <div v-if="gaps.length" class="c-notice c-notice--warn" role="status">
-              <CIcon name="alert" /><div class="c-notice__body"><p class="font-semibold">资料尚未完整，报名赛事和内战前需要补全：</p><ul class="mt-1 list-[square] pl-5"><li v-for="gap in gaps" :key="gap.href"><a :href="gap.href">{{ gap.label }}</a><span class="text-fg-2"> — {{ gap.hint }}</span></li></ul></div>
+              <CIcon name="alert" /><div class="c-notice__body"><p class="font-semibold">资料尚未完整，报名活动前需要补全：</p><ul class="mt-1 list-[square] pl-5"><li v-for="gap in gaps" :key="gap.href"><a :href="gap.href">{{ gap.label }}</a><span class="text-fg-2"> — {{ gap.hint }}</span></li></ul></div>
             </div>
           </div>
           <div v-if="waiting" class="c-notice c-notice--info" role="status" data-held-reminder><CIcon name="info" /><div class="c-notice__body">有 {{ waiting }} 件事的信还没决定发不发。<a href="/letters/" class="c-link">去看看</a></div></div>

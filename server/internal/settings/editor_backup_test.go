@@ -2,12 +2,10 @@ package settings
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -100,7 +98,7 @@ func TestEditorVersionedPartialSaveKeepsInvalidAndUnsubmittedFields(t *testing.T
 	if saved.Values.SiteDescription != "社团介绍" || saved.Values.SmtpPort != old.SmtpPort {
 		t.Fatal("partial save changed rejected field or missed normalization")
 	}
-	if saved.Values.FromName != old.FromName || saved.Values.TeamMaxMembers != old.TeamMaxMembers {
+	if saved.Values.FromName != old.FromName || saved.Values.MaxGameAccounts != old.MaxGameAccounts {
 		t.Fatal("partial save reset unrelated settings")
 	}
 	var audit map[string]any
@@ -395,65 +393,5 @@ func TestSettingsAndBackupRoutesRejectVisitorsDisabledAndNonSuperusers(t *testin
 				t.Fatalf("%s %s=%d want=%d body=%s", route.Method, route.Pattern, response.Code, want, response.Body.String())
 			}
 		}
-	}
-}
-func TestLegacyEncryptedSettingsAndBackupCredentialsRemainByteIdentical(t *testing.T) {
-	e := newEditorEnv(t)
-	legacy, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "legacy.sqlite"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer legacy.Close()
-	_, err = legacy.Exec(`CREATE TABLE core_sitesettings(id INTEGER PRIMARY KEY,site_description TEXT,from_name TEXT,email_subject_prefix TEXT,smtp_host TEXT,smtp_port INTEGER,smtp_security TEXT,smtp_username TEXT,smtp_password TEXT,from_address TEXT,founded_on TEXT,default_share_image_id INTEGER,qq_group_url TEXT,team_max_members INTEGER,team_max_captained INTEGER,tournament_reminder_hours INTEGER,scrim_reminder_hours INTEGER,moderation_api_key TEXT,backup_s3_enabled INTEGER,backup_s3_endpoint TEXT,backup_s3_region TEXT,backup_s3_bucket TEXT,backup_s3_prefix TEXT,backup_s3_access_key_id TEXT,backup_s3_secret_access_key TEXT)`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	smtp, err := crypto.Encrypt(editorFieldKey, "old-smtp-test-secret")
-	if err != nil {
-		t.Fatal(err)
-	}
-	ai, err := crypto.Encrypt(editorFieldKey, "old-ai-test-secret")
-	if err != nil {
-		t.Fatal(err)
-	}
-	backup, err := crypto.Encrypt(editorFieldKey, "old-s3-test-secret")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = legacy.Exec(`INSERT INTO core_sitesettings VALUES(1,'旧站','社团','[社团]','smtp.example.test',465,'ssl','mailer',?,'site@example.test','2020-01-01',NULL,'https://example.test/group',10,3,24,2,?,1,'https://storage.example.test','auto','club','archive/','access-id',?)`, smtp, ai, backup)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := ImportLegacySettings(e.ctx.Context, e.d, legacy); err != nil {
-		t.Fatal(err)
-	}
-	if err := ImportLegacyBackupSettings(e.ctx.Context, e.d, legacy); err != nil {
-		t.Fatal(err)
-	}
-	if e.column(`SELECT smtp_password FROM site_settings WHERE id=1`) != smtp || e.column(`SELECT moderation_api_key FROM site_settings WHERE id=1`) != ai || e.column(`SELECT secret_access_key FROM backup_settings WHERE id=1`) != backup {
-		t.Fatal("legacy import rewrote credential ciphertext")
-	}
-	config, enabled, _, err := e.service.StorageConfig(e.ctx.Context)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !enabled || config.SecretAccessKey != "old-s3-test-secret" {
-		t.Fatal("imported encrypted storage credential cannot be used internally")
-	}
-	dto, err := e.service.Get(e.ctx.Context)
-	if err != nil {
-		t.Fatal(err)
-	}
-	page, _, err := e.service.getBackupWith(e.ctx.Context, e.d.ReadPool())
-	if err != nil {
-		t.Fatal(err)
-	}
-	jsonWithoutSecrets(t, []any{dto, page}, smtp, ai, backup, "old-smtp-test-secret", "old-ai-test-secret", "old-s3-test-secret")
-	var unchanged string
-	if err := legacy.QueryRow(`SELECT backup_s3_secret_access_key FROM core_sitesettings WHERE id=1`).Scan(&unchanged); err != nil {
-		t.Fatal(err)
-	}
-	if unchanged != backup {
-		t.Fatal("import wrote the old database")
 	}
 }

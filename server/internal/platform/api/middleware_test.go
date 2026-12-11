@@ -392,26 +392,26 @@ func TestHourlyLimitUsesHourSlice(t *testing.T) {
 	}
 }
 
-// 「每天 3 次」按天片计：过了两小时仍是今天，第 4 次还是 429。
+// 「每天 5 次」按天片计：过了两小时仍是今天，第 6 次还是 429。
 func TestDailyLimitUsesDaySlice(t *testing.T) {
 	d := newTestDB(t)
 	clk := &mutClock{t: time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)}
 	g := &Registry{}
-	Post(g, "/api/teams", Member, func(*app.Ctx, struct{}) (struct{}, error) {
+	Post(g, "/api/avatars", Member, func(*app.Ctx, struct{}) (struct{}, error) {
 		return struct{}{}, nil
-	}, Limit(ratelimit.TeamCreate))
+	}, Limit(ratelimit.AvatarUpload))
 	h := g.Handler(testResolve, WithLimiter(ratelimit.NewEnforcer(d, clk)))
-	for i := 1; i <= 3; i++ {
-		if rec := postJSON(t, h, "/api/teams", `{}`, nil); rec.Code != 200 {
+	for i := 1; i <= 5; i++ {
+		if rec := postJSON(t, h, "/api/avatars", `{}`, nil); rec.Code != 200 {
 			t.Fatalf("第 %d 次应 200：%d", i, rec.Code)
 		}
 	}
 	clk.Set(clk.Now().Add(2 * time.Hour))
-	if rec := postJSON(t, h, "/api/teams", `{}`, nil); rec.Code != http.StatusTooManyRequests {
-		t.Fatalf("同一天里第 4 次应 429：%d", rec.Code)
+	if rec := postJSON(t, h, "/api/avatars", `{}`, nil); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("同一天里第 6 次应 429：%d", rec.Code)
 	}
 	clk.Set(time.Date(2026, 10, 9, 0, 0, 1, 0, time.UTC))
-	if rec := postJSON(t, h, "/api/teams", `{}`, nil); rec.Code != 200 {
+	if rec := postJSON(t, h, "/api/avatars", `{}`, nil); rec.Code != 200 {
 		t.Fatalf("下一天应重新 200：%d", rec.Code)
 	}
 }

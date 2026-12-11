@@ -56,11 +56,10 @@ type QueryResult struct {
 // this stable even before a given action has occurred, so the filter is a
 // complete directory rather than a history-dependent subset.
 var ActionCatalog = []string{
-	"tournaments.publish", "tournaments.finish", "tournaments.cancel", "tournaments.arrange",
-	"scrims.publish", "scrims.finish", "scrims.cancel", "scrims.select", "scrims.generate", "scrims.save_teams",
-	"teams.assign_captain", "teams.disband", "tournaments.announce", "scrims.announce", "articles.announce",
-	"users.deactivate", "users.reactivate", "tournaments.notify_participants", "scrims.notify_participants",
-	"tournaments.export_registrations", "moderation.handle", "moderation.ask_author",
+	"tournaments.publish", "tournaments.finish", "tournaments.cancel",
+	"tournaments.announce", "articles.announce",
+	"users.deactivate", "users.reactivate", "tournaments.notify_participants",
+	"moderation.handle", "moderation.ask_author",
 	"wagtail.create", "wagtail.edit", "wagtail.delete", "wagtail.apitoken.create", "wagtail.apitoken.revoke",
 	"wagtail.publish", "wagtail.publish.scheduled", "wagtail.unpublish", "wagtail.unpublish.scheduled",
 	"wagtail.lock", "wagtail.unlock", "wagtail.moderation.approve", "wagtail.moderation.reject",
@@ -168,7 +167,7 @@ func Query(ctx context.Context, q db.DBTX, in QueryInput) (*QueryResult, error) 
 		SELECT a.id, a.actor_id, a.action, a.object_type, a.object_id, a.data, a.created_at,
 		       COALESCE(u.nickname, ''), COALESCE(u.email, ''),
  COALESCE(json_extract(a.data,'$.label'),json_extract(a.data,'$.title'),json_extract(a.data,'$.name'),
- CASE a.object_type WHEN 'article' THEN (SELECT title FROM pages WHERE id=a.object_id) WHEN 'page' THEN (SELECT title FROM pages WHERE id=a.object_id) WHEN 'team' THEN (SELECT name FROM teams WHERE id=a.object_id) WHEN 'user' THEN (SELECT nickname FROM users WHERE id=a.object_id) WHEN 'tournament' THEN (SELECT title FROM tournaments WHERE id=a.object_id) WHEN 'scrim' THEN (SELECT title FROM scrims WHERE id=a.object_id) WHEN 'registration' THEN (SELECT team_name FROM registrations WHERE id=a.object_id) WHEN 'member_group' THEN (SELECT name FROM member_groups WHERE id=a.object_id) WHEN 'font' THEN (SELECT display_name FROM font_families WHERE id=a.object_id) ELSE NULL END,a.object_type || ' #' || a.object_id)
+ CASE a.object_type WHEN 'article' THEN (SELECT title FROM pages WHERE id=a.object_id) WHEN 'page' THEN (SELECT title FROM pages WHERE id=a.object_id) WHEN 'user' THEN (SELECT nickname FROM users WHERE id=a.object_id) WHEN 'tournament' THEN (SELECT title FROM tournaments WHERE id=a.object_id) WHEN 'member_group' THEN (SELECT name FROM member_groups WHERE id=a.object_id) WHEN 'font' THEN (SELECT display_name FROM font_families WHERE id=a.object_id) ELSE NULL END,a.object_type || ' #' || a.object_id)
 		FROM audit_log a
 		LEFT JOIN users u ON u.id = a.actor_id
 		%s

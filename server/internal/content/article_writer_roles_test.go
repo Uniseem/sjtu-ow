@@ -17,7 +17,6 @@ func TestArticleWriterRolesKeepGuideSeparateFromCommentsAndCategories(t *testing
 	}{
 		{name: "member", guide: true},
 		{name: "tournament administrator", role: "tournament_admin", guide: true, comments: true},
-		{name: "scrim administrator", role: "scrim_admin", guide: true, comments: true},
 		{name: "certified author", role: "certified_author", comments: true, schedule: true},
 		{name: "content editor", role: "content_editor", comments: true, author: true, schedule: true},
 		{name: "superuser", superuser: true, comments: true, author: true, schedule: true},

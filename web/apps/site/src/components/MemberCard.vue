@@ -21,12 +21,6 @@ const image = computed(() => props.member.avatar_image_id || props.member.defaul
       </span>
       <span v-if="member.motto" class="c-person__motto" :title="member.motto">“{{ member.motto }}”</span>
       <CPlay :profile="memberPlay(member)" />
-      <span v-if="member.teams.length" class="c-person__meta">
-        <template v-for="(team, index) in member.teams.slice(0, 2)" :key="team.id">
-          <a :href="'/teams/' + team.id + '/'">{{ team.name }}</a><template v-if="index < Math.min(member.teams.length, 2) - 1">、</template>
-        </template>
-        <template v-if="member.teams.length > 2"> 等 <span class="font-numeric">{{ member.teams.length }}</span> 支战队</template>
-      </span>
     </span>
   </li>
 </template>

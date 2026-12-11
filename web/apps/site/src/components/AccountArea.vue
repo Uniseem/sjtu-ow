@@ -25,7 +25,6 @@ const user = computed(() => viewer.user)
       </template>
       <a href="/me/">个人中心</a>
       <a href="/me/registrations/">我的报名</a>
-      <a href="/me/teams/">我的战队</a>
       <hr />
       <a href="/accounts/logout/">退出</a>
     </div>

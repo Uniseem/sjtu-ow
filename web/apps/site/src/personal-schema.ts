@@ -45,7 +45,7 @@ function version(value: unknown): value is number {
 }
 
 function rank(value: unknown): value is number | null {
-  return value === null || typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 40
+  return value === null || typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 45
 }
 
 function date(value: unknown): value is string {

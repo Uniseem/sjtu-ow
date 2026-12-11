@@ -12,22 +12,24 @@ import (
 
 // ProfileChanges 区分遗漏、空字符串和明确的false。旧整表请求仍走旧分支。
 type ProfileChanges struct {
-	Nickname  *string `json:"nickname,omitempty"`
-	IsSJTU    *bool   `json:"is_sjtu,omitempty"`
-	Motto     *string `json:"motto,omitempty"`
-	MainRole  *string `json:"main_role,omitempty"`
-	FlexRoles *string `json:"flex_roles,omitempty"`
-	ShowRank  *bool   `json:"show_rank,omitempty"`
+	Nickname     *string `json:"nickname,omitempty"`
+	IsSJTU       *bool   `json:"is_sjtu,omitempty"`
+	Motto        *string `json:"motto,omitempty"`
+	MainRole     *string `json:"main_role,omitempty"`
+	FlexRoles    *string `json:"flex_roles,omitempty"`
+	ShowRank     *bool   `json:"show_rank,omitempty"`
+	ShowContacts *bool   `json:"show_contacts,omitempty"`
 }
 
 // ProfileValues 只包括本人可编辑的资料，绝不返回密码、邮箱凭证或权限字段。
 type ProfileValues struct {
-	Nickname  string `json:"nickname"`
-	IsSJTU    bool   `json:"is_sjtu"`
-	Motto     string `json:"motto"`
-	MainRole  string `json:"main_role"`
-	FlexRoles string `json:"flex_roles"`
-	ShowRank  bool   `json:"show_rank"`
+	Nickname     string `json:"nickname"`
+	IsSJTU       bool   `json:"is_sjtu"`
+	Motto        string `json:"motto"`
+	MainRole     string `json:"main_role"`
+	FlexRoles    string `json:"flex_roles"`
+	ShowRank     bool   `json:"show_rank"`
+	ShowContacts bool   `json:"show_contacts"`
 }
 
 type ProfileCurrent struct {
@@ -37,12 +39,13 @@ type ProfileCurrent struct {
 
 func profileValues(u *User) ProfileValues {
 	return ProfileValues{
-		Nickname:  u.Nickname,
-		IsSJTU:    u.IsSJTU,
-		Motto:     u.Motto,
-		MainRole:  u.MainRole,
-		FlexRoles: u.FlexRoles,
-		ShowRank:  u.ShowRank,
+		Nickname:     u.Nickname,
+		IsSJTU:       u.IsSJTU,
+		Motto:        u.Motto,
+		MainRole:     u.MainRole,
+		FlexRoles:    u.FlexRoles,
+		ShowRank:     u.ShowRank,
+		ShowContacts: u.ShowContacts,
 	}
 }
 
@@ -129,6 +132,10 @@ func (s *Service) patchProfile(ctx *app.Ctx, in UpdateProfileInput) (*UpdateProf
 			after.ShowRank = *ch.ShowRank
 			out.Saved = append(out.Saved, "show_rank")
 		}
+		if ch.ShowContacts != nil {
+			after.ShowContacts = *ch.ShowContacts
+			out.Saved = append(out.Saved, "show_contacts")
+		}
 		// 主、副位置共同规范化：组中一个错误就不保存这个组。
 		if ch.MainRole != nil || ch.FlexRoles != nil {
 			main, flex := before.MainRole, before.FlexRoles
@@ -160,7 +167,7 @@ func (s *Service) patchProfile(ctx *app.Ctx, in UpdateProfileInput) (*UpdateProf
 		if len(out.Saved) > 0 {
 			if err := s.store.UpdateUserProfile(txCtx, tx, u.ID,
 				after.Nickname, after.Motto, after.MainRole, after.FlexRoles,
-				after.ShowRank, after.IsSJTU, now); err != nil {
+				after.ShowRank, after.ShowContacts, after.IsSJTU, now); err != nil {
 				return err
 			}
 			out.Version++

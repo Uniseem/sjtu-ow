@@ -229,7 +229,7 @@ async function main() {
   if (!home.jsReady) fail("激活", home)
   if (home.replaced?.length !== 0) fail("没有激活：服务端画的 #main 被换掉了", home)
   if ((home.h1 !== "SJTU-OW" && home.h1 !== "上海交通大学守望先锋社区") || home.title !== "首页 · SJTU-OW") fail("首页标题", home)
-  if (home.nav.join(",") !== "首页,资讯,赛事,战队,成员") fail("导航", home)
+  if (home.nav.join(",") !== "首页,活动,新闻,战队,成员") fail("导航", home)
   if (!home.footer) fail("页脚", home)
   if (home.account.join(",") !== "登录,注册") fail("账号区", home)
   if (!/\/assets\/.*\.js$/.test(home.entryScript ?? "")) fail("入口脚本不是构建产物", home)

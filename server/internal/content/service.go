@@ -79,10 +79,10 @@ func (s *Service) canEditScheduleAndSlug(v *app.Viewer) bool {
 
 // isPureSubmitter 校验是否为纯投稿者（规则 53）。
 func (s *Service) isPureSubmitter(v *app.Viewer) bool {
-	return s.isPlainWriter(v) && !v.HasRole("tournament_admin") && !v.HasRole("scrim_admin")
+	return s.isPlainWriter(v) && !v.HasRole("tournament_admin")
 }
 
-// Tournament and scrim managers still receive the writing guide and cannot
+// Activity managers still receive the writing guide and cannot
 // edit addresses or schedules, although they are not pure submitters.
 func (s *Service) isPlainWriter(v *app.Viewer) bool {
 	if v == nil || v.Disabled || v.ID <= 0 || v.Superuser {

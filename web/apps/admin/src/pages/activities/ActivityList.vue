@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { ApiError, getApiAdminScrims, getApiAdminTournaments } from "@sjtu-ow/api"
+import { ApiError, getApiAdminTournaments } from "@sjtu-ow/api"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
 import { useAdminApi } from "../../core/api"
@@ -10,10 +10,9 @@ import { showReadError } from "../../core/read-error"
 import AdminPage from "../../components/AdminPage.vue"
 import AdminNotice from "../../components/AdminNotice.vue"
 import ActivityPager from "../../components/activities/ActivityPager.vue"
-import { actionHref, activityHref, notifyHref, queryText, statusLabel, statusOptions, timestamp, type ActivityKind } from "./domain"
+import { actionHref, activityHref, notifyHref, queryText, statusLabel, statusOptions, timestamp } from "./domain"
 
 type Row = {
-  kind: ActivityKind
   id: number
   title: string
   description: string
@@ -55,41 +54,21 @@ async function load(): Promise<void> {
   request = controller
   pending.value = true
   message.value = ""
-  const options = { signal: controller.signal }
   try {
-    if (!can("tournaments.manage") && !can("scrims.manage")) throw new ApiError(403, "forbidden", "没有权限")
-    const [tournaments, scrims] = await Promise.all([
-      can("tournaments.manage") ? getApiAdminTournaments(api, options) : null,
-      can("scrims.manage") ? getApiAdminScrims(api, options) : null,
-    ])
+    if (!can("tournaments.manage")) throw new ApiError(403, "forbidden", "没有权限")
+    const tournaments = await getApiAdminTournaments(api, { signal: controller.signal })
     if (controller.signal.aborted) return
-    const rows: Row[] = (tournaments?.tournaments ?? []).map((item) => ({
-      kind: "tournaments",
+    const rows: Row[] = (tournaments.tournaments ?? []).map((item) => ({
       id: item.id,
       title: item.title,
       description: item.summary,
       status: item.status,
       start: item.starts_at,
       deadline: item.registration_closes_at,
-      listHref: item.registration_mode === "individual"
-        ? `/admin/tournaments/${item.id}/signups/` : `/admin/registrations/?tournament=${item.id}`,
+      listHref: `/admin/tournaments/${item.id}/signups/`,
       canCancel: item.status !== "cancelled" && (item.status !== "draft" || !item.missing.length),
       canDelete: item.can_delete,
     }))
-    for (const item of scrims?.scrims ?? []) {
-      rows.push({
-        kind: "scrims",
-        id: item.id,
-        title: item.title,
-        description: (item as typeof item & { description_plain?: string }).description_plain ?? "",
-        status: item.status,
-        start: item.starts_at,
-        deadline: item.signup_deadline,
-        listHref: `/admin/scrims/${item.id}/signups/`,
-        canCancel: item.status !== "cancelled" && (item.status !== "draft" || !item.missing.length),
-        canDelete: item.can_delete,
-      })
-    }
     events.value = rows.sort((a, b) => (b.start ?? "").localeCompare(a.start ?? "") || b.id - a.id)
   } catch (error) {
     if (controller.signal.aborted) return
@@ -114,12 +93,12 @@ onUnmounted(() => request?.abort())
 </script>
 
 <template>
-  <AdminPage title="赛事" section="activities">
+  <AdminPage title="活动" section="activities">
     <template #actions>
-      <RouterLink v-if="can('tournaments.manage')" class="c-btn c-btn--primary" to="/admin/tournaments/new/"><CIcon name="plus" />新建赛事</RouterLink>
+      <RouterLink v-if="can('tournaments.manage')" class="c-btn c-btn--primary" to="/admin/tournaments/new/"><CIcon name="plus" />新建活动</RouterLink>
     </template>
     <form class="b-filters" role="search" @submit.prevent="filter">
-      <input v-model="search" class="c-input" type="search" name="q" :maxlength="50" placeholder="搜索赛事" aria-label="搜索赛事">
+      <input v-model="search" class="c-input" type="search" name="q" :maxlength="50" placeholder="搜索活动" aria-label="搜索活动">
       <select v-model="status" class="c-input" name="status" aria-label="状态" @change="filter">
         <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
       </select>
@@ -128,12 +107,12 @@ onUnmounted(() => request?.abort())
     <p v-if="pending" role="status">正在加载…</p>
     <AdminNotice v-else-if="message" :message="message" kind="error" />
     <table v-else-if="visible.length" class="c-table c-table--stack">
-      <thead><tr><th scope="col">赛事</th><th scope="col">状态</th><th scope="col">比赛时间</th><th scope="col">报名截止</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+      <thead><tr><th scope="col">活动</th><th scope="col">状态</th><th scope="col">活动时间</th><th scope="col">报名截止</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
       <tbody>
-        <tr v-for="item in visible" :key="item.kind + ':' + item.id">
-          <td><RouterLink class="b-title" :to="activityHref(item.kind, item.id)">{{ item.title || '（未命名赛事）' }}</RouterLink></td>
+        <tr v-for="item in visible" :key="item.id">
+          <td><RouterLink class="b-title" :to="activityHref(item.id)">{{ item.title || '（未命名活动）' }}</RouterLink></td>
           <td data-label="状态">{{ statusLabel(item.status) }}</td>
-          <td data-label="比赛时间">{{ timestamp(item.start) }}</td>
+          <td data-label="活动时间">{{ timestamp(item.start) }}</td>
           <td data-label="报名截止">{{ timestamp(item.deadline) }}</td>
           <td>
             <div class="b-rowacts">
@@ -141,16 +120,16 @@ onUnmounted(() => request?.abort())
               <details class="b-more c-menu">
                 <summary aria-label="更多操作">更多<CIcon name="chevron-down" class="size-4" /></summary>
                 <div class="c-menu__panel">
-                  <RouterLink :to="activityHref(item.kind, item.id)">编辑</RouterLink>
-                  <RouterLink v-if="item.status === 'draft'" :to="actionHref(item.kind, item.id, 'publish')">发布</RouterLink>
+                  <RouterLink :to="activityHref(item.id)">编辑</RouterLink>
+                  <RouterLink v-if="item.status === 'draft'" :to="actionHref(item.id, 'publish')">发布</RouterLink>
                   <template v-if="item.status === 'published'">
-                    <RouterLink :to="notifyHref(item.kind, item.id)">通知全体成员</RouterLink>
-                    <RouterLink :to="notifyHref(item.kind, item.id, true)">通知报名者</RouterLink>
-                    <RouterLink :to="actionHref(item.kind, item.id, 'finish')">标记为已结束</RouterLink>
+                    <RouterLink :to="notifyHref(item.id)">通知全体成员</RouterLink>
+                    <RouterLink :to="notifyHref(item.id, true)">通知报名者</RouterLink>
+                    <RouterLink :to="actionHref(item.id, 'finish')">标记为已结束</RouterLink>
                   </template>
-                  <RouterLink :to="`/admin/${item.kind}/copy/${item.id}/`">复制</RouterLink>
-                  <RouterLink v-if="item.canCancel" class="is-danger" :to="actionHref(item.kind, item.id, 'cancel')">取消赛事</RouterLink>
-                  <RouterLink v-if="item.canDelete" class="is-danger" :to="actionHref(item.kind, item.id, 'delete')">删除</RouterLink>
+                  <RouterLink :to="`/admin/tournaments/copy/${item.id}/`">复制</RouterLink>
+                  <RouterLink v-if="item.canCancel" class="is-danger" :to="actionHref(item.id, 'cancel')">取消活动</RouterLink>
+                  <RouterLink v-if="item.canDelete" class="is-danger" :to="actionHref(item.id, 'delete')">删除</RouterLink>
                 </div>
               </details>
             </div>
@@ -158,7 +137,7 @@ onUnmounted(() => request?.abort())
         </tr>
       </tbody>
     </table>
-    <CEmpty v-else title="没有符合条件的赛事" />
+    <CEmpty v-else title="没有符合条件的活动" />
     <ActivityPager v-if="!pending && !message" :page="page" :pages="pageCount" :previous="pageHref(page - 1)" :next="pageHref(page + 1)" />
     <button v-if="message" type="button" class="c-btn c-btn--secondary" @click="load">重试</button>
   </AdminPage>

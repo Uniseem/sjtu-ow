@@ -490,13 +490,13 @@ func (s *Service) VerifyEmail(ctx context.Context, in VerifyEmailInput, flowToke
 		return nil, errBadCode
 	}
 
-	token, err := s.sessions.CreateLoginWithNotice(ctx, verifiedUserID, "欢迎加入社区！先在这里补全游戏 ID 和联系方式，就能报名赛事和内战；也可以去「战队」找一支招募中的队伍。")
+	token, err := s.sessions.CreateLoginWithNotice(ctx, verifiedUserID, "欢迎加入社区！先在这里补全游戏 ID 和联系方式，就能报名社区活动了。")
 	if err != nil {
 		return nil, err
 	}
 	return &VerifyEmailResult{
 		Token:   token,
-		Message: "邮箱验证成功。接下来补全游戏 ID 和联系方式，就能报名内战和赛事了。",
+		Message: "邮箱验证成功。接下来补全游戏 ID 和联系方式，就能报名活动了。",
 	}, nil
 }
 
@@ -1252,6 +1252,7 @@ type ProfileResult struct {
 	MainRole     string              `json:"main_role"`
 	FlexRoles    string              `json:"flex_roles"`
 	ShowRank     bool                `json:"show_rank"`
+	ShowContacts bool                `json:"show_contacts"`
 	Version      int64               `json:"version"`
 	IsComplete   bool                `json:"is_complete"`
 	PublicRanks  PublicRanksResult   `json:"public_ranks"`
@@ -1261,14 +1262,15 @@ type ProfileResult struct {
 
 // UpdateProfileInput 更新资料入参。
 type UpdateProfileInput struct {
-	BaseVersion *int64          `json:"base_version,omitempty"`
-	Changes     *ProfileChanges `json:"changes,omitempty"`
-	Nickname    string          `json:"nickname,omitempty"`
-	Motto       string          `json:"motto,omitempty"`
-	MainRole    string          `json:"main_role,omitempty"`
-	FlexRoles   string          `json:"flex_roles,omitempty"`
-	ShowRank    bool            `json:"show_rank,omitempty"`
-	IsSJTU      *bool           `json:"is_sjtu,omitempty"`
+	BaseVersion  *int64          `json:"base_version,omitempty"`
+	Changes      *ProfileChanges `json:"changes,omitempty"`
+	Nickname     string          `json:"nickname,omitempty"`
+	Motto        string          `json:"motto,omitempty"`
+	MainRole     string          `json:"main_role,omitempty"`
+	FlexRoles    string          `json:"flex_roles,omitempty"`
+	ShowRank     bool            `json:"show_rank,omitempty"`
+	ShowContacts *bool           `json:"show_contacts,omitempty"`
+	IsSJTU       *bool           `json:"is_sjtu,omitempty"`
 }
 
 // UpdateProfileResult 更新资料出参。
@@ -1332,6 +1334,7 @@ func (s *Service) GetProfile(ctx *app.Ctx) (*ProfileResult, error) {
 		MainRole:        u.MainRole,
 		FlexRoles:       u.FlexRoles,
 		ShowRank:        u.ShowRank,
+		ShowContacts:    u.ShowContacts,
 		Version:         u.Version,
 		IsComplete:      isComplete,
 		PublicRanks:     pubRanks,
@@ -1381,10 +1384,14 @@ func (s *Service) UpdateProfile(ctx *app.Ctx, in UpdateProfileInput) (*UpdatePro
 	if in.IsSJTU != nil {
 		isSJTU = *in.IsSJTU
 	}
+	showContacts := u.ShowContacts
+	if in.ShowContacts != nil {
+		showContacts = *in.ShowContacts
+	}
 
 	now := s.clock.Now().UTC()
 	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
-		return s.store.UpdateUserProfile(txCtx, tx, u.ID, trimmedNickname, trimmedMotto, mainRole, in.FlexRoles, in.ShowRank, isSJTU, now)
+		return s.store.UpdateUserProfile(txCtx, tx, u.ID, trimmedNickname, trimmedMotto, mainRole, in.FlexRoles, in.ShowRank, showContacts, isSJTU, now)
 	})
 	if err != nil {
 		return nil, err
@@ -1605,13 +1612,11 @@ func (s *Service) DeleteGameAccount(ctx *app.Ctx, id int64) (*DeleteResult, erro
 		if owner != ctx.Viewer.ID {
 			return api.NotFound("游戏 ID 不存在")
 		}
-		var kind, title string
-		err := tx.QueryRowContext(txCtx, `SELECT '内战',s.title FROM scrim_signups x JOIN scrims s ON s.id=x.scrim_id
-      WHERE x.game_account_id=? AND s.status IN ('draft','published')
-      UNION ALL SELECT '赛事',t.title FROM individual_signups x JOIN tournaments t ON t.id=x.tournament_id
-      WHERE x.game_account_id=? AND t.status IN ('draft','published') LIMIT 1`, id, id).Scan(&kind, &title)
+		var title string
+		err := tx.QueryRowContext(txCtx, `SELECT t.title FROM individual_signups x JOIN tournaments t ON t.id=x.tournament_id
+      WHERE x.game_account_id=? AND t.status IN ('draft','published') LIMIT 1`, id).Scan(&title)
 		if err == nil {
-			return api.Invalid(fmt.Sprintf("这个游戏 ID 正用于%s「%s」的报名，请先取消报名再删除。", kind, title))
+			return api.Invalid(fmt.Sprintf("这个游戏 ID 正用于活动「%s」的报名，请先取消报名再删除。", title))
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -1763,17 +1768,6 @@ type DeleteAccountResult struct {
 	Message string `json:"message"`
 }
 
-func (s *Service) isTeamCaptain(ctx context.Context, userID int64) (bool, error) {
-	var n int
-	err := s.d.ReadPool().QueryRowContext(ctx, `SELECT COUNT(*) FROM team_memberships m
-		JOIN teams t ON t.id = m.team_id
-		WHERE m.user_id = ? AND m.role = 'captain' AND t.disbanded_at IS NULL`, userID).Scan(&n)
-	if err != nil {
-		return false, err
-	}
-	return n > 0, nil
-}
-
 // DeleteAccount 原地匿名化注销账号（规则 28–32）。
 func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAccountResult, error) {
 	if ctx == nil || ctx.Viewer == nil || ctx.Viewer.Disabled || ctx.Viewer.ID <= 0 {
@@ -1800,15 +1794,6 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAcc
 		}
 	}
 
-	// 在任队长的用户不能注销（规则 29）
-	isCaptain, err := s.isTeamCaptain(ctx.Context, u.ID)
-	if err != nil {
-		return nil, err
-	}
-	if isCaptain {
-		return nil, api.Invalid("你仍担任未解散战队的队长，必须先转让队长或解散战队才能注销账号。")
-	}
-
 	now := s.clock.Now().UTC()
 	var retiredImages []int64
 	keepBatch := ""
@@ -1821,18 +1806,12 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAcc
 				return err
 			}
 		}
-		var active, captain int
+		var active int
 		if err := tx.QueryRowContext(txCtx, `SELECT is_active FROM users WHERE id = ?`, u.ID).Scan(&active); err != nil {
 			return err
 		}
 		if active != 1 {
 			return api.Unauthorized("账号不存在或已停用")
-		}
-		if err := tx.QueryRowContext(txCtx, `SELECT COUNT(*) FROM team_memberships m JOIN teams t ON t.id=m.team_id WHERE m.user_id=? AND m.role='captain' AND t.disbanded_at IS NULL`, u.ID).Scan(&captain); err != nil {
-			return err
-		}
-		if captain > 0 {
-			return api.Invalid("你仍担任未解散战队的队长，必须先转让队长或解散战队才能注销账号。")
 		}
 		rows, err := tx.QueryContext(txCtx, `SELECT DISTINCT image_id FROM avatar_submissions WHERE user_id=? AND image_id IS NOT NULL`, u.ID)
 		if err != nil {
@@ -1865,10 +1844,7 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAcc
 		if err := s.store.DeleteUserDataTx(txCtx, tx, u.ID, keepBatch); err != nil {
 			return err
 		}
-		if err := s.store.LeaveTournamentsTx(txCtx, tx, u.ID, now); err != nil {
-			return err
-		}
-		if err := s.store.LeaveTeamsAndGroupsTx(txCtx, tx, u.ID, now); err != nil {
+		if err := s.store.LeaveGroupsAndSignupsTx(txCtx, tx, u.ID); err != nil {
 			return err
 		}
 		if s.sessions != nil {
@@ -1895,18 +1871,21 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*DeleteAcc
 // 导出个人信息 (Account Export, 规则 37–38)
 // -------------------------------------------------------------
 
+// ExportGroup 是导出里我所在的一个成员分组。
+type ExportGroup struct {
+	GroupID int64  `json:"group_id"`
+	Name    string `json:"name"`
+	Title   string `json:"title"`
+}
+
 // AccountExportData 导出个人数据的 JSON 结构（规则 38）。
 type AccountExportData struct {
 	User         *User               `json:"user"`
 	GameAccounts []GameAccountResult `json:"game_accounts"`
 	Contacts     []ContactResult     `json:"contacts"`
 	Roles        []string            `json:"roles"`
-	// 战队和成员展示的自有数据（规则 38：战队、退役记录、入队申请、成员分组）。
-	Teams            []ExportTeam        `json:"teams"`
-	TeamApplications []ExportApplication `json:"team_applications"`
-	TeamAlumni       []ExportAlumnus     `json:"team_alumni"`
-	MemberGroups     []ExportGroup       `json:"member_groups"`
-	ExportedAt       time.Time           `json:"exported_at"`
+	MemberGroups []ExportGroup       `json:"member_groups"`
+	ExportedAt   time.Time           `json:"exported_at"`
 }
 
 // ExportAccount 导出当前用户的完整自有数据。
@@ -1946,17 +1925,32 @@ func (s *Service) ExportAccount(ctx *app.Ctx) (*AccountExportData, error) {
 		return nil, err
 	}
 
-	out := &AccountExportData{
+	groupRows, err := s.d.ReadPool().QueryContext(ctx.Context, `SELECT g.id, g.name, m.title FROM member_group_memberships m
+		JOIN member_groups g ON g.id = m.group_id WHERE m.user_id = ? ORDER BY g.sort_order, g.id`, u.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer groupRows.Close()
+	groups := []ExportGroup{}
+	for groupRows.Next() {
+		var g ExportGroup
+		if err := groupRows.Scan(&g.GroupID, &g.Name, &g.Title); err != nil {
+			return nil, err
+		}
+		groups = append(groups, g)
+	}
+	if err := groupRows.Err(); err != nil {
+		return nil, err
+	}
+
+	return &AccountExportData{
 		User:         u,
 		GameAccounts: gaResults,
 		Contacts:     contactResults,
 		Roles:        roles,
+		MemberGroups: groups,
 		ExportedAt:   s.clock.Now().UTC(),
-	}
-	if err := s.store.fillTeamExport(ctx.Context, u.ID, out); err != nil {
-		return nil, err
-	}
-	return out, nil
+	}, nil
 }
 
 // -------------------------------------------------------------
@@ -1996,9 +1990,6 @@ func (s *Service) DeactivateUser(ctx *app.Ctx, in DeactivateUserInput) (*Deactiv
 	now := s.clock.Now().UTC()
 	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
 		if err := s.store.DeactivateUserTx(txCtx, tx, int64(in.ID), reason, now); err != nil {
-			return err
-		}
-		if err := s.store.SuspendTeamActivityTx(txCtx, tx, int64(in.ID), now); err != nil {
 			return err
 		}
 		if s.sessions != nil {
@@ -2144,17 +2135,9 @@ type UserDetailInput struct {
 	ID api.ID `path:"id"`
 }
 
-// AdminUserTeam is the read-only membership shown on the backend user page.
-type AdminUserTeam struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-	Role string `json:"role"`
-}
-
 // UserDetailResult 用户详情出参。
 type UserDetailResult struct {
 	LastLoginAt  *time.Time          `json:"last_login_at"`
-	Teams        []AdminUserTeam     `json:"teams"`
 	IsDeleted    bool                `json:"is_deleted"`
 	OwnAccount   bool                `json:"own_account"`
 	User         *User               `json:"user"`
@@ -2210,26 +2193,6 @@ func (s *Service) GetUserDetail(ctx *app.Ctx, in UserDetailInput) (*UserDetailRe
 		}
 	}
 
-	teamRows, err := s.d.ReadPool().QueryContext(ctx.Context, `SELECT t.id,t.name,m.role
- FROM team_memberships m JOIN teams t ON t.id=m.team_id WHERE m.user_id=?
- ORDER BY m.joined_at,m.id`, u.ID)
-	if err != nil {
-		return nil, err
-	}
-	teams := []AdminUserTeam{}
-	for teamRows.Next() {
-		var team AdminUserTeam
-		if err := teamRows.Scan(&team.ID, &team.Name, &team.Role); err != nil {
-			teamRows.Close()
-			return nil, err
-		}
-		teams = append(teams, team)
-	}
-	teamRows.Close()
-	if err := teamRows.Err(); err != nil {
-		return nil, err
-	}
-
 	var loginRaw sql.NullString
 	if err := s.d.ReadPool().QueryRowContext(ctx.Context, `SELECT last_login_at FROM users WHERE id=?`, u.ID).Scan(&loginRaw); err != nil {
 		return nil, err
@@ -2250,7 +2213,6 @@ func (s *Service) GetUserDetail(ctx *app.Ctx, in UserDetailInput) (*UserDetailRe
 
 	return &UserDetailResult{
 		LastLoginAt:  lastLogin,
-		Teams:        teams,
 		IsDeleted:    isDeleted,
 		OwnAccount:   ctx.Viewer != nil && ctx.Viewer.ID == u.ID,
 		User:         u,

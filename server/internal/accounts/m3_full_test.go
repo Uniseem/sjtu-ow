@@ -2,9 +2,7 @@ package accounts
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -253,12 +251,15 @@ func TestGameAccountsConstraints(t *testing.T) {
 	ctx1 := newTestCtx(ctx, u1, "", false)
 	ctx2 := newTestCtx(ctx, u2, "", false)
 
-	// 1. 格式校验
-	for _, badTag := range []string{"NoHash", "Space Tag#1234", "X#12", "WayTooLongNicknameHere#1234", "Name#1234567"} {
+	// 1. 格式校验（允许不带 #xxxx 后缀的纯游戏 ID，带 # 时后缀须为 1-8 位数字）
+	for _, badTag := range []string{"", "#1234", "Name#", "Name#abc", "Name#1#2", "WayTooLongNicknameHere1234567890#1234", "Name#123456789"} {
 		_, err := svc.AddGameAccount(ctx1, AddGameAccountInput{Battletag: badTag})
 		if err == nil {
-			t.Fatalf("非法 BattleTag %q 应被拒绝", badTag)
+			t.Fatalf("非法游戏 ID %q 应被拒绝", badTag)
 		}
+	}
+	if _, err := svc.AddGameAccount(ctx2, AddGameAccountInput{Battletag: "PlainName"}); err != nil {
+		t.Fatalf("不带 # 后缀的游戏 ID 应允许绑定: %v", err)
 	}
 
 	// 2. 正常绑定
@@ -527,7 +528,7 @@ func TestAdminUsersVisibilityAndRoles(t *testing.T) {
 	// 3. 管理员更新角色 (规则 42)
 	rolesRes, err := svc.UpdateUserRoles(superCtx, UpdateUserRolesInput{
 		ID:    api.ID(u1.ID),
-		Roles: []string{RoleTournamentAdmin, RoleScrimAdmin},
+		Roles: []string{RoleTournamentAdmin, RoleCertifiedAuthor},
 	})
 	if err != nil || len(rolesRes.Roles) != 2 {
 		t.Fatalf("UpdateUserRoles 失败: %+v, err=%v", rolesRes, err)
@@ -555,145 +556,6 @@ func TestAdminUsersVisibilityAndRoles(t *testing.T) {
 	restrictions, err := svc.GetFeatureRoleRestrictions(superCtx)
 	if err != nil || len(restrictions.Restrictions) != 1 {
 		t.Fatalf("GetFeatureRoleRestrictions 失败: %+v, err=%v", restrictions, err)
-	}
-}
-
-// 契约 8.1: 从现行 Django SQLite 导入存量账号
-func TestImportLegacyAccounts(t *testing.T) {
-	newDB := newTestDB(t)
-	ctx := context.Background()
-
-	// 造一个模拟 Django 结构的临时 SQLite 旧库
-	legacyPath := filepath.Join(t.TempDir(), "legacy.sqlite")
-	legacyDB, err := sql.Open("sqlite", legacyPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer legacyDB.Close()
-
-	initSQL := `
-	CREATE TABLE accounts_user (
-		id INTEGER PRIMARY KEY,
-		password TEXT NOT NULL,
-		nickname TEXT NOT NULL,
-		is_sjtu INTEGER NOT NULL DEFAULT 0,
-		agreed_terms_at TEXT NOT NULL,
-		agreed_cross_border_at TEXT NOT NULL,
-		date_joined TEXT NOT NULL,
-		is_active INTEGER NOT NULL DEFAULT 1,
-		is_superuser INTEGER NOT NULL DEFAULT 0,
-		deactivation_note TEXT NOT NULL DEFAULT '',
-		motto TEXT NOT NULL DEFAULT '',
-		main_role TEXT NOT NULL DEFAULT '',
-		flex_roles TEXT NOT NULL DEFAULT '',
-		show_rank INTEGER NOT NULL DEFAULT 0,
-		accepts_announcements INTEGER NOT NULL DEFAULT 1,
-		calendar_version INTEGER NOT NULL DEFAULT 0,
-		email TEXT NOT NULL
-	);
-	CREATE TABLE account_emailaddress (
-		id INTEGER PRIMARY KEY,
-		user_id INTEGER NOT NULL,
-		email TEXT NOT NULL,
-		verified INTEGER NOT NULL,
-		"primary" INTEGER NOT NULL
-	);
-	CREATE TABLE accounts_gameaccount (
-		id INTEGER PRIMARY KEY,
-		user_id INTEGER NOT NULL,
-		battletag TEXT NOT NULL,
-		rank_tank INTEGER,
-		rank_damage INTEGER,
-		rank_support INTEGER,
-		ranks_updated_at TEXT NOT NULL
-	);
-	CREATE TABLE accounts_contactmethod (
-		id INTEGER PRIMARY KEY,
-		user_id INTEGER NOT NULL,
-		type TEXT NOT NULL,
-		value TEXT NOT NULL
-	);
-	CREATE TABLE auth_group (
-		id INTEGER PRIMARY KEY,
-		name TEXT NOT NULL
-	);
-	CREATE TABLE accounts_user_groups (
-		id INTEGER PRIMARY KEY,
-		user_id INTEGER NOT NULL,
-		group_id INTEGER NOT NULL
-	);
-	CREATE TABLE accounts_featuregrouprestriction (
-		id INTEGER PRIMARY KEY,
-		group_id INTEGER NOT NULL,
-		feature TEXT NOT NULL
-	);
-	CREATE TABLE accounts_featureuserrule (
-		id INTEGER PRIMARY KEY,
-		user_id INTEGER NOT NULL,
-		feature TEXT NOT NULL,
-		allowed INTEGER NOT NULL
-	);
-	`
-	if _, err := legacyDB.ExecContext(ctx, initSQL); err != nil {
-		t.Fatal(err)
-	}
-
-	// 灌入模拟旧数据
-	nowStr := "2026-09-18 10:00:00"
-	_, err = legacyDB.ExecContext(ctx, `
-		INSERT INTO accounts_user (id, password, nickname, is_sjtu, agreed_terms_at, agreed_cross_border_at, date_joined, is_active, is_superuser, email)
-		VALUES (42, 'argon2$old...', '老玩家', 1, ?, ?, ?, 1, 0, 'legacy@sjtu.edu.cn');
-		INSERT INTO account_emailaddress (id, user_id, email, verified, "primary")
-		VALUES (1, 42, 'legacy@sjtu.edu.cn', 1, 1);
-		INSERT INTO accounts_gameaccount (id, user_id, battletag, rank_tank, rank_damage, rank_support, ranks_updated_at)
-		VALUES (101, 42, 'OldPlayer#1234', 25, 30, NULL, ?);
-		INSERT INTO accounts_contactmethod (id, user_id, type, value)
-		VALUES (201, 42, 'qq', '12345678');
-		INSERT INTO auth_group (id, name) VALUES (1, '内容编辑');
-		INSERT INTO accounts_user_groups (id, user_id, group_id) VALUES (1, 42, 1);
-		INSERT INTO accounts_featuregrouprestriction (id, group_id, feature) VALUES (1, 1, 'team_create');
-		INSERT INTO accounts_featureuserrule (id, user_id, feature, allowed) VALUES (1, 42, 'scrim_signup', 0);
-	`, nowStr, nowStr, nowStr, nowStr)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// 执行导入
-	err = ImportLegacyAccounts(ctx, newDB, legacyDB)
-	if err != nil {
-		t.Fatalf("ImportLegacyAccounts 失败: %v", err)
-	}
-
-	// 验证编号和数据完整
-	store := NewStore(newDB)
-	u, err := store.GetByID(ctx, 42)
-	if err != nil || u == nil || u.Nickname != "老玩家" || !u.EmailVerified() {
-		t.Fatalf("导入用户校验失败: %+v, err=%v", u, err)
-	}
-
-	gas, err := store.GetGameAccountsByUserID(ctx, 42)
-	if err != nil || len(gas) != 1 || gas[0].ID != 101 || gas[0].Battletag != "OldPlayer#1234" {
-		t.Fatalf("导入游戏 ID 校验失败: %+v", gas)
-	}
-
-	contacts, err := store.GetContactsByUserID(ctx, 42)
-	if err != nil || len(contacts) != 1 || contacts[0].ID != 201 || contacts[0].Value != "12345678" {
-		t.Fatalf("导入联系方式校验失败: %+v", contacts)
-	}
-
-	roles, err := store.GetUserRoles(ctx, 42)
-	if err != nil || len(roles) != 1 || roles[0] != RoleContentEditor {
-		t.Fatalf("导入角色校验失败: %v", roles)
-	}
-
-	restrs, err := store.GetFeatureRoleRestrictions(ctx)
-	if err != nil || !restrs[RoleContentEditor][FeatureTeamCreate] {
-		t.Fatalf("导入角色限制校验失败: %+v", restrs)
-	}
-
-	rules, err := store.GetFeatureUserRules(ctx, 42)
-	if err != nil || rules[FeatureScrimSignup] { // allowed=0 -> denied
-		t.Fatalf("导入单人规则校验失败: %+v", rules)
 	}
 }
 

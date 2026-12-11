@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -17,15 +19,10 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/mail"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/markdown"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/outbox"
 )
 
-// ModerationSink 是 AI 内容审核的入口（规则 114）。送审失败只记日志、绝不阻塞操作。
-type ModerationSink interface {
-	Submit(ctx context.Context, targetType string, targetID int64, field, text, url string, authorID int64) error
-}
-
-// Service 协调赛事域的业务规则（设计 8）。
 type Service struct {
 	calendar CalendarAddressReader
 	notifier *notify.Service
@@ -35,16 +32,16 @@ type Service struct {
 	viewers  ViewerBuilder
 }
 
-// NewService 造赛事服务；d 可以是 nil（apigen）。
 func NewService(d *db.DB, siteURL string) *Service {
 	return &Service{d: d, siteURL: strings.TrimRight(siteURL, "/")}
 }
 
-// SetModeration 接上 AI 审核。
-func (s *Service) SetModeration(m ModerationSink) { s.mod = m }
+func (s *Service) SetModeration(m ModerationSink)                   { s.mod = m }
+func (s *Service) SetViewerBuilder(b ViewerBuilder)                 { s.viewers = b }
+func (s *Service) SetCalendarAddressReader(r CalendarAddressReader) { s.calendar = r }
+func (s *Service) SetNotifier(n *notify.Service)                    { s.notifier = n }
 
 func refuse(msg string) *api.Error { return api.NewErr(http.StatusConflict, "refused", msg) }
-func deny(msg string) *api.Error   { return api.NewErr(http.StatusForbidden, "forbidden", msg) }
 
 func requireLogin(ctx *app.Ctx) (*app.Viewer, error) {
 	if ctx == nil || ctx.Viewer == nil || ctx.Viewer.Disabled || ctx.Viewer.ID <= 0 {
@@ -64,35 +61,9 @@ func requireManager(ctx *app.Ctx) (*app.Viewer, error) {
 	return v, nil
 }
 
-// UserBrief 是信里和名单里要的一个人。
-type UserBrief struct {
-	ID       int64
-	Nickname string
-	Email    string
-	Active   bool
-	IsSJTU   bool
+func (s *Service) tournamentURL(id int64) string {
+	return fmt.Sprintf("%s/tournaments/%d/", s.siteURL, id)
 }
-
-func getUser(ctx context.Context, q db.DBTX, id int64) (*UserBrief, error) {
-	var u UserBrief
-	var active, sjtu int
-	err := q.QueryRowContext(ctx, `SELECT id, nickname, email, is_active, is_sjtu FROM users WHERE id = ?`, id).
-		Scan(&u.ID, &u.Nickname, &u.Email, &active, &sjtu)
-	if err == sql.ErrNoRows {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	u.Active, u.IsSJTU = active == 1, sjtu == 1
-	return &u, nil
-}
-
-func person(u *UserBrief) mail.Person { return mail.Person{Address: u.Email, Name: u.Nickname} }
-
-func (s *Service) url(path string) string { return s.siteURL + path }
-
-func (s *Service) tournamentURL(id int64) string { return s.url(fmt.Sprintf("/tournaments/%d/", id)) }
 
 func (s *Service) send(ctx context.Context, tx *db.Tx, c *app.Ctx, l mail.Letter, to []mail.Person, now time.Time) error {
 	var batch *app.LetterBatch
@@ -107,39 +78,11 @@ func (s *Service) submitModeration(ctx context.Context, t *Tournament, authorID 
 	if s.mod == nil || t.Description == "" {
 		return
 	}
-	if err := s.mod.Submit(ctx, "tournament_description", t.ID, "description", t.Description,
-		fmt.Sprintf("/tournaments/%d/", t.ID), authorID); err != nil {
-		slog.Warn("赛事说明送审失败", "id", t.ID, "err", err.Error())
+	if err := s.mod.Submit(ctx, "tournament_description", t.ID, "description", t.Description, fmt.Sprintf("/tournaments/%d/", t.ID), authorID); err != nil {
+		slog.Warn("活动说明送审失败", "id", t.ID, "err", err.Error())
 	}
 }
 
-// teamMaxMembers 全站战队人数上限（规则 113）。
-func teamMaxMembers(ctx context.Context, q db.DBTX) int {
-	n := 10
-	var v int
-	if err := q.QueryRowContext(ctx, `SELECT team_max_members FROM site_settings WHERE id = 1`).Scan(&v); err == nil && v > 0 {
-		n = v
-	}
-	return n
-}
-
-func hasRegistrations(ctx context.Context, q db.DBTX, id int64) (bool, error) {
-	var n int
-	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM registrations WHERE tournament_id = ?`, id).Scan(&n)
-	return n > 0, err
-}
-
-// hasEntries 有队报名或有人个人报名（规则 111）。
-func hasEntries(ctx context.Context, q db.DBTX, id int64) (bool, error) {
-	if ok, err := hasRegistrations(ctx, q, id); ok || err != nil {
-		return ok, err
-	}
-	var n int
-	err := q.QueryRowContext(ctx, `SELECT COUNT(*) FROM individual_signups WHERE tournament_id = ?`, id).Scan(&n)
-	return n > 0, err
-}
-
-// Missing 草稿离发布还缺什么（规则 109，设计 13.17）。
 func Missing(t *Tournament) []string {
 	var gaps []string
 	if strings.TrimSpace(t.Title) == "" {
@@ -157,55 +100,49 @@ func Missing(t *Tournament) []string {
 	return gaps
 }
 
-// CreateTournament 建一个空白草稿（赛事从第一次改动起就存在，设计 13.17）。
-func (s *Service) CreateTournament(ctx *app.Ctx) (*Tournament, error) {
-	v, err := requireManager(ctx)
-	if err != nil {
-		return nil, err
+func editValues(t *Tournament) EditValues {
+	return EditValues{
+		Title: t.Title, Summary: t.Summary, Description: t.Description, CoverImageID: t.CoverImageID,
+		StartsAt: t.StartsAt, RegistrationOpensAt: t.RegistrationOpensAt, RegistrationClosesAt: t.RegistrationClosesAt,
+		SjtuOnly: t.SjtuOnly, ParticipantContact: t.ParticipantContact,
 	}
-	now := db.FormatUTC(ctx.Now().UTC())
-	var t *Tournament
-	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
-		res, err := tx.ExecContext(txCtx, `INSERT INTO tournaments (created_by, version, created_at, updated_at)
-			VALUES (?, 1, ?, ?)`, v.ID, now, now)
-		if err != nil {
-			return err
-		}
-		id, err := res.LastInsertId()
-		if err != nil {
-			return err
-		}
-		t, err = GetTournament(txCtx, tx, id)
-		return err
-	})
-	return t, err
 }
 
-// Changes 是这次要改的字段，没出现的不动。时间用 RFC3339 文本，空串表示清空。
-type Changes struct {
-	Title                *string `json:"title,omitempty"`
-	Summary              *string `json:"summary,omitempty"`
-	Description          *string `json:"description,omitempty"`
-	CoverImageID         *int64  `json:"cover_image_id,omitempty"`
-	RemoveCover          *bool   `json:"remove_cover,omitempty"`
-	StartsAt             *string `json:"starts_at,omitempty"`
-	RegistrationOpensAt  *string `json:"registration_opens_at,omitempty"`
-	RegistrationClosesAt *string `json:"registration_closes_at,omitempty"`
-	RosterMin            *int    `json:"roster_min,omitempty"`
-	RosterMax            *int    `json:"roster_max,omitempty"`
-	SjtuOnly             *bool   `json:"sjtu_only,omitempty"`
-	RegistrationMode     *string `json:"registration_mode,omitempty"`
-	AutoApprove          *bool   `json:"auto_approve,omitempty"`
-	ParticipantContact   *string `json:"participant_contact,omitempty"`
+func editConflict(t *Tournament) *api.Error {
+	e := api.NewErr(409, "stale", "另一个人刚改过，已换成最新内容")
+	e.Current = struct {
+		Version int64      `json:"version"`
+		Values  EditValues `json:"values"`
+	}{Version: t.Version, Values: editValues(t)}
+	return e
 }
 
-// SaveResult 是自动保存的回答（12 号文档 5.5）。
-type SaveResult struct {
-	Version int64               `json:"version"`
-	Saved   []string            `json:"saved"`
-	Fields  map[string][]string `json:"fields,omitempty"`
-	SavedAt time.Time           `json:"saved_at"`
-	Values  EditValues          `json:"values"`
+func acknowledgeEdit(ch Changes, result *SaveResult, t *Tournament) {
+	provided := []struct {
+		name    string
+		present bool
+	}{
+		{"title", ch.Title != nil}, {"summary", ch.Summary != nil}, {"description", ch.Description != nil},
+		{"cover_image_id", ch.CoverImageID != nil}, {"remove_cover", ch.RemoveCover != nil}, {"starts_at", ch.StartsAt != nil},
+		{"registration_opens_at", ch.RegistrationOpensAt != nil}, {"registration_closes_at", ch.RegistrationClosesAt != nil},
+		{"sjtu_only", ch.SjtuOnly != nil}, {"participant_contact", ch.ParticipantContact != nil},
+	}
+	blocked := map[string]bool{}
+	for name, messages := range result.Fields {
+		if len(messages) > 0 {
+			blocked[name] = true
+		}
+	}
+	if blocked["registration_opens_at"] || blocked["registration_closes_at"] {
+		blocked["registration_opens_at"], blocked["registration_closes_at"] = true, true
+	}
+	result.Saved = []string{}
+	for _, item := range provided {
+		if item.present && !blocked[item.name] {
+			result.Saved = append(result.Saved, item.name)
+		}
+	}
+	result.Values = editValues(t)
 }
 
 func parseWhen(raw string) (*time.Time, bool) {
@@ -228,8 +165,28 @@ func sameTime(a, b *time.Time) bool {
 	return a.Equal(*b)
 }
 
-// UpdateTournament 按字段保存：合法的存，不合法的留旧值（规则 111–113）。开始/截止时间是一组，
-// 人数下限/上限是一组：组里任一出错整组不存。
+func (s *Service) CreateTournament(ctx *app.Ctx) (*Tournament, error) {
+	v, err := requireManager(ctx)
+	if err != nil {
+		return nil, err
+	}
+	now := db.FormatUTC(ctx.Now().UTC())
+	var t *Tournament
+	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
+		res, err := tx.ExecContext(txCtx, `INSERT INTO tournaments (created_by, version, created_at, updated_at) VALUES (?, 1, ?, ?)`, v.ID, now, now)
+		if err != nil {
+			return err
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		t, err = GetTournament(txCtx, tx, id)
+		return err
+	})
+	return t, err
+}
+
 func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Changes) (*SaveResult, error) {
 	v, err := requireManager(ctx)
 	if err != nil {
@@ -245,17 +202,16 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			return err
 		}
 		if t == nil {
-			return api.NotFound("赛事不存在")
+			return api.NotFound("活动不存在")
 		}
 		if baseVersion != t.Version {
 			return editConflict(t)
 		}
 		var sets []string
 		var args []any
-		set := func(field, col string, val any) {
+		set := func(col string, val any) {
 			sets = append(sets, col+" = ?")
 			args = append(args, val)
-			res.Saved = append(res.Saved, field)
 		}
 		bad := func(field, msg string) { res.Fields[field] = append(res.Fields[field], msg) }
 
@@ -264,7 +220,7 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			if utf8.RuneCountInString(x) > 100 {
 				bad("title", "标题最多 100 字。")
 			} else if x != t.Title {
-				set("title", "title", x)
+				set("title", x)
 			}
 		}
 		if ch.Summary != nil {
@@ -272,14 +228,13 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			if utf8.RuneCountInString(x) > 300 {
 				bad("summary", "简介最多 300 字。")
 			} else if x != t.Summary {
-				set("summary", "summary", x)
+				set("summary", x)
 			}
 		}
 		if ch.Description != nil && *ch.Description != t.Description {
-			set("description", "description", *ch.Description)
+			set("description", *ch.Description)
 			_, plain, _, _, _, _ := markdown.Facts(*ch.Description, s.siteURL, nil)
-			sets = append(sets, "description_plain = ?") // 派生列，不算用户改的字段
-			args = append(args, plain)
+			set("description_plain", plain)
 			descChanged = true
 		}
 		if ch.ParticipantContact != nil {
@@ -287,15 +242,15 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			if utf8.RuneCountInString(x) > 100 {
 				bad("participant_contact", "选手联系方式最多 100 字。")
 			} else if x != t.ParticipantContact {
-				set("participant_contact", "participant_contact", x)
+				set("participant_contact", x)
 			}
 		}
 		if ch.SjtuOnly != nil && *ch.SjtuOnly != t.SjtuOnly {
-			set("sjtu_only", "sjtu_only", b2i(*ch.SjtuOnly))
+			set("sjtu_only", b2i(*ch.SjtuOnly))
 		}
 		switch {
 		case ch.RemoveCover != nil && *ch.RemoveCover && t.CoverImageID != nil:
-			set("cover_image_id", "cover_image_id", nil)
+			set("cover_image_id", nil)
 		case ch.CoverImageID != nil && (t.CoverImageID == nil || *t.CoverImageID != *ch.CoverImageID):
 			var n int
 			if err := tx.QueryRowContext(txCtx, `SELECT COUNT(*) FROM images WHERE id = ?`, *ch.CoverImageID).Scan(&n); err != nil {
@@ -304,110 +259,37 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			if n == 0 {
 				bad("cover_image_id", "封面图片不存在。")
 			} else {
-				set("cover_image_id", "cover_image_id", *ch.CoverImageID)
+				set("cover_image_id", *ch.CoverImageID)
 			}
 		}
 
-		// 报名方式（规则 111）：有任何报名后锁死
-		mode := t.RegistrationMode
-		if ch.RegistrationMode != nil && *ch.RegistrationMode != t.RegistrationMode {
-			switch *ch.RegistrationMode {
-			case ModeIndividual, ModeTeam:
-				locked, err := hasEntries(txCtx, tx, id)
-				if err != nil {
-					return err
-				}
-				if locked {
-					bad("registration_mode", "已经有人报名，报名方式不能再改。")
-				} else {
-					mode = *ch.RegistrationMode
-					set("registration_mode", "registration_mode", mode)
-				}
-			default:
-				bad("registration_mode", "报名方式只能是个人报名或整队报名。")
-			}
-		}
-		// 自动通过（规则 112）：有任何队报名后锁死
-		if ch.AutoApprove != nil && *ch.AutoApprove != t.AutoApprove {
-			locked, err := hasRegistrations(txCtx, tx, id)
-			if err != nil {
-				return err
-			}
-			if locked {
-				bad("auto_approve", "已经有队报名，「报名自动通过」不能再改。")
-			} else {
-				set("auto_approve", "auto_approve", b2i(*ch.AutoApprove))
-			}
-		}
-
-		// 人数一组（规则 113）
-		if ch.RosterMin != nil || ch.RosterMax != nil {
-			min, max := t.RosterMin, t.RosterMax
-			if ch.RosterMin != nil {
-				min = *ch.RosterMin
-			}
-			if ch.RosterMax != nil {
-				max = *ch.RosterMax
-			}
-			var msgs [][2]string
-			if min < 1 {
-				msgs = append(msgs, [2]string{"roster_min", "参赛人数下限至少 1 人。"})
-			}
-			if max > 20 {
-				msgs = append(msgs, [2]string{"roster_max", "参赛人数上限最多 20 人。"})
-			}
-			if min > max {
-				msgs = append(msgs, [2]string{"roster_max", "参赛人数上限不能小于下限。"})
-			}
-			if mode == ModeTeam {
-				if tm := teamMaxMembers(txCtx, tx); min > tm {
-					msgs = append(msgs, [2]string{"roster_min", fmt.Sprintf("参赛人数下限 %d 大于全站战队人数上限 %d，没有战队能满足这个要求。", min, tm)})
-				}
-			}
-			if len(msgs) > 0 {
-				for _, m := range msgs {
-					bad(m[0], m[1])
-				}
-			} else {
-				if min != t.RosterMin {
-					set("roster_min", "roster_min", min)
-				}
-				if max != t.RosterMax {
-					set("roster_max", "roster_max", max)
-				}
-			}
-		}
-
-		// 时间：开始报名/截止一组；比赛时间单独
-		var newStarts = t.StartsAt
-		startsChanged := false
+		newStarts, startsChanged := t.StartsAt, false
 		if ch.StartsAt != nil {
 			p, ok := parseWhen(*ch.StartsAt)
 			if !ok {
 				bad("starts_at", "时间格式不对。")
 			} else if !sameTime(p, t.StartsAt) {
-				set("starts_at", "starts_at", timeArg(p))
+				set("starts_at", timeArg(p))
 				newStarts, startsChanged = p, true
 			}
 		}
 		if ch.RegistrationOpensAt != nil || ch.RegistrationClosesAt != nil {
-			opens, closes := t.RegistrationOpensAt, t.RegistrationClosesAt
-			okAll := true
+			opens, closes, okAll := t.RegistrationOpensAt, t.RegistrationClosesAt, true
 			if ch.RegistrationOpensAt != nil {
-				p, ok := parseWhen(*ch.RegistrationOpensAt)
-				if !ok {
+				if p, ok := parseWhen(*ch.RegistrationOpensAt); !ok {
 					bad("registration_opens_at", "时间格式不对。")
 					okAll = false
+				} else {
+					opens = p
 				}
-				opens = p
 			}
 			if ch.RegistrationClosesAt != nil {
-				p, ok := parseWhen(*ch.RegistrationClosesAt)
-				if !ok {
+				if p, ok := parseWhen(*ch.RegistrationClosesAt); !ok {
 					bad("registration_closes_at", "时间格式不对。")
 					okAll = false
+				} else {
+					closes = p
 				}
-				closes = p
 			}
 			if okAll && opens != nil && closes != nil && !opens.Before(*closes) {
 				bad("registration_closes_at", "报名截止时间要晚于报名开始时间。")
@@ -415,15 +297,13 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			}
 			if okAll {
 				if ch.RegistrationOpensAt != nil && !sameTime(opens, t.RegistrationOpensAt) {
-					set("registration_opens_at", "registration_opens_at", timeArg(opens))
+					set("registration_opens_at", timeArg(opens))
 				}
 				if ch.RegistrationClosesAt != nil && !sameTime(closes, t.RegistrationClosesAt) {
-					set("registration_closes_at", "registration_closes_at", timeArg(closes))
+					set("registration_closes_at", timeArg(closes))
 				}
 			}
 		}
-
-		// 改期（规则 136）：已发布、新时间在未来且变了才触发
 		if startsChanged && t.Status == StatusPublished && t.StartsAt != nil && newStarts != nil && newStarts.After(now) {
 			told := t.MovedFrom
 			if told == nil {
@@ -436,7 +316,6 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 			sets = append(sets, "reminder_sent_at = NULL", "moved_from = ?")
 			args = append(args, movedFrom)
 		}
-
 		res.Version = t.Version
 		if len(sets) > 0 {
 			sets = append(sets, "version = version + 1", "updated_at = ?")
@@ -464,7 +343,6 @@ func (s *Service) UpdateTournament(ctx *app.Ctx, id, baseVersion int64, ch Chang
 	return res, nil
 }
 
-// setStatus 是发布、结束、取消共用的收尾。
 func (s *Service) transition(ctx *app.Ctx, id int64, fn func(t *Tournament, now time.Time, tx *db.Tx, txCtx context.Context) (string, error)) (*Tournament, error) {
 	v, err := requireManager(ctx)
 	if err != nil {
@@ -478,7 +356,7 @@ func (s *Service) transition(ctx *app.Ctx, id int64, fn func(t *Tournament, now 
 			return err
 		}
 		if t == nil {
-			return api.NotFound("赛事不存在")
+			return api.NotFound("活动不存在")
 		}
 		status, err := fn(t, now, tx, txCtx)
 		if err != nil {
@@ -502,11 +380,10 @@ func (s *Service) transition(ctx *app.Ctx, id int64, fn func(t *Tournament, now 
 	return out, nil
 }
 
-// Publish 发布（规则 109、110）：已取消的不能发布，缺东西的不能发布。
 func (s *Service) Publish(ctx *app.Ctx, id int64) (*Tournament, error) {
 	return s.transition(ctx, id, func(t *Tournament, _ time.Time, _ *db.Tx, _ context.Context) (string, error) {
 		if t.Status == StatusCancelled {
-			return "", refuse("已取消的赛事不能再发布。")
+			return "", refuse("已取消的活动不能再发布。")
 		}
 		if gaps := Missing(t); len(gaps) > 0 {
 			return "", refuse("还没填好：" + strings.Join(gaps, "、") + "。填好再发布。")
@@ -515,18 +392,15 @@ func (s *Service) Publish(ctx *app.Ctx, id int64) (*Tournament, error) {
 	})
 }
 
-// Finish 标记已结束（规则 110）：只有已发布的。
 func (s *Service) Finish(ctx *app.Ctx, id int64) (*Tournament, error) {
 	return s.transition(ctx, id, func(t *Tournament, _ time.Time, _ *db.Tx, _ context.Context) (string, error) {
 		if t.Status != StatusPublished {
-			return "", refuse("只有已发布的赛事可以标记为已结束。")
+			return "", refuse("只有已发布的活动可以标记为已结束。")
 		}
 		return StatusFinished, nil
 	})
 }
 
-// Cancel 取消（规则 110、141）：没填好的草稿直接删除；每个活跃报名的队长收到取消邮件，
-// 临时队伍通知全员。
 func (s *Service) Cancel(ctx *app.Ctx, id int64, reason string) (*Tournament, error) {
 	reason = strings.TrimSpace(reason)
 	if utf8.RuneCountInString(reason) > NotifyNoteMax {
@@ -534,12 +408,12 @@ func (s *Service) Cancel(ctx *app.Ctx, id int64, reason string) (*Tournament, er
 	}
 	return s.transition(ctx, id, func(t *Tournament, now time.Time, tx *db.Tx, txCtx context.Context) (string, error) {
 		if t.Status == StatusCancelled {
-			return "", refuse("赛事已经取消了。")
+			return "", refuse("活动已经取消了。")
 		}
 		if t.Status == StatusDraft && len(Missing(t)) > 0 {
 			return "", refuse("还没填好的草稿不用取消，直接删除。")
 		}
-		recipients, err := s.cancellationRecipients(txCtx, tx, id)
+		recipients, err := s.participants(txCtx, tx, id)
 		if err != nil {
 			return "", err
 		}
@@ -550,7 +424,6 @@ func (s *Service) Cancel(ctx *app.Ctx, id int64, reason string) (*Tournament, er
 	})
 }
 
-// DeleteTournament 删除：发布过的只能取消，不能删（规则 110）。
 func (s *Service) DeleteTournament(ctx *app.Ctx, id int64) error {
 	if _, err := requireManager(ctx); err != nil {
 		return err
@@ -561,10 +434,10 @@ func (s *Service) DeleteTournament(ctx *app.Ctx, id int64) error {
 			return err
 		}
 		if t == nil {
-			return api.NotFound("赛事不存在")
+			return api.NotFound("活动不存在")
 		}
 		if t.PublishedAt != nil || t.Status != StatusDraft {
-			return refuse("发布过的赛事只能取消，不能删除。")
+			return refuse("发布过的活动只能取消，不能删除。")
 		}
 		_, err = tx.ExecContext(txCtx, `DELETE FROM tournaments WHERE id = ?`, id)
 		return err
@@ -573,7 +446,6 @@ func (s *Service) DeleteTournament(ctx *app.Ctx, id int64) error {
 
 const week = 7 * 24 * time.Hour
 
-// weeksAhead 复制时三个时间整体平移几个整周，让最早的落到未来；至少一周（规则 143）。
 func weeksAhead(times []*time.Time, now time.Time) time.Duration {
 	var earliest *time.Time
 	for _, t := range times {
@@ -584,11 +456,9 @@ func weeksAhead(times []*time.Time, now time.Time) time.Duration {
 	if earliest == nil || earliest.Add(week).After(now) {
 		return week
 	}
-	n := now.Sub(*earliest)/week + 1
-	return n * week
+	return (now.Sub(*earliest)/week + 1) * week
 }
 
-// Copy 复制一项赛事为新草稿（规则 143）：只抄 COPIED_FIELDS，状态、报名、提醒、通知不带。
 func (s *Service) Copy(ctx *app.Ctx, id int64) (*Tournament, error) {
 	v, err := requireManager(ctx)
 	if err != nil {
@@ -602,7 +472,7 @@ func (s *Service) Copy(ctx *app.Ctx, id int64) (*Tournament, error) {
 			return err
 		}
 		if t == nil {
-			return api.NotFound("赛事不存在")
+			return api.NotFound("活动不存在")
 		}
 		shift := weeksAhead([]*time.Time{t.StartsAt, t.RegistrationOpensAt, t.RegistrationClosesAt}, now)
 		move := func(p *time.Time) any {
@@ -613,12 +483,10 @@ func (s *Service) Copy(ctx *app.Ctx, id int64) (*Tournament, error) {
 		}
 		res, err := tx.ExecContext(txCtx, `INSERT INTO tournaments
 			(title, summary, description, cover_image_id, starts_at, registration_opens_at, registration_closes_at,
-			 roster_min, roster_max, sjtu_only, registration_mode, auto_approve, participant_contact,
-			 created_by, version, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+			 sjtu_only, participant_contact, created_by, version, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 			t.Title, t.Summary, t.Description, idArg(t.CoverImageID), move(t.StartsAt), move(t.RegistrationOpensAt),
-			move(t.RegistrationClosesAt), t.RosterMin, t.RosterMax, b2i(t.SjtuOnly), t.RegistrationMode,
-			b2i(t.AutoApprove), t.ParticipantContact, v.ID, db.FormatUTC(now), db.FormatUTC(now))
+			move(t.RegistrationClosesAt), b2i(t.SjtuOnly), t.ParticipantContact, v.ID, db.FormatUTC(now), db.FormatUTC(now))
 		if err != nil {
 			return err
 		}
@@ -632,93 +500,301 @@ func (s *Service) Copy(ctx *app.Ctx, id int64) (*Tournament, error) {
 	return out, err
 }
 
-// NotifyParticipants 「通知报名的人」（规则 137）：时间移动过写明「原来 X，现在 Y」，可附说明；
-// 发出后清 moved_from。
-func (s *Service) NotifyParticipants(ctx *app.Ctx, id int64, note string) (int, error) {
-	if _, err := requireManager(ctx); err != nil {
-		return 0, err
+func (s *Service) CopyPreview(ctx *app.Ctx, id int64) (*AdminDetail, error) {
+	detail, err := s.AdminGet(ctx, id)
+	if err != nil {
+		return nil, err
 	}
-	note = strings.TrimSpace(note)
-	if utf8.RuneCountInString(note) > NotifyNoteMax {
-		return 0, api.InvalidFields(map[string][]string{"note": {fmt.Sprintf("说明最多 %d 字。", NotifyNoteMax)}})
+	cp := *detail.Tournament
+	shift := weeksAhead([]*time.Time{cp.StartsAt, cp.RegistrationOpensAt, cp.RegistrationClosesAt}, ctx.Now().UTC())
+	move := func(v *time.Time) *time.Time {
+		if v == nil {
+			return nil
+		}
+		m := v.Add(shift)
+		return &m
 	}
-	now := ctx.Now().UTC()
-	count := 0
-	err := s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
-		t, err := GetTournament(txCtx, tx, id)
-		if err != nil {
-			return err
-		}
-		if t == nil {
-			return api.NotFound("赛事不存在")
-		}
-		if t.Status != StatusPublished {
-			return refuse("只有已发布的赛事可以通知报名的人。")
-		}
-		people, err := s.participants(txCtx, tx, id)
-		if err != nil {
-			return err
-		}
-		count = len(people)
-		letter := s.updateLetter(t, t.MovedFrom, note)
-		letter.Notice, err = notify.RecordParticipants(txCtx, tx, notify.ParticipantsNote{
-			Kind: notify.KindTournament, ObjectID: id, Noun: "这场赛事", Title: t.Title,
-			Subject: letter.Subject, Note: note, Actor: ctx.Viewer.ID, Recipients: count,
-		}, now)
-		if err != nil {
-			return err
-		}
-		if err := s.send(txCtx, tx, ctx, letter, people, now); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(txCtx, `UPDATE tournaments SET moved_from = NULL WHERE id = ?`, id)
-		return err
-	})
-	return count, err
+	cp.StartsAt, cp.RegistrationOpensAt, cp.RegistrationClosesAt = move(cp.StartsAt), move(cp.RegistrationOpensAt), move(cp.RegistrationClosesAt)
+	cp.Status, cp.PublishedAt, cp.ReminderSentAt, cp.MovedFrom, cp.Version, cp.CreatedBy = StatusDraft, nil, nil, nil, 0, nil
+	detail.Tournament = &cp
+	detail.Missing = Missing(&cp)
+	if detail.Missing == nil {
+		detail.Missing = []string{}
+	}
+	detail.CreatorNickname, detail.RegistrationCount, detail.HasEntries, detail.CanDelete = "", 0, false, false
+	return detail, nil
 }
 
-// participants 所有参赛的人：有效名单和散人池，各一次；停用或没邮箱的不发（规则 137）。
-func (s *Service) participants(ctx context.Context, q db.DBTX, tournamentID int64) ([]mail.Person, error) {
-	rows, err := q.QueryContext(ctx, `SELECT u.id, u.nickname, u.email FROM users u
-		WHERE u.is_active = 1 AND u.email <> '' AND u.id IN (
-			SELECT user_id FROM registration_members WHERE tournament_id = ? AND is_active = 1
-			UNION SELECT user_id FROM individual_signups WHERE tournament_id = ?)
-		ORDER BY u.id`, tournamentID, tournamentID)
+func cardOf(t *Tournament, now time.Time, signups int) Card {
+	return Card{
+		ID: t.ID, Title: t.Title, Summary: t.Summary, CoverImageID: t.CoverImageID,
+		DefaultCoverImageID: t.DefaultCoverImageID, StartsAt: t.StartsAt,
+		RegistrationOpensAt: t.RegistrationOpensAt, RegistrationClosesAt: t.RegistrationClosesAt,
+		SjtuOnly: t.SjtuOnly, Status: t.Status, Phase: t.Phase(now), SignupCount: signups,
+	}
+}
+
+func (s *Service) loadTournaments(ctx context.Context, q db.DBTX, where string, args ...any) ([]*Tournament, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+tournamentCols+` FROM tournaments `+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []mail.Person
+	var out []*Tournament
+	for rows.Next() {
+		t, err := scanTournament(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func signupCounts(ctx context.Context, q db.DBTX) (map[int64]int, error) {
+	rows, err := q.QueryContext(ctx, `SELECT tournament_id, COUNT(*) FROM individual_signups GROUP BY tournament_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]int{}
 	for rows.Next() {
 		var id int64
-		var p mail.Person
-		if err := rows.Scan(&id, &p.Name, &p.Address); err != nil {
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
 			return nil, err
 		}
-		out = append(out, p)
+		out[id] = n
 	}
 	return out, rows.Err()
 }
 
-// cancellationRecipients 取消时谁要收信：每个活跃整队报名的队长，临时队伍的全员（规则 141）。
-func (s *Service) cancellationRecipients(ctx context.Context, q db.DBTX, tournamentID int64) ([]mail.Person, error) {
-	rows, err := q.QueryContext(ctx, `SELECT u.nickname, u.email FROM users u WHERE u.email <> '' AND u.id IN (
-		SELECT m.user_id FROM team_memberships m JOIN registrations r ON r.team_id = m.team_id
-			WHERE r.tournament_id = ? AND r.status IN ('pending', 'approved') AND m.role = 'captain'
-		UNION SELECT rm.user_id FROM registration_members rm JOIN registrations r ON r.id = rm.registration_id
-			WHERE r.tournament_id = ? AND r.team_id IS NULL AND r.status IN ('pending', 'approved'))
-		ORDER BY u.id`, tournamentID, tournamentID)
+func sortKey(t *Tournament) time.Time {
+	if t.StartsAt != nil {
+		return *t.StartsAt
+	}
+	return t.CreatedAt
+}
+
+func (s *Service) List(ctx context.Context, now time.Time) ([]Group, error) {
+	rd := s.d.ReadPool()
+	ts, err := s.loadTournaments(ctx, rd, `WHERE status IN ('published', 'finished') ORDER BY registration_opens_at DESC, id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := signupCounts(ctx, rd)
+	if err != nil {
+		return nil, err
+	}
+	covers, err := media.LoadPool(ctx, rd, "default_cover")
+	if err != nil {
+		return nil, err
+	}
+	groups := map[string][]*Tournament{}
+	for _, t := range ts {
+		t.DefaultCoverImageID = media.PickCover(covers, t.ID, 13)
+		p := t.Phase(now)
+		groups[p] = append(groups[p], t)
+	}
+	less := map[string]func(a, b *Tournament) bool{
+		"open":     func(a, b *Tournament) bool { return a.RegistrationClosesAt.Before(*b.RegistrationClosesAt) },
+		"upcoming": func(a, b *Tournament) bool { return a.RegistrationOpensAt.Before(*b.RegistrationOpensAt) },
+		"closed":   func(a, b *Tournament) bool { return a.RegistrationClosesAt.After(*b.RegistrationClosesAt) },
+		"finished": func(a, b *Tournament) bool { return sortKey(a).After(sortKey(b)) },
+	}
+	order := []string{"open", "upcoming", "closed", "finished"}
+	out := make([]Group, 0, len(order))
+	for _, p := range order {
+		list := groups[p]
+		sort.SliceStable(list, func(i, j int) bool { return less[p](list[i], list[j]) })
+		g := Group{Phase: p, Label: phaseLabels[p], Tournaments: []Card{}}
+		for _, t := range list {
+			g.Tournaments = append(g.Tournaments, cardOf(t, now, counts[t.ID]))
+		}
+		out = append(out, g)
+	}
+	return out, nil
+}
+
+func (s *Service) Detail(ctx *app.Ctx, id int64) (*Page, error) {
+	rd := s.d.ReadPool()
+	t, err := GetTournament(ctx.Context, rd, id)
+	if err != nil {
+		return nil, err
+	}
+	v := ctx.Viewer
+	loggedIn := v != nil && !v.Disabled && v.ID > 0
+	manager := loggedIn && v.HasCap(accounts.CapTournamentsManage)
+	if t == nil || (!t.IsPublic() && !manager) {
+		return nil, api.NotFound("活动不存在")
+	}
+	now := ctx.Now().UTC()
+	page := &Page{
+		Tournament: t, Phase: t.Phase(now), PhaseLabel: phaseLabels[t.Phase(now)],
+		Articles: []RelatedArticle{},
+		Viewer:   ViewerState{RegistrationOpen: t.RegistrationOpen(now), IsManager: manager, IndividualProblems: []string{}},
+	}
+	showContact := manager
+	if loggedIn {
+		sg, err := getSignup(ctx.Context, rd, id, v.ID)
+		if err != nil {
+			return nil, err
+		}
+		if sg != nil {
+			page.Viewer.MySignup = viewOf(sg)
+			page.Viewer.ParticipantContact = t.ParticipantContact
+			showContact = true
+		} else {
+			probs, err := s.individualProblems(ctx.Context, rd, t, v.ID, now)
+			if err != nil {
+				return nil, err
+			}
+			if probs != nil {
+				page.Viewer.IndividualProblems = probs
+			}
+		}
+	}
+	if page.Pool, err = s.pool(ctx.Context, rd, id); err != nil {
+		return nil, err
+	}
+	if !showContact {
+		t.ParticipantContact = ""
+	}
+	body, _, err := markdown.Render(t.Description, s.siteURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	page.BodyHTML = body
+	covers, err := media.LoadPool(ctx.Context, rd, "default_cover")
+	if err != nil {
+		return nil, err
+	}
+	cover := media.PickCover(covers, t.ID, 13)
+	t.DefaultCoverImageID, page.DefaultCoverImageID = cover, cover
+	page.Card = cardOf(t, now, page.Pool.Total)
+	rows, err := rd.QueryContext(ctx.Context, `SELECT p.id,p.title,p.slug,p.first_published_at
+		FROM pages p JOIN articles a ON a.page_id=p.id
+		WHERE p.live=1 AND p.search_public=1 AND a.related_tournament_id=?
+		ORDER BY p.first_published_at DESC,p.id DESC`, id)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []mail.Person
 	for rows.Next() {
-		var p mail.Person
-		if err := rows.Scan(&p.Name, &p.Address); err != nil {
+		var item RelatedArticle
+		var published sql.NullString
+		if err := rows.Scan(&item.ID, &item.Title, &item.Slug, &published); err != nil {
 			return nil, err
 		}
-		out = append(out, p)
+		item.FirstPublishedAt = nullTime(published)
+		item.URL = "/news/" + url.PathEscape(item.Slug) + "/"
+		page.Articles = append(page.Articles, item)
 	}
-	return out, rows.Err()
+	return page, rows.Err()
+}
+
+func (s *Service) AdminList(ctx *app.Ctx) ([]AdminRow, error) {
+	if _, err := requireManager(ctx); err != nil {
+		return nil, err
+	}
+	rd := s.d.ReadPool()
+	ts, err := s.loadTournaments(ctx.Context, rd, `ORDER BY registration_opens_at IS NULL DESC, registration_opens_at DESC, id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := signupCounts(ctx.Context, rd)
+	if err != nil {
+		return nil, err
+	}
+	notices, err := notify.HistoryCounts(ctx.Context, rd, notify.KindTournament)
+	if err != nil {
+		return nil, err
+	}
+	now := ctx.Now().UTC()
+	out := make([]AdminRow, 0, len(ts))
+	for _, t := range ts {
+		miss := Missing(t)
+		if miss == nil {
+			miss = []string{}
+		}
+		out = append(out, AdminRow{
+			Card: cardOf(t, now, counts[t.ID]), Missing: miss,
+			CanDelete:          t.Status == StatusDraft && t.PublishedAt == nil,
+			EveryoneNotices:    notices[t.ID][notify.Everyone],
+			ParticipantNotices: notices[t.ID][notify.Participants],
+		})
+	}
+	return out, nil
+}
+
+func (s *Service) AdminGet(ctx *app.Ctx, id int64) (*AdminDetail, error) {
+	if _, err := requireManager(ctx); err != nil {
+		return nil, err
+	}
+	rd := s.d.ReadPool()
+	t, err := GetTournament(ctx.Context, rd, id)
+	if err != nil {
+		return nil, err
+	}
+	if t == nil {
+		return nil, api.NotFound("活动不存在")
+	}
+	d := &AdminDetail{Tournament: t, Missing: Missing(t), CanDelete: t.PublishedAt == nil && t.Status == StatusDraft}
+	if d.Missing == nil {
+		d.Missing = []string{}
+	}
+	if err := rd.QueryRowContext(ctx.Context, `SELECT COUNT(*) FROM individual_signups WHERE tournament_id = ?`, id).Scan(&d.RegistrationCount); err != nil {
+		return nil, err
+	}
+	d.HasEntries = d.RegistrationCount > 0
+	if t.CreatedBy != nil {
+		_ = rd.QueryRowContext(ctx.Context, `SELECT nickname FROM users WHERE id = ?`, *t.CreatedBy).Scan(&d.CreatorNickname)
+	}
+	return d, nil
+}
+
+func (s *Service) GetBoard(ctx *app.Ctx, tournamentID int64) (*Board, error) {
+	if _, err := requireManager(ctx); err != nil {
+		return nil, err
+	}
+	rd := s.d.ReadPool()
+	t, err := GetTournament(ctx.Context, rd, tournamentID)
+	if err != nil {
+		return nil, err
+	}
+	if t == nil {
+		return nil, api.NotFound("活动不存在")
+	}
+	c := cardOf(t, ctx.Now().UTC(), 0)
+	b := &Board{Tournament: &c, Entries: []BoardEntry{}}
+	rows, err := rd.QueryContext(ctx.Context, `SELECT g.id, g.user_id, u.nickname, COALESCE(a.battletag, ''), g.role_tank, g.role_damage,
+		g.role_support, a.rank_tank, a.rank_damage, a.rank_support, u.is_active, u.is_sjtu
+		FROM individual_signups g JOIN users u ON u.id = g.user_id LEFT JOIN game_accounts a ON a.id = g.game_account_id
+		WHERE g.tournament_id = ? ORDER BY g.created_at, g.id`, tournamentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var e BoardEntry
+		var tank, damage, support, active, sjtu int
+		var rt, rd2, rs sql.NullInt64
+		if err := rows.Scan(&e.SignupID, &e.UserID, &e.Nickname, &e.Battletag, &tank, &damage, &support, &rt, &rd2, &rs, &active, &sjtu); err != nil {
+			return nil, err
+		}
+		e.Roles = rolesOf(tank == 1, damage == 1, support == 1)
+		e.IsActive, e.IsSJTU = active == 1, sjtu == 1
+		for _, p := range []struct {
+			n   sql.NullInt64
+			dst **int
+		}{{rt, &e.RankTank}, {rd2, &e.RankDamage}, {rs, &e.RankSupport}} {
+			if p.n.Valid {
+				x := int(p.n.Int64)
+				*p.dst = &x
+			}
+		}
+		b.Entries = append(b.Entries, e)
+	}
+	c.SignupCount = len(b.Entries)
+	return b, rows.Err()
 }

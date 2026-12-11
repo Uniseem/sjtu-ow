@@ -54,28 +54,30 @@ onMounted(() => {
               <template v-if="data.roster.filtering">筛出 <span class="font-numeric">{{ data.roster.members.length }}</span> 位（共 <span class="font-numeric">{{ data.roster.total }}</span> 位），</template>
               <template v-else><span class="font-numeric">{{ data.roster.total }}</span> 位成员，</template>按加入先后编号
             </p>
-            <nav ref="filterStrip" class="c-tabs mt-4 mb-6" aria-label="按常用位置筛选" data-member-filter>
-              <a :href="memberFilter('', data.roster.free)" :aria-current="!data.roster.role ? 'page' : undefined">全部位置</a>
-              <a v-for="role in TEAM_ROLES" :key="role.code" :href="memberFilter(role.code, data.roster.free)" :aria-current="data.roster.role === role.code ? 'page' : undefined">{{ role.label }}</a>
-              <a :href="memberFilter(data.roster.role, !data.roster.free)" :aria-current="data.roster.free ? 'page' : undefined">只看还没进战队的<template v-if="data.roster.free"> ✕</template></a>
-            </nav>
           </div>
-          <ol v-if="data.roster.members.length" class="c-roster">
-            <li v-for="member in data.roster.members" :key="member.user_id" class="c-roster__item" data-member>
-              <CAvatar :person="memberAvatar(member)" size="md" />
-              <span class="min-w-0">
-                <a :href="'/members/' + member.user_id + '/'" class="c-roster__name c-stretch" :title="member.nickname">{{ member.nickname }}</a>
-                <CPlay :profile="memberPlay(member)" compact />
-                <span v-if="memberTags(member).length" class="c-roster__groups">
-                  <span v-for="(tag, index) in memberTags(member).slice(0, 3)" :key="index" class="c-tag">{{ tag }}</span>
-                  <span v-if="memberTags(member).length > 3" class="c-tag">+{{ memberTags(member).length - 3 }}</span>
+          <div class="min-w-0">
+            <nav ref="filterStrip" class="c-tabs mb-6" aria-label="按常用位置筛选" data-member-filter>
+              <a :href="memberFilter('')" :aria-current="!data.roster.role ? 'page' : undefined">全部位置</a>
+              <a v-for="role in TEAM_ROLES" :key="role.code" :href="memberFilter(role.code)" :aria-current="data.roster.role === role.code ? 'page' : undefined">{{ role.label }}</a>
+              <a :href="memberFilter('flex')" :aria-current="data.roster.role === 'flex' ? 'page' : undefined">全能</a>
+            </nav>
+            <ol v-if="data.roster.members.length" class="c-roster">
+              <li v-for="member in data.roster.members" :key="member.user_id" class="c-roster__item" data-member>
+                <CAvatar :person="memberAvatar(member)" size="md" />
+                <span class="min-w-0">
+                  <a :href="'/members/' + member.user_id + '/'" class="c-roster__name c-stretch" :title="member.nickname">{{ member.nickname }}</a>
+                  <CPlay :profile="memberPlay(member)" compact />
+                  <span v-if="memberTags(member).length" class="c-roster__groups">
+                    <span v-for="(tag, index) in memberTags(member).slice(0, 3)" :key="index" class="c-tag">{{ tag }}</span>
+                    <span v-if="memberTags(member).length > 3" class="c-tag">+{{ memberTags(member).length - 3 }}</span>
+                  </span>
                 </span>
-              </span>
-              <span class="c-roster__no font-numeric" data-member-number>{{ String(member.number).padStart(3, '0') }}</span>
-            </li>
-          </ol>
-          <p v-else-if="data.roster.filtering" class="text-fg-2" data-member-filter-empty>没有符合条件的成员。</p>
-          <p v-else class="text-fg-2">还没有成员。</p>
+                <span class="c-roster__no font-numeric" data-member-number>{{ String(member.number).padStart(3, '0') }}</span>
+              </li>
+            </ol>
+            <p v-else-if="data.roster.filtering" class="text-fg-2" data-member-filter-empty>没有符合条件的成员。</p>
+            <p v-else class="text-fg-2">还没有成员。</p>
+          </div>
         </section>
       </div>
     </div>

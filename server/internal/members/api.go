@@ -12,10 +12,8 @@ type Module struct{ svc *Service }
 // NewModule 造成员模块。
 func NewModule(svc *Service) *Module { return &Module{svc: svc} }
 
-// ShowcaseIn 是 GET /api/members。
 type ShowcaseIn struct {
 	Role string `query:"role"`
-	Free bool   `query:"free"`
 }
 
 // MemberIDIn 只带用户编号。

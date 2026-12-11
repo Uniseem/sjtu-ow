@@ -1,22 +1,14 @@
-/** Activity wrappers retain the existing call sites and use generated contracts. */
 import {
   getApiAdminAnnounceKindId,
   postApiAdminAnnounceKindIdConfirm,
-  postApiAdminTournamentsIdBoard,
   getApiAdminTournamentsIdCopyPreview,
-  getApiAdminScrimsIdCopyPreview,
   getApiAdminTournamentsIdPublishPreview,
-  getApiAdminScrimsIdPublishPreview,
   postApiAdminTournamentsIdPublishConfirm,
-  postApiAdminScrimsIdPublishConfirm,
   getApiAdminTournamentsEditorDefaults,
-  getApiAdminScrimsEditorDefaults,
   type CallExtras,
   type Requester,
   type GetApiAdminAnnounceKindIdOut,
-  type PostApiAdminTournamentsIdBoardIn,
   type GetApiAdminTournamentsEditorDefaultsOut,
-  type GetApiAdminScrimsEditorDefaultsOut,
 } from "@sjtu-ow/api"
 
 export interface ActivityNoticePreview {
@@ -36,7 +28,6 @@ export interface ActivityNoticePreview {
   preview_version: string
 }
 
-/** GET announce must return this shape for the exact to audience requested. */
 export function noticePreview(value: unknown): ActivityNoticePreview | null {
   if (value === null || typeof value !== "object") return null
   const item = value as Record<string, unknown>
@@ -65,66 +56,44 @@ export function noticePreview(value: unknown): ActivityNoticePreview | null {
 }
 
 export type NoticeResponse = GetApiAdminAnnounceKindIdOut
-export type SafeTeamBoardRequest = PostApiAdminTournamentsIdBoardIn
 export type TournamentDefaults = GetApiAdminTournamentsEditorDefaultsOut
-export type ScrimDefaults = GetApiAdminScrimsEditorDefaultsOut
 
 export function getActivityNotice(
   api: Requester,
-  kind: string,
   id: number,
   audience: "all" | "participants",
   extras: CallExtras = {},
   note = "",
 ): Promise<NoticeResponse> {
-  return getApiAdminAnnounceKindId(api, kind, id, { to: audience, note }, extras)
+  return getApiAdminAnnounceKindId(api, "tournament", id, { to: audience, note }, extras)
 }
 
 export function sendActivityNotice(
   api: Requester,
-  kind: string,
   id: number,
   body: { audience: "all" | "participants"; preview_version: string; note: string },
   extras: CallExtras = {},
 ) {
-  return postApiAdminAnnounceKindIdConfirm(api, kind, id, body, { to: body.audience }, extras)
+  return postApiAdminAnnounceKindIdConfirm(api, "tournament", id, body, { to: body.audience }, extras)
 }
 
-export function saveTeamBoard(api: Requester, id: number, body: SafeTeamBoardRequest, extras: CallExtras = {}) {
-  return postApiAdminTournamentsIdBoard(api, id, body, extras)
-}
-
-/** Copy previews retain the source ID and perform no database write. */
 export function getTournamentCopyPreview(api: Requester, id: number, extras: CallExtras = {}) {
   return getApiAdminTournamentsIdCopyPreview(api, id, extras)
 }
 
-export function getScrimCopyPreview(api: Requester, id: number, extras: CallExtras = {}) {
-  return getApiAdminScrimsIdCopyPreview(api, id, extras)
-}
-
-export function getPublishNoticePreview(api: Requester, kind: "tournaments" | "scrims", id: number, extras: CallExtras = {}): Promise<NoticeResponse> {
-  return kind === "tournaments"
-    ? getApiAdminTournamentsIdPublishPreview(api, id, extras)
-    : getApiAdminScrimsIdPublishPreview(api, id, extras)
+export function getPublishNoticePreview(api: Requester, id: number, extras: CallExtras = {}): Promise<NoticeResponse> {
+  return getApiAdminTournamentsIdPublishPreview(api, id, extras)
 }
 
 export function publishWithNotice(
   api: Requester,
-  kind: "tournaments" | "scrims",
   id: number,
   body: { announce: boolean; preview_version: string },
   extras: CallExtras = {},
 ) {
-  return kind === "tournaments"
-    ? postApiAdminTournamentsIdPublishConfirm(api, id, body, extras)
-    : postApiAdminScrimsIdPublishConfirm(api, id, body, extras)
+  return postApiAdminTournamentsIdPublishConfirm(api, id, body, extras)
 }
 
 export function getTournamentDefaults(api: Requester, extras: CallExtras = {}): Promise<TournamentDefaults> {
   return getApiAdminTournamentsEditorDefaults(api, extras)
-}
-
-export function getScrimDefaults(api: Requester, extras: CallExtras = {}): Promise<ScrimDefaults> {
-  return getApiAdminScrimsEditorDefaults(api, extras)
 }

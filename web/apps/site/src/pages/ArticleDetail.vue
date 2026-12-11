@@ -281,7 +281,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
         </aside>
 
         <section v-if="article.tournament" class="c-article__part" aria-labelledby="article-tournament">
-          <h2 id="article-tournament" class="c-article__parthead">关联赛事</h2>
+          <h2 id="article-tournament" class="c-article__parthead">关联活动</h2>
           <div class="c-media-grid">
             <CTournamentCard :tournament="article.tournament" />
           </div>

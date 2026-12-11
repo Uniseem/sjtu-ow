@@ -346,28 +346,14 @@ func TestShowcaseLayout(t *testing.T) {
 	if strings.Join(ca.Roles, ",") != "tank,damage,support" || ca.MainRole != "tank" {
 		t.Fatalf("公开位置主位置在前：%+v", ca)
 	}
-	// 筛选：按常用位置
+	// 筛选：按常用位置与全能
 	tank, _ := e.svc.Showcase(context.Background(), ShowcaseInput{Role: "tank"}, t0)
 	if len(tank.Members) != 2 || !tank.Filtering || tank.Members[1].Number != 3 {
-		t.Fatalf("缺坦克筛选，序号不变：%+v", tank.Members)
+		t.Fatalf("坦克筛选，序号不变：%+v", tank.Members)
 	}
-	// 只看没队的人：把甲放进一支队
-	e.exec(`INSERT INTO teams (id, name, created_at, updated_at) VALUES (1, '战队', 'x', 'x')`)
-	e.exec(`INSERT INTO team_memberships (team_id, user_id, role, joined_at) VALUES (1, ?, 'captain', 'x')`, a)
-	free, _ := e.svc.Showcase(context.Background(), ShowcaseInput{Free: true}, t0)
-	for _, m := range free.Members {
-		if m.UserID == a {
-			t.Fatal("在队里的人不该出现在「只看没队的」")
-		}
-	}
-	if len(free.Members) != 3 {
-		t.Fatalf("应有 3 个没队的人：%d", len(free.Members))
-	}
-	all, _ := e.svc.Showcase(context.Background(), ShowcaseInput{}, t0)
-	for _, m := range all.Members {
-		if m.UserID == a && (len(m.Teams) != 1 || m.Teams[0].Name != "战队") {
-			t.Fatalf("成员卡应带所在战队：%+v", m)
-		}
+	flex, _ := e.svc.Showcase(context.Background(), ShowcaseInput{Role: "flex"}, t0)
+	if len(flex.Members) != 1 || flex.Members[0].UserID != a {
+		t.Fatalf("全能筛选：%+v", flex.Members)
 	}
 }
 
@@ -422,16 +408,13 @@ func TestMoveAndRemoveMembers(t *testing.T) {
 	}
 }
 
-// 设计 6.4：成员主页只放公开的东西；退出的战队、文章、所在分组
 func TestMemberPage(t *testing.T) {
 	e := newEnv(t)
 	ed := e.editor()
 	u := e.user("主角")
-	e.exec(`UPDATE users SET motto = '一句话', show_rank = 1, main_role = 'damage' WHERE id = ?`, u)
-	e.exec(`INSERT INTO teams (id, name, created_at, updated_at) VALUES (1, '现队', 'x', 'x'), (2, '旧队', 'x', 'x')`)
-	e.exec(`INSERT INTO team_memberships (team_id, user_id, role, joined_at) VALUES (1, ?, 'member', 'x')`, u)
-	e.exec(`INSERT INTO team_alumni (team_id, user_id, role, joined_at, left_at, reason) VALUES (2, ?, 'member', ?, ?, 'left')`,
-		u, db.FormatUTC(t0), db.FormatUTC(t0))
+	e.exec(`UPDATE users SET motto = '一句话', show_rank = 1, show_contacts = 1, main_role = 'damage' WHERE id = ?`, u)
+	e.exec(`INSERT INTO game_accounts (user_id, battletag, battletag_norm, rank_damage, ranks_updated_at, created_at, updated_at) VALUES (?, 'Hero#1234', 'hero#1234', 25, ?, ?, ?)`, u, db.FormatUTC(t0), db.FormatUTC(t0), db.FormatUTC(t0))
+	e.exec(`INSERT INTO contacts (user_id, type, value, created_at, updated_at) VALUES (?, 'qq', '987654', ?, ?)`, u, db.FormatUTC(t0), db.FormatUTC(t0))
 	for i := 0; i < 12; i++ {
 		e.exec(`INSERT INTO pages (id, kind, slug, title, live, first_published_at, created_at, updated_at)
 			VALUES (?, 'article', ?, ?, 1, ?, 'x', 'x')`, 100+i, fmt.Sprintf("a%d", i), fmt.Sprintf("文章%d", i),
@@ -450,8 +433,8 @@ func TestMemberPage(t *testing.T) {
 	if !page.IsOwner || page.Card.Motto != "一句话" {
 		t.Fatalf("本人页：%+v", page.Card)
 	}
-	if len(page.Teams) != 1 || page.Teams[0].Name != "现队" || len(page.Alumni) != 1 || page.Alumni[0].TeamName != "旧队" {
-		t.Fatalf("战队与退役：%+v %+v", page.Teams, page.Alumni)
+	if len(page.GameAccounts) != 1 || page.GameAccounts[0].Battletag != "Hero#1234" || len(page.Contacts) != 1 || page.Contacts[0].Value != "987654" {
+		t.Fatalf("公开游戏ID与联系方式：%+v %+v", page.GameAccounts, page.Contacts)
 	}
 	if page.ArticleCount != 11 || len(page.Articles) != ArticlesOnPage || page.Articles[0].Title != "文章11" {
 		t.Fatalf("文章：%d %d %+v", page.ArticleCount, len(page.Articles), page.Articles)

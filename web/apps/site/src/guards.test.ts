@@ -71,7 +71,7 @@ rules["style binding"] = (f) => f.endsWith(".vue") && /(?:\s:style=|\sv-bind:sty
 // v-html only for HTML Go rendered and sanitised (I8): each page that shows
 // a body_html names itself here. No generic "render this HTML" component:
 // that would let any page pass any string through.
-const V_HTML_ALLOWED = new Set<string>(["pages/StandardPage.vue", "pages/ArticleDetail.vue", "pages/News.vue", "pages/TournamentDetail.vue", "pages/ScrimDetail.vue"])
+const V_HTML_ALLOWED = new Set<string>(["pages/StandardPage.vue", "pages/ArticleDetail.vue", "pages/News.vue", "pages/TournamentDetail.vue"])
 rules["v-html"] = (f) => f.endsWith(".vue") && !V_HTML_ALLOWED.has(f) && /\sv-html=/.test(read(f))
 
 // Pages and components take their types from the generated API (A4). The
@@ -96,7 +96,7 @@ test("the guards see what they should (each rule catches a known case)", () => {
   expect(unknownClasses('<template><p class="c-notice c-notice--error c-crumbs__sep"></p></template>')).toEqual([])
   expect(unknownClasses('<template><span :class="`c-hue-${n}`"></span></template>')).toEqual([])
   expect(unknownClasses('<template><img class="c-pagehead__img c-scene c-scene--light"></template>')).toEqual([])
-  expect(rules["any type"]("pages/TeamDetail.vue")).toBe(false)
+  expect(rules["any type"]("pages/Teams.vue")).toBe(false)
 })
 
 test("routes do not grow new title-only placeholders", () => {

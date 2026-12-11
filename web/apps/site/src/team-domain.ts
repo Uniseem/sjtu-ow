@@ -1,103 +1,54 @@
-import type {
-  GetApiTeamsOut,
-  GetApiTeamsIdOut,
-  GetApiTeamsIdManageOut,
-} from "@sjtu-ow/api"
-import type { PublicPlay, AvatarPerson } from "@sjtu-ow/ui/types"
-import { shanghaiParts } from "@sjtu-ow/shared/time"
 import { hue } from "@sjtu-ow/shared/initial"
-import { httpError } from "./router"
+import type { PublicPlay, RoleCode, RoleItem } from "@sjtu-ow/ui/types"
 
-export type Team = NonNullable<GetApiTeamsIdOut["team"]>
-export type TeamMember = GetApiTeamsIdOut["members"][number] & {
-  avatar_image_id?: number | null
-  default_avatar_image_id?: number | null
-  motto?: string
-  member_url?: string | null
-}
-export type TeamAlumnus = GetApiTeamsIdOut["alumni"][number] & {
-  avatar_image_id?: number | null
-  default_avatar_image_id?: number | null
-  member_url?: string | null
-}
-export type TeamEntry = {
-  id: number
-  tournament_id: number
-  title: string
-  status: string
-}
-// [BE-17] Exact public/private viewer projection for F6. These optional
-// details do not license reconstructing private fields from another endpoint.
-export type TeamDetail = Omit<GetApiTeamsIdOut, "members" | "alumni"> & {
-  members: TeamMember[]
-  alumni: TeamAlumnus[]
-  entries?: TeamEntry[]
-  needs_contact?: boolean
-}
-export type TeamManage = Omit<GetApiTeamsIdManageOut,"team"> & {team:Team}
-export type TeamList = GetApiTeamsOut
 export const TEAM_ROLES = [
   { code: "tank", label: "坦克" },
   { code: "damage", label: "输出" },
   { code: "support", label: "支援" },
 ] as const
 
-export function requireTeam(value: Team | null): Team {
-  if (!value) throw httpError(404)
-  return value
+const ROLE_LABELS: Record<RoleCode, string> = {
+  tank: "坦克",
+  damage: "输出",
+  support: "支援",
 }
 
-export function teamRoleLabel(value: string): string {
-  return TEAM_ROLES.find((role) => role.code === value)?.label ?? ""
+function isRoleCode(value: string): value is RoleCode {
+  return value === "tank" || value === "damage" || value === "support"
 }
 
-export function teamRoleLabels(values: readonly string[]): string {
-  return TEAM_ROLES.filter((role) => values.includes(role.code)).map((role) => role.label).join("、")
+export interface PlaySource {
+  main_role: string
+  roles: string[]
+  ranks?: Partial<Record<RoleCode, { score?: number | null; label?: string; is_expired?: boolean }>>
+}
+
+export function memberPlay(source: PlaySource): PublicPlay {
+  const codes = TEAM_ROLES.map((item) => item.code).filter((code) => source.roles.includes(code))
+  const isFlex = codes.length === 3 || source.main_role === "flex"
+  const primary: RoleCode | null = isRoleCode(source.main_role)
+    ? source.main_role
+    : (codes[0] ?? null)
+  const roles: RoleItem[] = codes.map((code) => ({
+    code,
+    label: ROLE_LABELS[code],
+    main: !isFlex && code === primary,
+  }))
+  let mainRank: PublicPlay["main_rank"] = null
+  const rankRole = primary ?? codes[0] ?? null
+  if (rankRole && source.ranks) {
+    const slot = source.ranks[rankRole]
+    if (slot?.label && slot.label !== "未定级") {
+      mainRank = {
+        label: slot.label,
+        role_label: ROLE_LABELS[rankRole],
+        stale: Boolean(slot.is_expired),
+      }
+    }
+  }
+  return { roles, is_flex: isFlex, main_rank: mainRank }
 }
 
 export function teamScene(id: number): string {
   return `/static/img/placeholders/hue-${hue(id)}.svg`
-}
-
-export function joinedMonth(value: string): string {
-  const parts = shanghaiParts(new Date(value))
-  return `${parts.year}.${parts.month}`
-}
-
-export function memberPerson(value: Pick<TeamMember, "user_id" | "nickname" | "is_active" | "avatar_image_id" | "default_avatar_image_id">): AvatarPerson {
-  return {
-    id: value.user_id,
-    nickname: value.nickname,
-    is_active: value.is_active,
-    avatar_image_id: value.avatar_image_id,
-    default_avatar_image_id: value.default_avatar_image_id,
-  }
-}
-
-/** Only public ranks already projected by the service may be displayed. */
-export function memberPlay(value: Pick<TeamMember, "main_role" | "roles" | "ranks">): PublicPlay {
-  const ordered = TEAM_ROLES.filter((role) => value.roles.includes(role.code))
-  ordered.sort((a, b) => Number(b.code === value.main_role) - Number(a.code === value.main_role))
-  const candidates = ordered.length ? ordered : [...TEAM_ROLES].sort((a, b) => {
-    return (value.ranks[b.code].score ?? -1) - (value.ranks[a.code].score ?? -1)
-  })
-  const primary = candidates.find((role) => value.ranks[role.code].score !== null)
-  return {
-    roles: ordered.map((role) => ({ code: role.code, label: role.label, main: role.code === value.main_role })),
-    is_flex: ordered.length === TEAM_ROLES.length,
-    main_rank: primary ? {
-      label: value.ranks[primary.code].label,
-      role_label: primary.label,
-      stale: value.ranks[primary.code].is_expired,
-    } : null,
-  }
-}
-
-export function teamMemberHref(member: TeamMember | TeamAlumnus): string | null {
-  if (member.member_url === null) return null
-  return member.member_url || `/members/${member.user_id}/`
-}
-
-export function validTeamRole(value: string): string {
-  return TEAM_ROLES.some((role) => role.code === value) ? value : ""
 }

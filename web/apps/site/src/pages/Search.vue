@@ -26,7 +26,7 @@ import { usePageMeta } from "../meta"
 const data = inject<{ title: string; query: string; searched: boolean; groups: GetApiSearchOut["groups"] }>("page-data")
 const groups = computed(() => data?.groups ?? [])
 const total = computed(() => groups.value.reduce((sum, group) => sum + group.hits.length, 0))
-usePageMeta(() => ({ title: data?.title ?? "站内搜索", description: "搜索文章、赛事、战队和成员。" }))
+usePageMeta(() => ({ title: data?.title ?? "站内搜索", description: "搜索新闻、活动和成员。" }))
 </script>
 <template>
   <main id="main" class="flex-1">
@@ -36,7 +36,7 @@ usePageMeta(() => ({ title: data?.title ?? "站内搜索", description: "搜索�
         <form action="/search/" method="get" role="search" class="c-searchbar">
           <CIcon name="search" />
           <label class="sr-only" for="search-q">搜索词</label>
-          <input id="search-q" type="search" name="q" :value="data?.query" maxlength="50" placeholder="文章、赛事、战队、成员" autofocus>
+          <input id="search-q" type="search" name="q" :value="data?.query" maxlength="50" placeholder="新闻、活动、成员" autofocus>
           <button type="submit" class="c-btn c-btn--primary">搜索</button>
         </form>
       </div>

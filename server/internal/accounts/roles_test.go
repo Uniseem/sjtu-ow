@@ -36,13 +36,6 @@ func TestCapsForRole(t *testing.T) {
 			CapContactsView,
 			CapActivityView,
 		},
-		RoleScrimAdmin: {
-			CapAdminEnter,
-			CapScrimsManage,
-			CapImagesContribute,
-			CapContactsView,
-			CapActivityView,
-		},
 		RoleContributor: {
 			CapAdminEnter,
 			CapArticlesPublishOwn,
@@ -162,12 +155,12 @@ func TestCanUse(t *testing.T) {
 
 	// 3. 超管一律允许
 	roleRestrs := map[string]map[app.Feature]bool{
-		RoleSJTU: {FeatureTeamCreate: true},
+		RoleSJTU: {FeatureTournamentRegister: true},
 	}
 	userRules := map[app.Feature]bool{
-		FeatureTeamCreate: false,
+		FeatureTournamentRegister: false,
 	}
-	if allowed, err := CanUse(superUser, FeatureTeamCreate, userRules, roleRestrs, []string{RoleSJTU}); err != nil || !allowed {
+	if allowed, err := CanUse(superUser, FeatureTournamentRegister, userRules, roleRestrs, []string{RoleSJTU}); err != nil || !allowed {
 		t.Fatalf("超管应始终允许，得到 allowed=%v, err=%v", allowed, err)
 	}
 

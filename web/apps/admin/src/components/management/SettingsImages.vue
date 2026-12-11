@@ -9,14 +9,14 @@ import ActionState from "./ActionState.vue"
 const props = defineProps<{ settings: Settings; version:()=>number;only?: "site" | "banners"; beforeAction: () => Promise<boolean> }>()
 const emit=defineEmits<{changed:[settings:Settings];settled:[]}>()
 const api = useAdminApi()
-type ImageKey = 'default_share_image_id' | 'hero_image_id' | 'banner_news_id' | 'banner_tournaments_id' | 'banner_scrims_id' | 'banner_teams_id' | 'banner_members_id'
+type ImageKey = 'default_share_image_id' | 'hero_image_id' | 'banner_news_id' | 'banner_tournaments_id' | 'banner_members_id'
 const choices: { key: ImageKey; label: string }[] = [
   { key: 'default_share_image_id', label: '默认分享图片' }, { key: 'hero_image_id', label: '首屏图片' },
-  { key: 'banner_news_id', label: '「资讯」栏目横幅' }, { key: 'banner_tournaments_id', label: '「赛事」栏目横幅' },
-  { key: 'banner_scrims_id', label: '「内战」栏目横幅' }, { key: 'banner_teams_id', label: '「战队」栏目横幅' }, { key: 'banner_members_id', label: '「成员」栏目横幅' },
+  { key: 'banner_news_id', label: '「新闻」栏目横幅' }, { key: 'banner_tournaments_id', label: '「活动」栏目横幅' },
+  { key: 'banner_members_id', label: '「成员」栏目横幅' },
 ]
 const displayed = computed(() => choices.filter(choice => !props.only || (props.only === 'site' ? ['default_share_image_id', 'hero_image_id'].includes(choice.key) : choice.key.startsWith('banner_'))))
-const values = shallowRef<Record<ImageKey, number | null>>({ default_share_image_id: props.settings.default_share_image_id, hero_image_id: props.settings.hero_image_id, banner_news_id: props.settings.banner_news_id, banner_tournaments_id: props.settings.banner_tournaments_id, banner_scrims_id: props.settings.banner_scrims_id, banner_teams_id: props.settings.banner_teams_id, banner_members_id: props.settings.banner_members_id })
+const values = shallowRef<Record<ImageKey, number | null>>({ default_share_image_id: props.settings.default_share_image_id, hero_image_id: props.settings.hero_image_id, banner_news_id: props.settings.banner_news_id, banner_tournaments_id: props.settings.banner_tournaments_id, banner_members_id: props.settings.banner_members_id })
 const imageTitles = shallowRef({ ...props.settings.image_titles })
 const active = ref<ImageKey | null>(null)
 const dialog = ref<HTMLDialogElement | null>(null)

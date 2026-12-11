@@ -138,7 +138,7 @@ test("empty search keeps its form and does not call Go", async () => {
 test("search results: count, groups in order with the old ids, excerpt, tag, the 20-hit note", async () => {
   const { body } = await page("/search/?q=%E6%88%AA%E5%9B%BE", { "/api/search": { body: results } })
   expect(body).toContain("<title>搜索：截图 · 站内搜索 · SJTU-OW</title>")
-  expect(body).toContain('<meta name="description" content="搜索文章、赛事、战队和成员。">')
+  expect(body).toContain('<meta name="description" content="搜索新闻、活动和成员。">')
   expect(body).toContain("「截图」共 2 条结果")
   expect(body).toContain('<section aria-labelledby="search-1">')
   expect(body).toContain('<section aria-labelledby="search-3">')
@@ -296,7 +296,7 @@ test("the news list: tabs with the current one marked, the intro, cards, pager",
   }
   const { status, plain: body } = await page("/news/?category=guides&page=2", { "/api/page/news": { body: data } })
   expect(status).toBe(200)
-  expect(body).toContain("<title>资讯 · SJTU-OW</title>")
+  expect(body).toContain("<title>新闻 · SJTU-OW</title>")
   // The column banner waits for Go (BE-5): the scene placeholders paint, as
   // the old pagehead_picture.html does without one.
   expect(body).toContain('src="/static/img/placeholders/section-news-light.svg"')
@@ -318,10 +318,10 @@ test("the news list without the column data (BE-5 pending) still lists; an empty
   expect(bare.body).not.toContain("c-pager")
 })
 
-const EMPTY_HOME = { stats: null, scrims: [], news: [], notices: [], teams: [], agenda: [] }
+const EMPTY_HOME = { stats: null, news: [], notices: [], agenda: [] }
 
 test("nullable home collections, news rows and heading nodes never become renderable items", async () => {
-  const home = await page("/", { "/api/page/home": { body: { ...EMPTY_HOME, scrims: [null], news: [null], notices: [null], teams: [null] } } })
+  const home = await page("/", { "/api/page/home": { body: { ...EMPTY_HOME, news: [null], notices: [null] } } })
   expect(home.status).toBe(200)
   const news = await page("/news/", { "/api/page/news": { body: { total: 1, page: 1, page_size: 12, items: [null, article], categories: [null, { slug: "guides", name: "攻略" }] } } })
   expect(news.status).toBe(200)
@@ -338,20 +338,18 @@ test("the home page: hero, figures, sections; a visitor has no agenda", async ()
   expect(body).toContain('<h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>')
   expect(body).toContain('<a href="/accounts/signup/" class="c-btn c-btn--primary">加入社区</a>')
   expect(body).toContain("注册成员</dt><dd>0</dd>")
-  expect(body).toContain("全部赛事")
+  expect(body).toContain("全部战队")
   expect(body).not.toContain("我的安排")
 })
 
 test("the home page paints the real blocks and the member's agenda", async () => {
   const home = {
-    stats: { member_count: 41, team_count: 6, scrims_held: 128, founded_on: "2020-10-25", age: { years: 6, days: 350 }, hero_image_id: null, qq_group_url: "https://qm.qq.com/x" },
-    feature_tournament: { id: 3, title: "秋季赛", phase: "open", phase_label: "报名中", registration_mode: "team", takes_individuals: false, approved_teams: 4, registration_closes_at: "2026-10-15T12:00:00Z", facts: "整队报名 · 报名截止 2026.10.15 20:00 · 已通过 4 队" },
-    scrims: [{ id: 8, title: "周五内战", starts_at: "2026-10-16T12:00:00Z", month: "10", day: "16", weekday: "周五", time: "20:00", count: 7, capacity: 10, signup_open: true }],
+    stats: { member_count: 41, activity_count: 128, founded_on: "2020-10-25", age: { years: 6, days: 350 }, hero_image_id: null, qq_group_url: "https://qm.qq.com/x" },
+    feature_tournament: { id: 3, title: "秋季活动", phase: "open", phase_label: "报名中", signup_count: 24, registration_closes_at: "2026-10-15T12:00:00Z", facts: "个人报名 · 报名截止 10.15 20:00 · 已报名 24 人" },
     news: [{ id: 1, slug: "screens-guide", title: "截图指南", category_name: "攻略", summary: "新人入门的截图方法。", reading_time: 2, author_name: "小满", first_published_at: "2026-10-10T12:00:00Z", pinned: true }],
     notices: [{ id: 2, slug: "site-open", title: "网站开放注册", month: "10", day: "11", published_at_raw: "2026-10-11T00:00:00Z" }],
-    teams: [{ id: 4, name: "思源", logo_image_id: null, member_count: 6, is_recruiting: true, wanted_roles: "tank", created_at_month: "2026.09" }],
   }
-  const agenda = { items: [{ kind: "内战", title: "周五内战", url: "/scrims/8/", when: "2026-10-16T12:00:00Z", note: "已报名" }] }
+  const agenda = { items: [{ kind: "活动", title: "秋季活动", url: "/tournaments/3/", when: "2026-10-16T12:00:00Z", note: "已报名" }] }
   const { plain: body, asked } = await page("/", { "/api/page/home": { body: { ...home, agenda: agenda.items } } }, memberSession)
   expect(asked.filter((path) => path === "/api/page/home")).toHaveLength(1)
   expect(asked).not.toContain("/api/me/agenda")
@@ -359,17 +357,13 @@ test("the home page paints the real blocks and the member's agenda", async () =>
   expect(body).toContain("6 年 350 天")
   expect(body).toContain('<a href="https://qm.qq.com/x" class="c-btn c-btn--secondary" rel="noopener" data-quick="qq">加入 QQ 群</a>')
   expect(body).toContain('<span class="c-status c-status--live">报名中</span>')
-  expect(body).toContain("整队报名 · 报名截止 2026.10.15 20:00 · 已通过 4 队")
-  expect(body).toContain("已报 7 / 10")
+  expect(body).toContain("个人报名 · 报名截止 10.15 20:00 · 已报名 24 人")
   expect(body).toContain("我的安排")
-  expect(body).toContain('<a href="/scrims/8/" class="c-stretch">周五内战</a>')
-  expect(body).toContain("赛事 · 周五 20:00 · 已报名")
-  // News with its pinned tag, the notice row, the team tile.
+  expect(body).toContain('<a href="/tournaments/3/" class="c-stretch">秋季活动</a>')
+  expect(body).toContain("活动 · 周五 20:00 · 已报名")
   expect(body).toContain('<span class="c-tag c-tag--accent">置顶</span>')
-  expect(body).toContain('<a href="/news/site-open/" class="c-stretch">网站开放注册</a>')
-  expect(body).toContain('<a href="/teams/" class="c-btn c-btn--quiet">全部 6 支战队')
-  expect(body).toContain("思源</a>")
-  expect(body).toContain("缺 坦克")
+  expect(body).toContain('<a href="/teams/" class="c-btn c-btn--quiet">全部战队')
+  expect(body).toContain("SJTU 校队一队</a>")
 })
 
 test("a public article withdrawn between page and comment reads paints an empty thread", async () => {
@@ -395,15 +389,14 @@ test("article pagination uses the Go page_size contract at the full-page boundar
   }
 })
 
-test("home uses Shanghai's two-digit calendar days, and missing notice dates stay empty", async () => {
+test("home uses Shanghai's two-digit calendar days in agenda, and undated agenda items show 时间未定", async () => {
   const home = {
     ...EMPTY_HOME,
-    scrims: [{ id: 1, title: "月初内战", starts_at: "2026-10-06T16:00:00Z", month: 10, day: 7, weekday: "周三", time: "00:00", count: 0, capacity: 10, signup_open: true }],
-    notices: [{ id: 1, slug: "notice", title: "公告", month: 10, day: 7, published_at_raw: "2026-10-06T16:00:00Z" }, { id: 2, slug: "undated", title: "无日期", month: 0, day: 0, published_at_raw: "" }],
+    agenda: [{ kind: "活动", title: "月初活动", url: "/tournaments/1/", when: "2026-10-06T16:00:00Z", note: "已报名" }, { kind: "活动", title: "待定活动", url: "/tournaments/2/", when: null, note: "已报名" }],
   }
-  const { plain } = await page("/", { "/api/page/home": { body: home } })
-  expect(plain.match(/<b>07<\/b>/g)).toHaveLength(2)
-  expect(plain).not.toContain("<b>0</b>")
+  const { plain } = await page("/", { "/api/page/home": { body: home } }, memberSession)
+  expect(plain.match(/<b>07<\/b>/g)).toHaveLength(1)
+  expect(plain).toContain("<b>未定</b>")
 })
 
 test("news uses the published column heading and SEO, and the API's effective page", async () => {
@@ -423,7 +416,7 @@ test("news translates zero, negative and huge page numbers to the old paginator'
 })
 
 test("home's default cover uses the old drift class; an explicit cover stays still", async () => {
-  const feature = { id: 3, title: "比赛", phase: "open", phase_label: "报名中", registration_mode: "team", takes_individuals: false, approved_teams: 0, default_cover_image_id: 20, facts: "整队报名" }
+  const feature = { id: 3, title: "活动", phase: "open", phase_label: "报名中", signup_count: 0, default_cover_image_id: 20, facts: "个人报名" }
   const result = await page("/", { "/api/page/home": { body: { ...EMPTY_HOME, feature_tournament: feature } } })
   const fallback = result.plain.match(/<img src="\/media\/r\/20\/fill-1280x720\.webp" class="([^"]+)"/)
   expect(fallback?.[1].split(" ").sort()).toEqual(["c-feature__img", "c-drift", "c-drift--4"].sort())

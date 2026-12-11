@@ -36,15 +36,10 @@ type SiteSettingsDTO struct {
 	HeroImageID             *int64            `json:"hero_image_id"`
 	BannerNewsID            *int64            `json:"banner_news_id"`
 	BannerTournamentsID     *int64            `json:"banner_tournaments_id"`
-	BannerScrimsID          *int64            `json:"banner_scrims_id"`
-	BannerTeamsID           *int64            `json:"banner_teams_id"`
 	BannerMembersID         *int64            `json:"banner_members_id"`
 	ImageTitles             map[string]string `json:"image_titles"`
 	QQGroupURL              string            `json:"qq_group_url"`
-	TeamMaxMembers          int               `json:"team_max_members"`
-	TeamMaxCaptained        int               `json:"team_max_captained"`
 	TournamentReminderHours int               `json:"tournament_reminder_hours"`
-	ScrimReminderHours      int               `json:"scrim_reminder_hours"`
 	ModerationEnabled       bool              `json:"moderation_enabled"`
 	ModerationConfigured    bool              `json:"moderation_configured"`
 	ModerationProvider      string            `json:"moderation_provider"`
@@ -81,14 +76,9 @@ type UpdateSettingsInput struct {
 	HeroImageID             *int64           `json:"hero_image_id,omitempty"`
 	BannerNewsID            *int64           `json:"banner_news_id,omitempty"`
 	BannerTournamentsID     *int64           `json:"banner_tournaments_id,omitempty"`
-	BannerScrimsID          *int64           `json:"banner_scrims_id,omitempty"`
-	BannerTeamsID           *int64           `json:"banner_teams_id,omitempty"`
 	BannerMembersID         *int64           `json:"banner_members_id,omitempty"`
 	QQGroupURL              *string          `json:"qq_group_url,omitempty"`
-	TeamMaxMembers          *int             `json:"team_max_members,omitempty"`
-	TeamMaxCaptained        *int             `json:"team_max_captained,omitempty"`
 	TournamentReminderHours *int             `json:"tournament_reminder_hours,omitempty"`
-	ScrimReminderHours      *int             `json:"scrim_reminder_hours,omitempty"`
 	ModerationEnabled       *bool            `json:"moderation_enabled,omitempty"`
 	ModerationProvider      *string          `json:"moderation_provider,omitempty"`
 	ModerationAPIKey        *string          `json:"moderation_api_key,omitempty"`
@@ -128,8 +118,8 @@ func (s *Service) getWith(ctx context.Context, q db.DBTX) (*SiteSettingsDTO, err
 		SELECT max_game_accounts,moderation_image_enabled,id, site_description, from_name, email_subject_prefix,
 		       smtp_host, smtp_port, smtp_security, smtp_username, smtp_password, from_address,
 		       founded_on, default_share_image_id, hero_image_id,
-		       banner_news_id, banner_tournaments_id, banner_scrims_id, banner_teams_id, banner_members_id,
-		       qq_group_url, team_max_members, team_max_captained, tournament_reminder_hours, scrim_reminder_hours,
+		       banner_news_id, banner_tournaments_id, banner_members_id,
+		       qq_group_url, tournament_reminder_hours,
 		       moderation_enabled, moderation_configured, moderation_provider, moderation_api_key,
 		       moderation_base_url, moderation_model, moderation_max_tokens, moderation_timeout_seconds,
 		       moderation_extra_params, moderation_daily_limit, moderation_notify_email,
@@ -140,14 +130,14 @@ func (s *Service) getWith(ctx context.Context, q db.DBTX) (*SiteSettingsDTO, err
 	var dto SiteSettingsDTO
 	var smtpPass, modKey string
 	var modEnabled, modConfigured int
-	var defShare, hero, bNews, bTourn, bScrim, bTeams, bMemb sql.NullInt64
+	var defShare, hero, bNews, bTourn, bMemb sql.NullInt64
 
 	err := row.Scan(
 		&dto.MaxGameAccounts, &dto.ModerationImageEnabled, &dto.ID, &dto.SiteDescription, &dto.FromName, &dto.EmailSubjectPrefix,
 		&dto.SmtpHost, &dto.SmtpPort, &dto.SmtpSecurity, &dto.SmtpUsername, &smtpPass, &dto.FromAddress,
 		&dto.FoundedOn, &defShare, &hero,
-		&bNews, &bTourn, &bScrim, &bTeams, &bMemb,
-		&dto.QQGroupURL, &dto.TeamMaxMembers, &dto.TeamMaxCaptained, &dto.TournamentReminderHours, &dto.ScrimReminderHours,
+		&bNews, &bTourn, &bMemb,
+		&dto.QQGroupURL, &dto.TournamentReminderHours,
 		&modEnabled, &modConfigured, &dto.ModerationProvider, &modKey,
 		&dto.ModerationBaseURL, &dto.ModerationModel, &dto.ModerationMaxTokens, &dto.ModerationTimeoutSecs,
 		&dto.ModerationExtraParams, &dto.ModerationDailyLimit, &dto.ModerationNotifyEmail,
@@ -178,20 +168,12 @@ func (s *Service) getWith(ctx context.Context, q db.DBTX) (*SiteSettingsDTO, err
 		v := bTourn.Int64
 		dto.BannerTournamentsID = &v
 	}
-	if bScrim.Valid {
-		v := bScrim.Int64
-		dto.BannerScrimsID = &v
-	}
-	if bTeams.Valid {
-		v := bTeams.Int64
-		dto.BannerTeamsID = &v
-	}
 	if bMemb.Valid {
 		v := bMemb.Int64
 		dto.BannerMembersID = &v
 	}
 	dto.ImageTitles = map[string]string{}
-	images, err := q.QueryContext(ctx, `SELECT id,title FROM images WHERE id IN (?,?,?,?,?,?,?)`, defShare, hero, bNews, bTourn, bScrim, bTeams, bMemb)
+	images, err := q.QueryContext(ctx, `SELECT id,title FROM images WHERE id IN (?,?,?,?,?)`, defShare, hero, bNews, bTourn, bMemb)
 	if err != nil {
 		return nil, fmt.Errorf("读取设置图片失败: %w", err)
 	}
@@ -229,24 +211,9 @@ func (s *Service) Update(ctx *app.Ctx, in UpdateSettingsInput) (*SiteSettingsDTO
 			})
 		}
 	}
-	if in.TeamMaxMembers != nil && (*in.TeamMaxMembers < 1 || *in.TeamMaxMembers > 20) {
-		return nil, api.InvalidFields(map[string][]string{
-			"team_max_members": {"战队人数上限必须在 1 到 20 之间。"},
-		})
-	}
-	if in.TeamMaxCaptained != nil && (*in.TeamMaxCaptained < 1 || *in.TeamMaxCaptained > 5) {
-		return nil, api.InvalidFields(map[string][]string{
-			"team_max_captained": {"同时担任队长上限必须在 1 到 5 之间。"},
-		})
-	}
 	if in.TournamentReminderHours != nil && *in.TournamentReminderHours < 0 {
 		return nil, api.InvalidFields(map[string][]string{
 			"tournament_reminder_hours": {"提醒小时数不能为负数。"},
-		})
-	}
-	if in.ScrimReminderHours != nil && *in.ScrimReminderHours < 0 {
-		return nil, api.InvalidFields(map[string][]string{
-			"scrim_reminder_hours": {"提醒小时数不能为负数。"},
 		})
 	}
 
@@ -382,22 +349,6 @@ func (s *Service) Update(ctx *app.Ctx, in UpdateSettingsInput) (*SiteSettingsDTO
 				args = append(args, nil)
 			}
 		}
-		if in.BannerScrimsID != nil {
-			cols = append(cols, "banner_scrims_id = ?")
-			if *in.BannerScrimsID > 0 {
-				args = append(args, *in.BannerScrimsID)
-			} else {
-				args = append(args, nil)
-			}
-		}
-		if in.BannerTeamsID != nil {
-			cols = append(cols, "banner_teams_id = ?")
-			if *in.BannerTeamsID > 0 {
-				args = append(args, *in.BannerTeamsID)
-			} else {
-				args = append(args, nil)
-			}
-		}
 		if in.BannerMembersID != nil {
 			cols = append(cols, "banner_members_id = ?")
 			if *in.BannerMembersID > 0 {
@@ -418,21 +369,9 @@ func (s *Service) Update(ctx *app.Ctx, in UpdateSettingsInput) (*SiteSettingsDTO
 			cols = append(cols, "moderation_image_enabled = ?")
 			args = append(args, *in.ModerationImageEnabled)
 		}
-		if in.TeamMaxMembers != nil {
-			cols = append(cols, "team_max_members = ?")
-			args = append(args, *in.TeamMaxMembers)
-		}
-		if in.TeamMaxCaptained != nil {
-			cols = append(cols, "team_max_captained = ?")
-			args = append(args, *in.TeamMaxCaptained)
-		}
 		if in.TournamentReminderHours != nil {
 			cols = append(cols, "tournament_reminder_hours = ?")
 			args = append(args, *in.TournamentReminderHours)
-		}
-		if in.ScrimReminderHours != nil {
-			cols = append(cols, "scrim_reminder_hours = ?")
-			args = append(args, *in.ScrimReminderHours)
 		}
 		if in.ModerationEnabled != nil {
 			cols = append(cols, "moderation_enabled = ?")
