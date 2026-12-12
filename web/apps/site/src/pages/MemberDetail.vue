@@ -1,13 +1,15 @@
 <script lang="ts">
 import type { LoadCtx } from "../router"
 import { getApiMembersId } from "@sjtu-ow/api"
+
 export async function load(ctx: LoadCtx) {
   const page = await getApiMembersId(ctx.api, ctx.params.id)
   return { title: page.card.nickname, page }
 }
 </script>
+
 <script setup lang="ts">
-import { computed, inject } from "vue"
+import { computed, inject, onMounted, ref, watch } from "vue"
 import { useHead } from "@unhead/vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
 import { hue, initial } from "@sjtu-ow/shared/initial"
@@ -15,16 +17,27 @@ import { owDate, owDay, owMonthNum } from "@sjtu-ow/shared/time"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CRank from "@sjtu-ow/ui/CRank.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
-
+import SLink from "../components/SLink.vue"
+import { applyImageTone, toneAttr } from "../card-tone"
 import { requirePageData } from "../personal"
 import { memberPlay, type MemberPage, type PublicGameAccount } from "../member-domain"
 import { teamScene } from "../team-domain"
+
 const data = requirePageData(inject<{ page: MemberPage }>("page-data"))
 const member = computed(() => data.page.card)
 const play = computed(() => memberPlay(member.value))
 const face = computed(() => member.value.avatar_image_id || member.value.default_avatar_image_id)
 const gameAccounts = computed(() => data.page.game_accounts ?? [])
 const contacts = computed(() => data.page.contacts ?? [])
+const toneKey = computed(() => toneAttr("md", member.value.user_id))
+const toneImgRef = ref<HTMLImageElement | null>(null)
+
+function syncTone(): void {
+  if (face.value) applyImageTone(toneImgRef.value, toneKey.value, "left")
+}
+
+onMounted(syncTone)
+watch([face, toneKey], syncTone, { flush: "post" })
 
 function accountRanks(acc: PublicGameAccount): { code: string; label: string; rank: string }[] {
   const out: { code: string; label: string; rank: string }[] = []
@@ -36,14 +49,28 @@ function accountRanks(acc: PublicGameAccount): { code: string; label: string; ra
 
 useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW", meta: [{ name: "robots", content: "noindex" }] })))
 </script>
+
 <template>
   <main id="main" class="flex-1">
-    <header class="c-stage c-stage--team" data-member-head>
-      <img class="c-stage__img" :src="teamScene(member.user_id)" width="1600" height="900" alt="">
+    <header
+      :class="['c-stage', 'c-stage--team', 'c-stage--member', `c-tone-hue-${hue(member.user_id)}`]"
+      :data-tone="toneKey"
+      data-member-head
+    >
+      <img
+        v-if="face"
+        ref="toneImgRef"
+        class="c-stage__img c-stage__img--right"
+        :src="imageUrl(face, 'fill-400x400')"
+        alt=""
+      >
+      <img v-else class="c-stage__img" :src="teamScene(member.user_id)" width="1600" height="900" alt="">
       <div class="l-container l-container--narrow c-stage__body">
-        <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/members/">成员</a><span class="c-crumbs__sep">/</span><span>{{ member.nickname }}</span></nav>
+        <nav class="c-crumbs" aria-label="位置">
+          <SLink to="/">首页</SLink><span class="c-crumbs__sep">/</span><SLink to="/members/">成员</SLink><span class="c-crumbs__sep">/</span><span>{{ member.nickname }}</span>
+        </nav>
         <div class="c-stage__team">
-          <span :class="['c-teams__logo', 'c-teams__logo--lg', 'c-hue-' + hue(member.user_id)]">
+          <span :class="['c-teams__logo', 'c-teams__logo--lg', `c-hue-${hue(member.user_id)}`]">
             <img v-if="face" :src="imageUrl(face, 'fill-288x288')" :alt="member.nickname">
             <template v-else>{{ initial(member.nickname) }}</template>
           </span>
@@ -69,9 +96,9 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
     <div class="l-container l-container--narrow pt-10 pb-16 lg:pt-14 lg:pb-24">
       <div class="flex flex-col gap-14">
         <section v-if="data.page.is_owner" class="c-panel flex flex-col gap-3" aria-label="这是你的主页" data-owner-panel>
-          <p class="flex flex-wrap items-center gap-3"><span class="text-sm text-fg-2">这是你的主页，别人看到的就是这样。</span><a href="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</a></p>
-          <p v-if="!member.motto" class="text-sm text-fg-2" data-owner-hint>还没写个人宣言，<a href="/me/" class="c-link">写一句</a>（只有你看得到这句提示）。</p>
-          <p v-if="!member.roles.length" class="text-sm text-fg-2" data-owner-hint>还没选常用位置，<a href="/me/" class="c-link">去选</a>。</p>
+          <p class="flex flex-wrap items-center gap-3"><span class="text-sm text-fg-2">这是你的主页，别人看到的就是这样。</span><SLink to="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</SLink></p>
+          <p v-if="!member.motto" class="text-sm text-fg-2" data-owner-hint>还没写个人宣言，<SLink to="/me/" class="c-link">写一句</SLink>（只有你看得到这句提示）。</p>
+          <p v-if="!member.roles.length" class="text-sm text-fg-2" data-owner-hint>还没选常用位置，<SLink to="/me/" class="c-link">去选</SLink>。</p>
         </section>
 
         <section aria-labelledby="member-game-accounts" data-member-game-accounts>
@@ -89,7 +116,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
               </div>
             </li>
           </ol>
-          <p v-else class="text-fg-2">暂未填写游戏 ID。<a v-if="data.page.is_owner" href="/me/game-accounts/" class="c-link">去添加</a></p>
+          <p v-else class="text-fg-2">暂未填写游戏 ID。<SLink v-if="data.page.is_owner" to="/me/game-accounts/" class="c-link">去添加</SLink></p>
         </section>
 
         <section v-if="contacts.length" aria-labelledby="member-contacts" data-member-contacts>
@@ -108,7 +135,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
             <li v-for="article in data.page.articles" :key="article.id" class="c-row">
               <time v-if="article.first_published_at" class="c-date" :datetime="article.first_published_at"><small>{{ owMonthNum(new Date(article.first_published_at)) }}月</small><b>{{ owDay(new Date(article.first_published_at)) }}</b></time>
               <div class="c-row__main">
-                <h3 class="c-row__title"><a :href="'/news/' + article.slug + '/'" class="c-stretch">{{ article.title }}</a></h3>
+                <h3 class="c-row__title"><SLink :to="'/news/' + article.slug + '/'" class="c-stretch">{{ article.title }}</SLink></h3>
                 <p v-if="article.first_published_at" class="c-row__meta font-numeric">{{ owDate(new Date(article.first_published_at)) }}</p>
               </div>
             </li>

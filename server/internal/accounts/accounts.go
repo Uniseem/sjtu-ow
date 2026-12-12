@@ -2529,7 +2529,7 @@ func (s *Service) MemberDetail(ctx *app.Ctx, userID int64) (*MemberPage, error) 
 				err = r.Scan(&ref.ID, &ref.Name, &title)
 				ref.Titles = SplitTitles(title)
 				return
-			}, `SELECT g.id, g.name, m.title FROM member_group_memberships m JOIN member_groups g ON g.id=m.group_id WHERE m.user_id=? AND g.is_visible=1 ORDER BY g.sort_order, g.name, g.id`, userID)
+			}, `SELECT g.id, g.name, m.title FROM member_group_memberships m JOIN member_groups g ON g.id=m.group_id WHERE m.user_id=? AND g.is_visible=1 AND g.name<>'' ORDER BY g.sort_order, g.name, g.id`, userID)
 			return
 		},
 		func() (e error) {

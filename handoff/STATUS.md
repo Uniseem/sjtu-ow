@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 310 已发布至 Bero（310-7ca773f）；311 本地完成功能收束、残余清理、后端 ≤1/3 重构与全链路提速，待用户确认是否部署。
-round: 311-f-ow-sjtu-redesign（本地整组与前后台浏览器自查通过，未部署）
-next_frontend: 基于 310 设计体系收束为首页/活动/新闻/静态校队/成员 5 板块与个人资料新规则；全动态页 earlyLoad、客户端短 TTL GET 缓存与悬停/按下预取已实装。
-next_backend: 清理整队报名/自建战队/内战/分队/报名审核残余，收敛为 18 个单文件包（非测试 17,642 ≤ 17,644 行，≤ 1/3 基线），升级 Go 1.26.12，实装 db.Cached 与 db.Parallel。
+milestone: 312 本地完成（含 311 未发布改动），准备推送并发布至 BeroHost-DE（取代当前运行中的 310-7ca773f）。
+round: 312-f-member-showcase-redesign（自查通过，准备提交推送与上线）
+next_frontend: 成员展示页与个人页页头重设为全幅图 + 自动取色深邃电影感渐变卡片，多位置与段位显示、筛选/锚点与移动端排版修复完成。
+next_backend: 311 后端 1/3 收敛与 00038_show_contacts 迁移就绪；312 补充 MemberDetail 分组过滤空名称（非测试 Go 17,643 ≤ 17,644 行）。
 updated: 2026-12-12
-blocked_on: 远程部署待用户授权；公网真实账号第三方授权未代做
+blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**312 本地完成、自查通过（准备随 311 一起推送并发布至 Bero）**。重设计 `/members/`（成员分组 4:5 竖向海报卡自下而上渐变、全部成员 X/Twitter 文章式左文右图横向渐变卡）与 `/members/<id>/` 个人主页页头（`.c-stage--member` 同源头像/底图边缘采样双向渐变），客户端离屏 Canvas 采样后经同源 CSSOM `insertRule` 注入 `--tone-bg`（严格 CSP 零内联样式，SSR 与无头像由 `.c-tone-hue-1..5` 零闪烁兜底）；同步修复 `memberPlay()` 多位置全展示与翡翠/最高段位选择、无分组/筛选态顶部导航隐藏、`scroll-mt-24` 避让、`<SLink>` SPA 切换及 `MemberDetail` 空名分组过滤。Go/Web 整组（`--maxWorkers=2`）、`budget.mjs`（97,707 字节）、`browser-check.mjs`（23/23）与无头 Chrome 桌面/375px 视觉取色实测均通过。见 [312 报告](rounds/312-f-member-showcase-redesign/report.md)。
 
 **311 本地完成、自查通过（未部署）**。按用户指示卸载第三方前端技能并基于 `310` 既有界面做功能定位减法（收束为首页、活动、新闻、静态校队展示、成员 5 大板块，个人资料支持三位置全能、可选 `#xxxx` 多游戏 ID 默认公开、可选段位与 `show_contacts`），彻底清理前后台与回归脚本中整队报名、自建战队、内战、分队/编队与报名审核残余代码；在保留功能与契约不变的前提下将 `server/` 重构为 18 个高内聚单文件包，非测试 Go 代码由 `52,934` 行降至 `17,642` 行（`33.33% ≤ 1/3` 目标 `17,644` 行，总 Go 代码由 `80,131` 降至 `20,946` 行），升级 Go `1.26.12` 修复标准库漏洞，并完成 SQLite 读池/`db.Cached`/`db.Parallel`、Node SSR 静态内存 `ETag` 缓存及前后台 SPA 预取提速。`sh scripts/check.sh`、前台 `browser-check.mjs`（含评论 23/23）、后台 `browser-check.mjs` 与本地生产构建延迟基准均通过。当轮按用户「及时 commit 方便回滚」授权采用里程碑分步提交（仅限本轮例外）。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
 
@@ -217,14 +219,14 @@ blocked_on: 远程部署待用户授权；公网真实账号第三方授权未�
 
 ## 最近轮次
 
-**311（2026-12-12，本地完成未部署）**：基于 310 界面完成 5 板块收束与前后台残余代码清理，后端收敛为 18 个单文件包并压缩至基线 1/3 以内（非测试 17,642 行），升级 Go 1.26.12 并完成全链路加载提速。整组 CI 检查与前后台无头 Chrome 回归通过。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
+**312（2026-12-12，准备推送发布）**：重设计 `/members/`（分组海报卡 + 全部成员横向左文右图渐变卡）与 `/members/<id>/` 个人主页页头为全幅图自动取色深邃电影感渐变，严格 CSP 零内联样式，并修复多位置段位显示、顶部锚点与 375px 适配。见 [312 报告](rounds/312-f-member-showcase-redesign/report.md)。
+
+**311（2026-12-12，随 312 一并发版）**：基于 310 界面完成 5 板块收束与前后台残余代码清理，后端收敛为 18 个单文件包并压缩至基线 1/3 以内（非测试 17,642 行），升级 Go 1.26.12 并完成全链路加载提速。整组 CI 检查与前后台无头 Chrome 回归通过。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
 
 **310（2026-12-09，正式发布）**：统一赛事和报名、支持翡翠、优化页面加载及后台布局。远端整组、浏览器及公网检查通过。见 [310 报告](rounds/310-events-and-navigation/report.md)。
-
-**309（2026-12-08，正式发布）**：三个第三方登录入口、独立统一认证客户端与授权范围内的旧数据清理。见 [309 报告](rounds/309-social-login/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
