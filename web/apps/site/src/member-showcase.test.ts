@@ -117,11 +117,29 @@ describe("card-tone sampling and deep contrast normalization", () => {
     ]
     for (const [r, g, b] of samples) {
       const deep = normalizeDeepTone(r, g, b)
-      expect(relativeLuminance(deep)).toBeLessThanOrEqual(0.055)
+      expect(relativeLuminance(deep)).toBeLessThanOrEqual(0.095)
+      expect(relativeLuminance(deep)).toBeGreaterThanOrEqual(0.045)
       expect(rgbCss(deep)).toMatch(/^rgb\(\d+ \d+ \d+\)$/)
     }
     const neutral = normalizeDeepTone(210, 210, 210)
     expect(Math.max(...neutral) - Math.min(...neutral)).toBeLessThanOrEqual(8)
+  })
+
+  test("dampens pale peach skin pixels so hero armor/energy accents define the card tone", () => {
+    const w = 10
+    const h = 10
+    const buf = new Uint8ClampedArray(w * h * 4)
+    for (let i = 0; i < w * h; i++) {
+      const idx = i * 4
+      // 84% warm peach skin (s ~ 0.56), 16% cobalt-teal armor (s ~ 0.70)
+      if (i < 84) {
+        buf[idx] = 232; buf[idx + 1] = 158; buf[idx + 2] = 122; buf[idx + 3] = 255
+      } else {
+        buf[idx] = 38; buf[idx + 1] = 128; buf[idx + 2] = 215; buf[idx + 3] = 255
+      }
+    }
+    const tone = samplePixels(buf, w, h, "all")!
+    expect(tone[2]).toBeGreaterThan(tone[0])
   })
 
   test("samples distinct edge regions (left vs bottom) and skips transparent pixels", () => {
@@ -193,11 +211,12 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     expect(fHtml).not.toContain('aria-label="成员分组"')
     expect(fHtml).not.toContain("c-mcard--poster")
     expect(fHtml).toContain("c-mcard--wide")
+    expect(fHtml).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
   })
 
-  test("member detail hero uses c-stage--member and tone class without inline styles", async () => {
+  test("member detail hero uses c-stage--member, default hero avatar fallback, and zero inline styles", async () => {
     const page: GetApiMembersIdOut = {
-      card: makeMemberCard({ user_id: 5, avatar_image_id: 77 }),
+      card: makeMemberCard({ user_id: 5, avatar_image_id: null }),
       groups: [],
       articles: [],
       game_accounts: [],
@@ -211,6 +230,7 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     expect(html).toContain("c-stage c-stage--team c-stage--member c-tone-hue-")
     expect(html).toContain('data-tone="md-5"')
     expect(html).toContain("c-stage__img--right")
+    expect(html).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
     expect(html).not.toMatch(/\sstyle=/)
   })
 })

@@ -21,6 +21,8 @@ export type SquadMember = {
 export type Squad = {
   /** 唯一标识，用于锚点 */
   id: string
+  /** 队标短代号（如 I / II） */
+  monogram: string
   /** 战队名称 */
   name: string
   /** 类别标签（如 校队主力 / 校队青训） */
@@ -44,6 +46,7 @@ export const SQUAD_ROLE_LABEL: Record<SquadRole, string> = {
 export const SQUADS: Squad[] = [
   {
     id: "sjtu-varsity",
+    monogram: "I",
     name: "SJTU 校队一队",
     badge: "校队主力",
     tagline: "代表上海交通大学出征全国高校守望先锋赛事与沪上高校联赛。",
@@ -58,6 +61,7 @@ export const SQUADS: Squad[] = [
   },
   {
     id: "sjtu-academy",
+    monogram: "II",
     name: "SJTU 校队二队",
     badge: "校队青训",
     tagline: "面向校内玩家的进阶训练梯队，日常参与约训、校内赛与高校交流赛。",

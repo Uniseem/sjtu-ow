@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { onMounted } from "vue"
 import { useHead } from "@unhead/vue"
-import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
+import { hue } from "@sjtu-ow/shared/initial"
+import { heroAvatarByName, heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
-import { SQUADS, SQUAD_ROLE_LABEL, type SquadRole } from "../data/teams"
+import { applyImageTone, toneAttr } from "../card-tone"
+import { SQUADS, SQUAD_ROLE_LABEL, type SquadMember, type SquadRole } from "../data/teams"
 
 useHead({ title: "战队 · SJTU-OW" })
 
@@ -14,6 +17,30 @@ function roleIcon(role: SquadRole): "role-tank" | "role-damage" | "role-support"
   if (role === "support") return "role-support"
   return "shield"
 }
+
+function slotId(sIndex: number, mIndex: number): number {
+  return sIndex * 10 + mIndex + 1
+}
+
+function slotHeroSrc(member: SquadMember, sIndex: number, mIndex: number): string {
+  for (const h of member.heroes ?? []) {
+    const found = heroAvatarByName(h)
+    if (found) return found
+  }
+  return heroAvatarPlaceholder(slotId(sIndex, mIndex))
+}
+
+const slotImgRefs = new Map<string, HTMLImageElement>()
+function bindSlotImg(key: string, el: unknown): void {
+  if (el instanceof HTMLImageElement) slotImgRefs.set(key, el)
+  else slotImgRefs.delete(key)
+}
+
+onMounted(() => {
+  for (const [key, img] of slotImgRefs) {
+    applyImageTone(img, key, "all")
+  }
+})
 </script>
 
 <template>
@@ -30,36 +57,50 @@ function roleIcon(role: SquadRole): "role-tank" | "role-damage" | "role-support"
           v-for="(squad, sIndex) in SQUADS"
           :id="squad.id"
           :key="squad.id"
-          class="c-group scroll-mt-6"
+          class="c-group scroll-mt-24"
           :aria-labelledby="'squad-title-' + squad.id"
         >
           <div class="c-group__head">
             <SectionHead :title="squad.name" :heading-id="'squad-title-' + squad.id" />
             <p class="c-group__about">{{ squad.tagline }}</p>
-            <div v-if="squad.honors.length" class="mt-4 flex flex-wrap gap-1.5">
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              <span class="c-tag c-tag--accent">{{ squad.badge }}</span>
               <span v-for="honor in squad.honors" :key="honor" class="c-tag">{{ honor }}</span>
             </div>
           </div>
-          <ul class="c-squad">
+          <ul class="c-mgrid c-mgrid--wide">
             <li
               v-for="(member, mIndex) in squad.roster"
               :key="member.name + mIndex"
-              class="c-squad__item"
+              :class="['c-mcard', 'c-mcard--wide', `c-tone-hue-${hue(slotId(sIndex, mIndex))}`]"
+              :data-tone="toneAttr('sq', slotId(sIndex, mIndex))"
             >
-              <CAvatar :person="{ id: sIndex * 10 + mIndex + 1, nickname: member.name }" size="md" />
-              <div class="c-squad__main">
-                <p class="c-squad__name">
-                  <span class="truncate" :title="member.name">{{ member.name }}</span>
-                  <span v-if="member.captain" class="c-tag c-tag--strong">队长</span>
+              <div class="c-mcard__media" aria-hidden="true">
+                <img
+                  :ref="(el) => bindSlotImg(toneAttr('sq', slotId(sIndex, mIndex)), el)"
+                  class="c-mcard__img"
+                  :src="slotHeroSrc(member, sIndex, mIndex)"
+                  alt=""
+                  loading="lazy"
+                >
+              </div>
+              <div class="c-mcard__wash" aria-hidden="true"></div>
+              <span class="c-mcard__no font-numeric">{{ squad.monogram }}-{{ String(mIndex + 1).padStart(2, "0") }}</span>
+              <div class="c-mcard__body">
+                <p class="flex items-center gap-2 min-w-0">
+                  <span class="c-mcard__name" :title="member.name">{{ member.name }}</span>
+                  <span v-if="member.captain" class="c-mcard__tag">队长</span>
                 </p>
                 <div class="c-play">
                   <span class="c-role c-role--main">
                     <CIcon :name="roleIcon(member.role)" />{{ SQUAD_ROLE_LABEL[member.role] }}
                   </span>
-                  <span v-if="member.gameId" class="font-code text-sm text-fg-2">{{ member.gameId }}</span>
+                  <span v-if="member.gameId" class="font-code text-sm text-white">{{ member.gameId }}</span>
                 </div>
-                <p v-if="member.heroes?.length" class="c-squad__meta">{{ member.heroes.join(" · ") }}</p>
-                <p v-if="member.note" class="c-squad__motto">{{ member.note }}</p>
+                <div v-if="member.heroes?.length" class="c-mcard__tags">
+                  <span v-for="hero in member.heroes" :key="hero" class="c-mcard__tag">{{ hero }}</span>
+                </div>
+                <p v-if="member.note" class="c-mcard__motto">{{ member.note }}</p>
               </div>
             </li>
           </ul>

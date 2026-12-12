@@ -11,6 +11,7 @@ export async function load(ctx: LoadCtx) {
 import { computed, inject, reactive, ref, toRaw } from "vue"
 import { useHead } from "@unhead/vue"
 import { getApiTournamentsId } from "@sjtu-ow/api"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CRoleIcon from "@sjtu-ow/ui/CRoleIcon.vue"
@@ -53,7 +54,7 @@ async function refresh(): Promise<void> {
         <section class="c-panel" aria-label="报名"><TournamentActions :page="page" @changed="refresh" /></section>
         <section v-if="page.body_html" aria-labelledby="t-rules"><SectionHead title="活动说明" heading-id="t-rules" /><div class="c-prose l-prose" v-html="page.body_html" /></section>
         <section v-if="page.pool" aria-labelledby="t-pool"><SectionHead title="报名名单" heading-id="t-pool" />
-          <ul v-if="page.pool.entries.length" class="c-roster mt-4" data-pool><li v-for="entry in page.pool.entries" :key="entry.signup_id" class="c-roster__item"><CAvatar :person="{ id: entry.user_id, nickname: entry.nickname }" size="md" /><span class="min-w-0"><span class="c-roster__name" :title="entry.nickname">{{ entry.nickname }}</span><span class="mt-1.5 block"><CRoleIcon :tank="entry.roles.includes('tank')" :damage="entry.roles.includes('damage')" :support="entry.roles.includes('support')" /></span></span></li></ul><p v-else class="mt-4 text-fg-2">还没有人报名。</p>
+          <ul v-if="page.pool.entries.length" class="c-roster mt-4" data-pool><li v-for="entry in page.pool.entries" :key="entry.signup_id" class="c-roster__item"><CAvatar :person="{ id: entry.user_id, nickname: entry.nickname, avatar_image_id: entry.avatar_image_id, default_avatar_url: heroAvatarPlaceholder(entry.user_id) }" size="md" /><span class="min-w-0"><span class="c-roster__name" :title="entry.nickname">{{ entry.nickname }}</span><span class="mt-1.5 block"><CRoleIcon :tank="entry.roles.includes('tank')" :damage="entry.roles.includes('damage')" :support="entry.roles.includes('support')" /></span></span></li></ul><p v-else class="mt-4 text-fg-2">还没有人报名。</p>
         </section>
       </div><aside class="flex flex-col gap-10">
         <dl class="c-facts c-panel"><dt>报名开放</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_opens_at) }}</dd><dt>报名截止</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_closes_at) }}</dd><dt>活动时间</dt><dd class="font-numeric">{{ eventDateTime(tournament.starts_at) }}</dd><dt>参加条件</dt><dd>{{ tournament.sjtu_only ? '仅限交大' : '不限学校' }}</dd></dl>

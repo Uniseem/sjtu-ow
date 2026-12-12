@@ -1,7 +1,9 @@
 import { createSSRApp, createStaticVNode, h, type Component } from "vue"
 import { renderToString } from "vue/server-renderer"
 import { expect, test } from "vitest"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync, statSync } from "node:fs"
+import { resolve } from "node:path"
+import { coverPlaceholder, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, TACTICAL_COVER_COUNT } from "@sjtu-ow/shared/pictures"
 import { ICONS } from "./icons"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -54,12 +56,49 @@ async function paint(component: Component, props: Record<string, unknown>, fixtu
 for (const [i, fixture] of fixtures.entries()) {
   test(`old template parity ${i}: ${fixture.component} ${JSON.stringify(fixture.props)}`, async () => {
     // 302: account forms without an aside use one centered column.
-    const expected = fixture.component === "AuthLayout" && !fixture.props.why
+    // 313: coverless PostCard & CTournamentCard fall back to pre-downloaded official OW posters & tactical event SVGs.
+    let expected = fixture.component === "AuthLayout" && !fixture.props.why
       ? fixture.html.replace("grid items-start gap-12 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-24", "grid items-start gap-12 max-w-md mx-auto")
       : fixture.html
+    if (fixture.component === "PostCard") {
+      const article = fixture.props.article as { id: number; cover_image_id?: number | null; default_cover_image_id?: number | null }
+      if (!article.cover_image_id && !article.default_cover_image_id) {
+        expected = expected.replace(/\/static\/img\/placeholders\/cover-\d+\.svg/, coverPlaceholder(article.id, "article"))
+      }
+    } else if (fixture.component === "CTournamentCard") {
+      const tournament = fixture.props.tournament as { id: number; cover_image_id?: number | null; default_cover_image_id?: number | null }
+      if (!tournament.cover_image_id && !tournament.default_cover_image_id) {
+        expected = expected.replace(/\/static\/img\/placeholders\/cover-\d+\.svg/, coverPlaceholder(tournament.id, "tournament"))
+      }
+    }
     expect(canonical(await paint(components[fixture.component], fixture.props, fixture))).toBe(canonical(expected))
   })
 }
+
+test("all 55 official hero avatars, 24 posters, and 20 tactical event covers exist locally under public/assets/ow", () => {
+  const pub = resolve(import.meta.dirname, "../public")
+  expect(HERO_SLUGS.length).toBe(55)
+  for (const [idx, slug] of HERO_SLUGS.entries()) {
+    const rel = `/assets/ow/avatars/${slug}.webp`
+    const full = resolve(pub, rel.slice(1))
+    expect(existsSync(full), `missing ${rel}`).toBe(true)
+    expect(statSync(full).size).toBeGreaterThan(500)
+    expect(heroAvatarPlaceholder(idx)).toMatch(/^\/assets\/ow\/avatars\/[a-z0-9-]+\.webp$/)
+  }
+  expect(heroAvatarByName("温斯顿")).toBe("/assets/ow/avatars/winston.webp")
+  expect(heroAvatarByName("猎空")).toBe("/assets/ow/avatars/tracer.webp")
+  expect(heroAvatarByName("雾子")).toBe("/assets/ow/avatars/kiriko.webp")
+  for (let i = 1; i <= OFFICIAL_POSTER_COUNT; i++) {
+    const full = resolve(pub, `assets/ow/posters/poster-${String(i).padStart(2, "0")}.webp`)
+    expect(existsSync(full)).toBe(true)
+    expect(statSync(full).size).toBeGreaterThan(2000)
+  }
+  for (let i = 1; i <= TACTICAL_COVER_COUNT; i++) {
+    const full = resolve(pub, `assets/ow/tactical/event-${String(i).padStart(2, "0")}.svg`)
+    expect(existsSync(full)).toBe(true)
+    expect(statSync(full).size).toBeGreaterThan(500)
+  }
+})
 test("private or stopped avatars fall back; large and small avatars use their allowed rendition", async () => {
   const own = await paint(CAvatar, { person: { id: 7, nickname: "小", avatar_image_id: 99 }, size: "lg" })
   expect(own).toContain('/media/r/99/fill-176x176.webp')

@@ -1,42 +1,40 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
-import { hue, initial } from "@sjtu-ow/shared/initial"
+import { hue } from "@sjtu-ow/shared/initial"
 import { imageUrl } from "@sjtu-ow/shared/media"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import CPlay from "@sjtu-ow/ui/CPlay.vue"
 import SLink from "./SLink.vue"
 import { applyImageTone, toneAttr } from "../card-tone"
 import { memberPlay, memberTags, type MemberCard } from "../member-domain"
-import { teamScene } from "../team-domain"
 
 const props = defineProps<{ member: MemberCard }>()
-const image = computed(() => props.member.avatar_image_id || props.member.default_avatar_image_id)
+const avatarSrc = computed(() => {
+  const uploaded = props.member.avatar_image_id || props.member.default_avatar_image_id
+  return uploaded ? imageUrl(uploaded, "fill-400x400") : heroAvatarPlaceholder(props.member.user_id)
+})
 const tags = computed(() => memberTags(props.member))
 const toneKey = computed(() => toneAttr("mw", props.member.user_id))
 const imgRef = ref<HTMLImageElement | null>(null)
 
 function syncTone(): void {
-  if (image.value) applyImageTone(imgRef.value, toneKey.value, "left")
+  applyImageTone(imgRef.value, toneKey.value, "all")
 }
 
 onMounted(syncTone)
-watch([image, toneKey], syncTone, { flush: "post" })
+watch([avatarSrc, toneKey], syncTone, { flush: "post" })
 </script>
 
 <template>
   <li :class="['c-mcard', 'c-mcard--wide', `c-tone-hue-${hue(member.user_id)}`]" :data-tone="toneKey" data-member>
     <div class="c-mcard__media" aria-hidden="true">
       <img
-        v-if="image"
         ref="imgRef"
         class="c-mcard__img"
-        :src="imageUrl(image, 'fill-400x400')"
+        :src="avatarSrc"
         alt=""
         loading="lazy"
       >
-      <template v-else>
-        <img class="c-mcard__img" :src="teamScene(member.user_id)" alt="" loading="lazy">
-        <span class="c-mcard__initial">{{ initial(member.nickname) }}</span>
-      </template>
     </div>
     <div class="c-mcard__wash" aria-hidden="true"></div>
     <span class="c-mcard__no font-numeric" data-member-number>{{ String(member.number).padStart(3, "0") }}</span>

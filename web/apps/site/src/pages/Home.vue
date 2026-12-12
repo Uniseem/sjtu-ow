@@ -2,6 +2,7 @@
 import { computed, inject } from "vue"
 import type { GetApiPageHomeOut } from "@sjtu-ow/api"
 import { initial } from "@sjtu-ow/shared/initial"
+import { coverPlaceholder } from "@sjtu-ow/shared/pictures"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
@@ -26,7 +27,7 @@ function featureCover(): string {
   if (!t) return ""
   if (t.cover_image_id) return imageUrl(t.cover_image_id, "fill-1280x720")
   if (t.default_cover_image_id) return imageUrl(t.default_cover_image_id, "fill-1280x720")
-  return `/static/img/placeholders/cover-${String(((t.id + 13) % 36) + 1).padStart(2, "0")}.svg`
+  return coverPlaceholder(t.id, "tournament")
 }
 </script>
 <template>
@@ -109,7 +110,7 @@ function featureCover(): string {
       </div>
       <ol class="c-rows">
         <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-row">
-          <span :class="['c-avatar', 'c-avatar--md', 'c-hue-' + ((index % 5) + 1)]" aria-hidden="true">{{ initial(squad.name) }}</span>
+          <span :class="['c-avatar', 'c-avatar--md', 'c-hue-' + ((index % 5) + 1)]" aria-hidden="true">{{ squad.monogram || initial(squad.name) }}</span>
           <div class="c-row__main">
             <h3 class="c-row__title"><a :href="'/teams/#' + squad.id" class="c-stretch">{{ squad.name }}</a></h3>
             <p class="c-row__meta">{{ squad.tagline }}</p>

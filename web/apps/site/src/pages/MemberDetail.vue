@@ -12,7 +12,8 @@ export async function load(ctx: LoadCtx) {
 import { computed, inject, onMounted, ref, watch } from "vue"
 import { useHead } from "@unhead/vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { hue, initial } from "@sjtu-ow/shared/initial"
+import { hue } from "@sjtu-ow/shared/initial"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import { owDate, owDay, owMonthNum } from "@sjtu-ow/shared/time"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CRank from "@sjtu-ow/ui/CRank.vue"
@@ -21,23 +22,24 @@ import SLink from "../components/SLink.vue"
 import { applyImageTone, toneAttr } from "../card-tone"
 import { requirePageData } from "../personal"
 import { memberPlay, type MemberPage, type PublicGameAccount } from "../member-domain"
-import { teamScene } from "../team-domain"
 
 const data = requirePageData(inject<{ page: MemberPage }>("page-data"))
 const member = computed(() => data.page.card)
 const play = computed(() => memberPlay(member.value))
 const face = computed(() => member.value.avatar_image_id || member.value.default_avatar_image_id)
+const bannerAvatarSrc = computed(() => face.value ? imageUrl(face.value, "fill-400x400") : heroAvatarPlaceholder(member.value.user_id))
+const badgeAvatarSrc = computed(() => face.value ? imageUrl(face.value, "fill-288x288") : heroAvatarPlaceholder(member.value.user_id))
 const gameAccounts = computed(() => data.page.game_accounts ?? [])
 const contacts = computed(() => data.page.contacts ?? [])
 const toneKey = computed(() => toneAttr("md", member.value.user_id))
 const toneImgRef = ref<HTMLImageElement | null>(null)
 
 function syncTone(): void {
-  if (face.value) applyImageTone(toneImgRef.value, toneKey.value, "left")
+  applyImageTone(toneImgRef.value, toneKey.value, "all")
 }
 
 onMounted(syncTone)
-watch([face, toneKey], syncTone, { flush: "post" })
+watch([bannerAvatarSrc, toneKey], syncTone, { flush: "post" })
 
 function accountRanks(acc: PublicGameAccount): { code: string; label: string; rank: string }[] {
   const out: { code: string; label: string; rank: string }[] = []
@@ -58,21 +60,18 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
       data-member-head
     >
       <img
-        v-if="face"
         ref="toneImgRef"
         class="c-stage__img c-stage__img--right"
-        :src="imageUrl(face, 'fill-400x400')"
+        :src="bannerAvatarSrc"
         alt=""
       >
-      <img v-else class="c-stage__img" :src="teamScene(member.user_id)" width="1600" height="900" alt="">
       <div class="l-container l-container--narrow c-stage__body">
         <nav class="c-crumbs" aria-label="位置">
           <SLink to="/">首页</SLink><span class="c-crumbs__sep">/</span><SLink to="/members/">成员</SLink><span class="c-crumbs__sep">/</span><span>{{ member.nickname }}</span>
         </nav>
         <div class="c-stage__team">
           <span :class="['c-teams__logo', 'c-teams__logo--lg', `c-hue-${hue(member.user_id)}`]">
-            <img v-if="face" :src="imageUrl(face, 'fill-288x288')" :alt="member.nickname">
-            <template v-else>{{ initial(member.nickname) }}</template>
+            <img :src="badgeAvatarSrc" :alt="member.nickname">
           </span>
           <div class="min-w-0">
             <dl v-if="data.page.groups.length" class="c-stage__tags" data-member-groups>

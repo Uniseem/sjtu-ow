@@ -1,8 +1,10 @@
 export type ToneEdge = "bottom" | "left" | "all"
 export type RGB = [number, number, number]
+export type TonePalette = { bg: RGB; mid: RGB }
 
 const SAMPLE_SIZE = 48
-const MAX_LUMINANCE = 0.055
+const MAX_LUMINANCE = 0.095
+const MIN_LUMINANCE = 0.045
 const TONE_KEY_RE = /^[a-z0-9-]+$/
 
 function clamp(n: number, min: number, max: number): number {
@@ -58,20 +60,77 @@ export function relativeLuminance(rgb: RGB): number {
   return 0.2126 * linearChannel(rgb[0]) + 0.7152 * linearChannel(rgb[1]) + 0.0722 * linearChannel(rgb[2])
 }
 
+export function buildTonePalette(h: number, s: number, l = 0.23): TonePalette {
+  const deepS = s < 0.08 ? Math.min(s, 0.08) : clamp(s * 1.15, 0.34, 0.68)
+  let deepL = clamp(l, 0.16, 0.27)
+  let bg = hslToRgb(h, deepS, deepL)
+  for (let i = 0; i < 10 && relativeLuminance(bg) > MAX_LUMINANCE; i++) {
+    deepL *= 0.89
+    bg = hslToRgb(h, deepS, deepL)
+  }
+  for (let i = 0; i < 6 && relativeLuminance(bg) < MIN_LUMINANCE; i++) {
+    deepL *= 1.1
+    bg = hslToRgb(h, deepS, deepL)
+  }
+  const midS = deepS < 0.08 ? deepS : clamp(deepS + 0.12, 0.42, 0.76)
+  const mid = hslToRgb(h, midS, clamp(deepL * 1.72, 0.24, 0.42))
+  return { bg, mid }
+}
+
 /**
- * Clamp any sampled RGB colour into a deep cinematic tone with high contrast
- * against white text (relative luminance <= 0.055, WCAG >= 10:1).
+ * Clamp any sampled RGB colour into a jewel-toned deep shade with WCAG AAA
+ * contrast against white text (relative luminance <= 0.095, contrast >= 7.2:1).
  */
 export function normalizeDeepTone(r: number, g: number, b: number): RGB {
   const [h, s, l] = rgbToHsl(clamp(r, 0, 255), clamp(g, 0, 255), clamp(b, 0, 255))
-  const deepS = s < 0.08 ? Math.min(s, 0.08) : clamp(s, 0.22, 0.56)
-  let deepL = clamp(l, 0.13, 0.22)
-  let out = hslToRgb(h, deepS, deepL)
-  for (let i = 0; i < 8 && relativeLuminance(out) > MAX_LUMINANCE; i++) {
-    deepL *= 0.84
-    out = hslToRgb(h, deepS, deepL)
+  return buildTonePalette(h, s, l).bg
+}
+
+export function samplePalette(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  edge: ToneEdge,
+): TonePalette | null {
+  if (width <= 0 || height <= 0 || data.length < width * height * 4) return null
+  const xStart = 0
+  const xEnd = edge === "left" ? Math.max(1, Math.ceil(width * 0.45)) : width
+  const yStart = edge === "bottom" ? Math.min(height - 1, Math.floor(height * 0.55)) : 0
+  const yEnd = height
+
+  let cosSum = 0
+  let sinSum = 0
+  let satSum = 0
+  let weightSum = 0
+
+  for (let y = yStart; y < yEnd; y++) {
+    for (let x = xStart; x < xEnd; x++) {
+      const idx = (y * width + x) * 4
+      const a = data[idx + 3]
+      if (a < 110) continue
+      const r = data[idx]
+      const g = data[idx + 1]
+      const b = data[idx + 2]
+      const [h, s, l] = rgbToHsl(r, g, b)
+      const chroma = (Math.max(r, g, b) - Math.min(r, g, b)) / 255
+      // Dampen pale peach skin tones (moderate chroma in warm peach hue) so hero armor/visors lead.
+      const isPaleSkin = h > 0.015 && h < 0.12 && chroma < 0.56 && l > 0.3
+      const skinFactor = isPaleSkin ? 0.08 : 1
+      const lFactor = 1 - Math.min(0.75, Math.abs(l - 0.5) * 0.9)
+      const weight = (0.08 + Math.pow(s, 1.45) * 3.4 * lFactor) * skinFactor
+      const angle = h * Math.PI * 2
+      cosSum += Math.cos(angle) * weight
+      sinSum += Math.sin(angle) * weight
+      satSum += s * weight
+      weightSum += weight
+    }
   }
-  return out
+
+  if (weightSum === 0) return null
+  let h = Math.atan2(sinSum, cosSum) / (Math.PI * 2)
+  if (h < 0) h += 1
+  const meanS = satSum / weightSum
+  return buildTonePalette(h, meanS, 0.23)
 }
 
 export function samplePixels(
@@ -80,36 +139,7 @@ export function samplePixels(
   height: number,
   edge: ToneEdge,
 ): RGB | null {
-  if (width <= 0 || height <= 0 || data.length < width * height * 4) return null
-  const xStart = 0
-  const xEnd = edge === "left" ? Math.max(1, Math.ceil(width * 0.38)) : width
-  const yStart = edge === "bottom" ? Math.min(height - 1, Math.floor(height * 0.62)) : 0
-  const yEnd = height
-
-  let rSum = 0
-  let gSum = 0
-  let bSum = 0
-  let weightSum = 0
-
-  for (let y = yStart; y < yEnd; y++) {
-    for (let x = xStart; x < xEnd; x++) {
-      const idx = (y * width + x) * 4
-      const a = data[idx + 3]
-      if (a < 128) continue
-      const r = data[idx]
-      const g = data[idx + 1]
-      const b = data[idx + 2]
-      const sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255
-      const weight = 0.35 + sat * 1.45
-      rSum += r * weight
-      gSum += g * weight
-      bSum += b * weight
-      weightSum += weight
-    }
-  }
-
-  if (weightSum === 0) return null
-  return normalizeDeepTone(rSum / weightSum, gSum / weightSum, bSum / weightSum)
+  return samplePalette(data, width, height, edge)?.bg ?? null
 }
 
 export function rgbCss(rgb: RGB): string {
@@ -120,7 +150,7 @@ export function toneAttr(prefix: string, id: number): string {
   return `${prefix}-${id}`
 }
 
-const sampleCache = new Map<string, RGB>()
+const sampleCache = new Map<string, TonePalette>()
 const toneRules = new Map<string, CSSStyleDeclaration>()
 let siteSheet: CSSStyleSheet | null = null
 
@@ -144,11 +174,12 @@ function findSiteStylesheet(): CSSStyleSheet | null {
   return found ?? null
 }
 
-function setToneRule(key: string, rgb: RGB): void {
+function setToneRule(key: string, palette: TonePalette): void {
   if (!TONE_KEY_RE.test(key)) return
   const existing = toneRules.get(key)
   if (existing) {
-    existing.setProperty("--tone-bg", rgbCss(rgb))
+    existing.setProperty("--tone-bg", rgbCss(palette.bg))
+    existing.setProperty("--tone-mid", rgbCss(palette.mid))
     return
   }
   const sheet = findSiteStylesheet()
@@ -156,7 +187,8 @@ function setToneRule(key: string, rgb: RGB): void {
   try {
     const index = sheet.insertRule(`[data-tone="${key}"]{}`, sheet.cssRules.length)
     const decl = (sheet.cssRules[index] as CSSStyleRule).style
-    decl.setProperty("--tone-bg", rgbCss(rgb))
+    decl.setProperty("--tone-bg", rgbCss(palette.bg))
+    decl.setProperty("--tone-mid", rgbCss(palette.mid))
     toneRules.set(key, decl)
   } catch {
     // Keep the SSR fallback hue if the stylesheet rejects rule insertion.
@@ -164,10 +196,11 @@ function setToneRule(key: string, rgb: RGB): void {
 }
 
 /**
- * Sample an image's edge into a deep tone and write `[data-tone="key"] { --tone-bg: ... }`
- * into the same-origin stylesheet via CSSOM (strict-CSP safe: zero inline styles).
+ * Sample an avatar's dominant colour into a jewel-toned deep palette and write
+ * `[data-tone="key"] { --tone-bg: ...; --tone-mid: ... }` into the same-origin
+ * stylesheet via CSSOM (strict-CSP safe: zero inline styles).
  */
-export function applyImageTone(img: HTMLImageElement | null, key: string, edge: ToneEdge): void {
+export function applyImageTone(img: HTMLImageElement | null, key: string, edge: ToneEdge = "all"): void {
   if (typeof window === "undefined" || typeof document === "undefined" || !img || !TONE_KEY_RE.test(key)) return
 
   const extract = () => {
@@ -186,14 +219,13 @@ export function applyImageTone(img: HTMLImageElement | null, key: string, edge: 
       const ctx = canvas.getContext("2d", { willReadFrequently: true })
       if (!ctx) return
       ctx.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
-      const data = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data
-      const rgb = samplePixels(data, SAMPLE_SIZE, SAMPLE_SIZE, edge)
-      if (!rgb) return
-      if (sampleCache.size >= 256) sampleCache.clear()
-      sampleCache.set(cacheKey, rgb)
-      setToneRule(key, rgb)
+      const pixels = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+      const sampled = samplePalette(pixels.data, SAMPLE_SIZE, SAMPLE_SIZE, edge)
+      if (!sampled) return
+      sampleCache.set(cacheKey, sampled)
+      setToneRule(key, sampled)
     } catch {
-      // Tainted canvas or decode error: silently keep SSR fallback tone.
+      // Unreadable or tainted canvas falls back to SSR hue class silently.
     }
   }
 
