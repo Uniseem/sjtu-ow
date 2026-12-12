@@ -24,7 +24,7 @@ function dynamicPage(path: string, comp: () => Promise<PageModule>, title: strin
     }
     return { title }
   }
-  return { path, component: comp, meta: { load, ...opts } }
+  return { path, component: comp, meta: { load, earlyLoad: true, ...opts } }
 }
 
 const standardPage = () => import("./pages/StandardPage.vue")

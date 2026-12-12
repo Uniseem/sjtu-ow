@@ -22,14 +22,24 @@ import (
 
 const utcLayout = "2006-01-02T15:04:05.000000"
 
-var ErrSlowTx = errors.New("写事务超过看门狗阈值，已回滚")
+var (
+	ErrSlowTx = errors.New("写事务超过看门狗阈值，已回滚")
+	readPools sync.Map
+)
 
 type (
-	watchdog struct{ failAfter, warnAfter time.Duration }
-	DB       struct {
+	watchdog   struct{ failAfter, warnAfter time.Duration }
+	cacheEntry struct {
+		gen uint64
+		exp int64
+		val any
+	}
+	DB struct {
 		write, read *sql.DB
 		lockFile    *os.File
 		mu          sync.Mutex
+		cache       sync.Map
+		gen         atomic.Uint64
 		wd          watchdog
 		path        string
 	}
@@ -82,9 +92,11 @@ func (w counted) QueryRowContext(ctx context.Context, q string, a ...any) *sql.R
 	return w.inner.QueryRowContext(ctx, q, a...)
 }
 func dsn(path string, write bool) string {
-	q := "_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)"
-	if !write {
-		q += "&mode=ro"
+	q := "_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_pragma=foreign_keys(ON)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-32000)"
+	if write {
+		q = "_txlock=immediate&" + q
+	} else {
+		q += "&mode=ro&_pragma=mmap_size(134217728)"
 	}
 	return "file:" + path + "?" + q
 }
@@ -108,7 +120,7 @@ func Open(path string, opts ...Option) (*DB, error) {
 		_ = w.Close()
 		return nil, fmt.Errorf("打开读池：%w", err)
 	}
-	rp := min(4, runtime.NumCPU())
+	rp := max(4, min(8, runtime.NumCPU()))
 	r.SetMaxOpenConns(rp)
 	r.SetMaxIdleConns(rp)
 	lock, err := os.OpenFile(path+".wlock", os.O_CREATE|os.O_RDWR, 0o600)
@@ -118,9 +130,23 @@ func Open(path string, opts ...Option) (*DB, error) {
 		return nil, fmt.Errorf("建写锁文件：%w", err)
 	}
 	d.write, d.read, d.lockFile = w, r, lock
+	readPools.Store(r, d)
 	return d, nil
 }
+func (d *DB) Invalidate() {
+	if d != nil {
+		d.gen.Add(1)
+		d.cache.Clear()
+	}
+}
+func Owner(q DBTX) *DB {
+	v, _ := readPools.Load(q)
+	d, _ := v.(*DB)
+	return d
+}
 func (d *DB) Close() error {
+	readPools.Delete(d.read)
+	d.Invalidate()
 	return errors.Join(d.write.Close(), d.read.Close(), d.lockFile.Close())
 }
 func (d *DB) WriteTx(ctx context.Context, fn func(context.Context, *Tx) error) error {
@@ -158,6 +184,7 @@ func (d *DB) WriteTx(ctx context.Context, fn func(context.Context, *Tx) error) e
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("提交写事务：%w", err)
 	}
+	d.Invalidate()
 	if w := d.wd.warnAfter; w > 0 && time.Since(start) > w {
 		slog.WarnContext(ctx, "写事务偏慢", "elapsed", time.Since(start).String(), "threshold", w.String())
 	}
@@ -174,6 +201,7 @@ func Migrate(ctx context.Context, d *DB) error {
 	p, err := newProvider(d)
 	if err == nil {
 		_, err = p.Up(ctx)
+		d.Invalidate()
 	}
 	return err
 }
@@ -335,4 +363,35 @@ func Run(errp *error, fn func() error) {
 	if *errp == nil {
 		*errp = fn()
 	}
+}
+func Cached[T any](d *DB, key string, fn func() (T, error)) (T, error) {
+	if d == nil {
+		return fn()
+	}
+	gen, now := d.gen.Load(), time.Now().UnixNano()
+	if raw, ok := d.cache.Load(key); ok {
+		if e := raw.(cacheEntry); e.gen == gen && now < e.exp {
+			return e.val.(T), nil
+		}
+	}
+	val, err := fn()
+	if err == nil && d.gen.Load() == gen {
+		d.cache.Store(key, cacheEntry{gen: gen, exp: time.Now().Add(2 * time.Second).UnixNano(), val: val})
+	}
+	return val, err
+}
+func Parallel(fns ...func() error) error {
+	if len(fns) <= 1 {
+		if len(fns) == 1 {
+			return fns[0]()
+		}
+		return nil
+	}
+	errs, wg := make([]error, len(fns)), sync.WaitGroup{}
+	wg.Add(len(fns))
+	for i, fn := range fns {
+		go func(i int, fn func() error) { defer wg.Done(); errs[i] = fn() }(i, fn)
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }

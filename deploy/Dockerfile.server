@@ -1,5 +1,5 @@
 # 多阶段构建：Go 后端服务镜像（12 号文档 5.1）
-FROM golang:1.26.11-alpine AS builder
+FROM golang:1.26.12-alpine AS builder
 
 WORKDIR /src/server
 

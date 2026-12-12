@@ -18,16 +18,19 @@ export const CSP =
 export const STATIC_IMG = "/static/img/"
 export const STATIC_IMG_CACHE = "public, max-age=86400"
 
+let cachedImgRoot: [string, string] | null = null
 export function staticImgRoot(): string {
+  const cwd = process.cwd()
+  if (cachedImgRoot?.[0] === cwd) return cachedImgRoot[1]
   // Source lives in web/apps/site (three levels under the repo). The built
   // file is web/apps/site/dist/server (five). The process is started in the
   // site directory, so cwd is a third place to look.
-  const starts = [fileURLToPath(new URL(".", import.meta.url)), process.cwd()]
+  const starts = [fileURLToPath(new URL(".", import.meta.url)), cwd]
   const rels = ["../../../static/img", "../../../../static/img", "../../../../../static/img"]
   for (const start of starts) {
     for (const rel of rels) {
       const dir = resolve(start, rel)
-      if (existsSync(join(dir, "placeholders", "cover-07.svg"))) return dir
+      if (existsSync(join(dir, "placeholders", "cover-07.svg"))) return (cachedImgRoot = [cwd, dir])[1]
     }
   }
   return ""
@@ -166,9 +169,37 @@ const MIME: Record<string, string> = {
   ".woff2": "font/woff2",
 }
 
+const staticMem = new Map<string, { body: Buffer; type: string; cache: string; etag: string }>()
+function sendStaticFile(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse, file: string, type: string, cache: string): boolean {
+  let hit = staticMem.get(file)
+  if (!hit) {
+    if (!existsSync(file)) return false
+    const st = statSync(file)
+    if (!st.isFile()) return false
+    const etag = `W/"${st.size.toString(16)}-${Math.trunc(st.mtimeMs).toString(16)}"`
+    if (st.size > 2 * 1024 * 1024) {
+      res.writeHead(200, { "content-type": type, "cache-control": cache, etag })
+      if (req.method === "HEAD") res.end()
+      else createReadStream(file).pipe(res)
+      return true
+    }
+    if (staticMem.size >= 128) staticMem.clear()
+    hit = { body: readFileSync(file), type, cache, etag }
+    staticMem.set(file, hit)
+  }
+  if (req.headers["if-none-match"] === hit.etag) {
+    res.writeHead(304, { "cache-control": hit.cache, etag: hit.etag })
+    res.end()
+    return true
+  }
+  res.writeHead(200, { "content-type": hit.type, "cache-control": hit.cache, "content-length": String(hit.body.byteLength), etag: hit.etag })
+  res.end(req.method === "HEAD" ? undefined : hit.body)
+  return true
+}
+
 // The standalone server also hands out the client build (in production
 // Caddy does, from the assets volume; 12-architecture 3.4).
-function serveStatic(req: { method?: string; url?: string }, res: import("node:http").ServerResponse, dist: string): boolean {
+function serveStatic(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse, dist: string): boolean {
   if (req.method !== "GET" && req.method !== "HEAD") return false
   let pathname: string
   try {
@@ -176,37 +207,16 @@ function serveStatic(req: { method?: string; url?: string }, res: import("node:h
   } catch {
     return false
   }
-  const imgRoot = staticImgRoot()
-  const imgFile = staticImgPath(req.url ?? "/", imgRoot)
-  if (imgFile) {
-    res.writeHead(200, {
-      "content-type": MIME[extname(imgFile)] ?? "application/octet-stream",
-      "cache-control": STATIC_IMG_CACHE,
-    })
-    if (req.method === "HEAD") res.end()
-    else createReadStream(imgFile).pipe(res)
-    return true
-  }
-  if (pathname === ERROR_CSS && imgRoot) {
-    res.writeHead(200, { "content-type": "text/css", "cache-control": STATIC_IMG_CACHE })
-    if (req.method === "HEAD") res.end()
-    else createReadStream(resolve(imgRoot, "../css/error.css")).pipe(res)
-    return true
+  const imgRoot = (pathname.startsWith(STATIC_IMG) || pathname === ERROR_CSS) ? staticImgRoot() : ""
+  if (imgRoot) {
+    const imgFile = staticImgPath(req.url ?? "/", imgRoot)
+    if (imgFile) return sendStaticFile(req, res, imgFile, MIME[extname(imgFile)] ?? "application/octet-stream", STATIC_IMG_CACHE)
+    if (pathname === ERROR_CSS) return sendStaticFile(req, res, resolve(imgRoot, "../css/error.css"), "text/css", STATIC_IMG_CACHE)
   }
   if (pathname !== "/theme.js" && !pathname.startsWith("/assets/")) return false
   const file = resolve(join(dist, decodeURIComponent(pathname.slice(1))))
   if (!file.startsWith(resolve(dist) + "/")) return false
-  if (!existsSync(file) || !statSync(file).isFile()) return false
-  res.writeHead(200, {
-    "content-type": MIME[extname(file)] ?? "application/octet-stream",
-    "cache-control": pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
-  })
-  if (req.method === "HEAD") {
-    res.end()
-  } else {
-    createReadStream(file).pipe(res)
-  }
-  return true
+  return sendStaticFile(req, res, file, MIME[extname(file)] ?? "application/octet-stream", pathname.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache")
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href

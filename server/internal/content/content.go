@@ -543,9 +543,7 @@ func Slugify(title string) string {
 	if r := []rune(slug); len(r) > 60 {
 		slug = strings.Trim(string(r[:60]), "-_")
 	}
-	if slug == "" {
-		slug = "article"
-	}
+	slug = api.If(slug == "", "article", slug)
 	if _, ok := ReservedSlugs[slug]; ok {
 		slug += "-article"
 	}
@@ -559,12 +557,10 @@ func resolveUniqueSlug(ctx context.Context, q db.DBTX, kind, base string, pageID
 	if _, ok := ReservedSlugs[base]; ok {
 		base += "-article"
 	}
-	candidate := base
-	for i := 1; i <= 1000; i++ {
-		if ok, err := checkSlugAvailable(ctx, q, kind, candidate, pageID); err != nil || ok {
-			return candidate, err
+	for i, cand := 1, base; i <= 1000; i, cand = i+1, fmt.Sprintf("%s-%d", base, i+1) {
+		if ok, err := checkSlugAvailable(ctx, q, kind, cand, pageID); err != nil || ok {
+			return cand, err
 		}
-		candidate = fmt.Sprintf("%s-%d", base, i+1)
 	}
 	return "", fmt.Errorf("无法为 %q 生成唯一的 slug", base)
 }
@@ -576,9 +572,8 @@ func fillRenderedArticle(a *Article, siteURL string, anchorMin int) ([]markdown.
 	anchored, headings := markdown.AnchorHeadings(rawHTML)
 	a.BodyHTML = api.If(len(headings) >= anchorMin, anchored, rawHTML)
 	a.BodyPlain = markdown.PlainHTML(a.BodyHTML)
-	a.CharCount = markdown.WordCount(a.BodyPlain)
+	a.CharCount, a.SearchText = markdown.WordCount(a.BodyPlain), strings.ToLower(fmt.Sprintf("%s\n%s\n%s", a.Title, a.Summary, a.BodyPlain))
 	a.ReadingTime = markdown.ReadingMinutes(a.CharCount, stats.Images, stats.Videos)
-	a.SearchText = strings.ToLower(fmt.Sprintf("%s\n%s\n%s", a.Title, a.Summary, a.BodyPlain))
 	return headings, nil
 }
 func articleDraft(a *Article) ArticleRevisionContent {
@@ -778,64 +773,86 @@ func loadArticleAuthor(ctx context.Context, q db.DBTX, id *int64) (*ArticleAutho
 }
 func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 	now, pool := ctx.Now(), s.store.d.ReadPool()
-	out := &HomePageOut{Stats: &HomeStatsOut{}, News: []*NewsItemOut{}, Notices: []*HomeNoticeItem{}, Agenda: []tournaments.AgendaItem{}}
-	st, founded, qq, hero := db.NewStep(ctx.Context, pool), sql.NullString{}, sql.NullString{}, sql.NullInt64{}
-	st.Scan("SELECT (SELECT COUNT(*) FROM users WHERE is_active=1 AND email_verified_at IS NOT NULL),(SELECT COUNT(*) FROM tournaments WHERE status IN ('published','finished'))", nil, &out.Stats.MemberCount, &out.Stats.ActivityCount)
-	st.ScanOpt("SELECT founded_on,hero_image_id,qq_group_url FROM site_settings WHERE id=1", nil, &founded, &hero, &qq)
-	err, covers, candidates := st.Err, []media.PoolImage(nil), []*tournaments.Tournament(nil)
-	out.Stats.FoundedOn, out.Stats.QQGroupURL, out.Stats.HeroImageID = founded.String, qq.String, db.NullInt64(hero)
-	db.Assign(&err, &out.Stats.Age, func() (*HomeAge, error) { return communityAge(founded.String, now, shanghai) })
-	db.Assign(&err, &covers, func() ([]media.PoolImage, error) { return media.LoadPool(ctx.Context, pool, "default_cover") })
-	db.Assign(&err, &candidates, func() ([]*tournaments.Tournament, error) { return tournaments.HomeCandidates(ctx.Context, pool) })
-	if err == nil {
-		if chosen := homeFeature(candidates, now); chosen != nil {
-			var signups int
-			db.Assign(&err, &signups, func() (int, error) {
-				return db.Count(ctx.Context, pool, "SELECT COUNT(*) FROM individual_signups WHERE tournament_id=?", chosen.ID)
-			})
-			out.FeatureTournament = featureOut(chosen, signups, now, shanghai, media.PickCover(covers, chosen.ID, 13))
-		}
-	}
-	pins := map[int64]bool{}
-	var articles []*Article
-	db.Assign(&err, &articles, func() ([]*Article, error) {
-		return db.QueryAll(ctx.Context, pool, func(r db.Scanner) (*Article, error) {
-			var pin sql.NullInt64
-			item, err := scanArticle(wrapScan{row: r, tail: []any{&pin}})
-			if err == nil {
-				pins[item.ID] = pin.Valid
-			}
-			return item, err
-		}, "SELECT "+articleColumns+",hp.article_page_id"+articleFromSQL+"LEFT JOIN (SELECT hp.article_page_id,hp.sort_order FROM home_pins hp JOIN pages pp ON pp.id=hp.article_page_id WHERE pp.live=1 AND pp.is_public=1 ORDER BY hp.sort_order LIMIT 3) hp ON hp.article_page_id=p.id WHERE p.live=1 AND p.is_public=1 ORDER BY CASE WHEN hp.article_page_id IS NULL THEN 1 ELSE 0 END,hp.sort_order,"+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 4")
-	})
-	db.Assign(&err, &out.News, func() ([]*NewsItemOut, error) { return loadNewsItems(ctx.Context, pool, articles, covers) })
-	for _, item := range out.News {
-		item.Pinned = pins[item.ID]
-	}
-	db.Assign(&err, &out.Notices, func() ([]*HomeNoticeItem, error) {
-		return db.QueryAll(ctx.Context, pool, func(r db.Scanner) (*HomeNoticeItem, error) {
-			var item HomeNoticeItem
-			var at sql.NullString
-			if err := r.Scan(&item.ID, &item.Slug, &item.Title, &at); err != nil {
-				return nil, err
-			}
-			if at.Valid && at.String != "" {
-				t, err := db.ParseUTC(at.String)
-				if err != nil {
-					return nil, err
+	var pub HomePageOut
+	agenda := []tournaments.AgendaItem{}
+	err := db.Parallel(
+		func() (e error) {
+			pub, e = db.Cached(s.store.d, fmt.Sprintf("home:%d", now.Unix()/2), func() (HomePageOut, error) {
+				res := HomePageOut{Stats: &HomeStatsOut{}, News: []*NewsItemOut{}, Notices: []*HomeNoticeItem{}}
+				covers, chosen, signups, articles, pins := []media.PoolImage(nil), (*tournaments.Tournament)(nil), 0, []*Article(nil), map[int64]bool{}
+				if err := db.Parallel(
+					func() error {
+						st, founded, qq, hero := db.NewStep(ctx.Context, pool), sql.NullString{}, sql.NullString{}, sql.NullInt64{}
+						st.Scan("SELECT (SELECT COUNT(*) FROM users WHERE is_active=1 AND email_verified_at IS NOT NULL),(SELECT COUNT(*) FROM tournaments WHERE status IN ('published','finished'))", nil, &res.Stats.MemberCount, &res.Stats.ActivityCount)
+						st.ScanOpt("SELECT founded_on,hero_image_id,qq_group_url FROM site_settings WHERE id=1", nil, &founded, &hero, &qq)
+						res.Stats.FoundedOn, res.Stats.QQGroupURL, res.Stats.HeroImageID = founded.String, qq.String, db.NullInt64(hero)
+						e := st.Err
+						db.Assign(&e, &res.Stats.Age, func() (*HomeAge, error) { return communityAge(founded.String, now, shanghai) })
+						return e
+					},
+					func() (e error) { covers, e = media.LoadPool(ctx.Context, pool, "default_cover"); return },
+					func() error {
+						cands, e := tournaments.HomeCandidates(ctx.Context, pool)
+						if e == nil {
+							if chosen = homeFeature(cands, now); chosen != nil {
+								signups, e = db.Count(ctx.Context, pool, "SELECT COUNT(*) FROM individual_signups WHERE tournament_id=?", chosen.ID)
+							}
+						}
+						return e
+					},
+					func() (e error) {
+						articles, e = db.QueryAll(ctx.Context, pool, func(r db.Scanner) (*Article, error) {
+							var pin sql.NullInt64
+							item, err := scanArticle(wrapScan{row: r, tail: []any{&pin}})
+							if err == nil {
+								pins[item.ID] = pin.Valid
+							}
+							return item, err
+						}, "SELECT "+articleColumns+",hp.article_page_id"+articleFromSQL+"LEFT JOIN (SELECT hp.article_page_id,hp.sort_order FROM home_pins hp JOIN pages pp ON pp.id=hp.article_page_id WHERE pp.live=1 AND pp.is_public=1 ORDER BY hp.sort_order LIMIT 3) hp ON hp.article_page_id=p.id WHERE p.live=1 AND p.is_public=1 ORDER BY CASE WHEN hp.article_page_id IS NULL THEN 1 ELSE 0 END,hp.sort_order,"+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 4")
+						return
+					},
+					func() (e error) {
+						res.Notices, e = db.QueryAll(ctx.Context, pool, func(r db.Scanner) (*HomeNoticeItem, error) {
+							var item HomeNoticeItem
+							var at sql.NullString
+							if err := r.Scan(&item.ID, &item.Slug, &item.Title, &at); err != nil {
+								return nil, err
+							}
+							if at.Valid && at.String != "" {
+								t, err := db.ParseUTC(at.String)
+								if err != nil {
+									return nil, err
+								}
+								item.PublishedAtRaw, t = db.FormatUTC(t), t.In(shanghai)
+								item.Month, item.Day = int(t.Month()), t.Day()
+							}
+							return &item, nil
+						}, "SELECT p.id,p.slug,p.title,p.first_published_at FROM pages p JOIN articles a ON a.page_id=p.id JOIN article_categories c ON c.id=a.category_id WHERE p.live=1 AND p.is_public=1 AND c.slug IN ('notice','event-notice') ORDER BY "+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 5")
+						return
+					},
+				); err != nil {
+					return res, err
 				}
-				item.PublishedAtRaw, t = db.FormatUTC(t), t.In(shanghai)
-				item.Month, item.Day = int(t.Month()), t.Day()
+				if chosen != nil {
+					res.FeatureTournament = featureOut(chosen, signups, now, shanghai, media.PickCover(covers, chosen.ID, 13))
+				}
+				news, err := loadNewsItems(ctx.Context, pool, articles, covers)
+				for _, item := range news {
+					item.Pinned = pins[item.ID]
+				}
+				res.News = news
+				return res, err
+			})
+			return
+		},
+		func() (e error) {
+			if s.validViewer(ctx.Viewer) {
+				agenda, e = tournaments.AgendaItems(ctx.Context, pool, ctx.Viewer.ID, now, tournaments.AgendaMaxItems)
 			}
-			return &item, nil
-		}, "SELECT p.id,p.slug,p.title,p.first_published_at FROM pages p JOIN articles a ON a.page_id=p.id JOIN article_categories c ON c.id=a.category_id WHERE p.live=1 AND p.is_public=1 AND c.slug IN ('notice','event-notice') ORDER BY "+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 5")
-	})
-	if s.validViewer(ctx.Viewer) {
-		db.Assign(&err, &out.Agenda, func() ([]tournaments.AgendaItem, error) {
-			return tournaments.AgendaItems(ctx.Context, pool, ctx.Viewer.ID, now, tournaments.AgendaMaxItems)
-		})
-	}
-	return out, err
+			return
+		},
+	)
+	return &HomePageOut{Stats: pub.Stats, FeatureTournament: pub.FeatureTournament, News: pub.News, Notices: pub.Notices, Agenda: agenda}, err
 }
 func communityAge(raw string, now time.Time, loc *time.Location) (*HomeAge, error) {
 	if raw == "" {
@@ -908,28 +925,30 @@ func (s *Service) NewsPage(ctx *app.Ctx, in NewsListIn) (NewsListOut, error) {
 	if err := api.Found(pool.QueryRowContext(ctx.Context, "SELECT p.id,n.intro,p.title,p.seo_title,p.search_description FROM pages p JOIN news_index n ON n.page_id=p.id WHERE p.kind='news_index' AND p.slug='news' AND p.live=1 AND p.is_public=1").Scan(&indexID, &intro, &title, &seo, &desc), "页面不存在"); err != nil {
 		return NewsListOut{}, err
 	}
-	err, categories, introHTML, total := error(nil), []NewsCategoryOut(nil), "", 0
-	db.Assign(&err, &categories, func() ([]NewsCategoryOut, error) {
-		return db.QueryAll(ctx.Context, pool, func(r db.Scanner) (item NewsCategoryOut, err error) {
-			return item, r.Scan(&item.Slug, &item.Name)
-		}, "SELECT slug,name FROM article_categories WHERE name<>'' AND slug<>'' ORDER BY sort_order,name")
-	})
-	db.Run(&err, func() (e error) { introHTML, _, e = markdown.Render(intro, s.siteURL, nil); return })
 	pageSize := api.If(in.PageSize < 1 || in.PageSize > 50, 12, in.PageSize)
 	where, args := "p.kind='article' AND p.live=1 AND p.is_public=1 AND p.parent_id=?", []any{indexID}
 	if cat := strings.TrimSpace(in.Category); cat != "" {
 		where, args = where+" AND c.slug=?", append(args, cat)
 	}
-	db.Assign(&err, &total, func() (int, error) {
-		return db.Count(ctx.Context, pool, "SELECT COUNT(*) FROM pages p JOIN articles a ON a.page_id=p.id LEFT JOIN article_categories c ON c.id=a.category_id WHERE "+where, args...)
-	})
+	categories, introHTML, total, covers := []NewsCategoryOut(nil), "", 0, []media.PoolImage(nil)
+	err := db.Parallel(
+		func() (e error) {
+			categories, e = db.QueryAll(ctx.Context, pool, func(r db.Scanner) (item NewsCategoryOut, err error) { return item, r.Scan(&item.Slug, &item.Name) }, "SELECT slug,name FROM article_categories WHERE name<>'' AND slug<>'' ORDER BY sort_order,name")
+			return
+		},
+		func() (e error) { introHTML, _, e = markdown.Render(intro, s.siteURL, nil); return },
+		func() (e error) {
+			total, e = db.Count(ctx.Context, pool, "SELECT COUNT(*) FROM pages p JOIN articles a ON a.page_id=p.id LEFT JOIN article_categories c ON c.id=a.category_id WHERE "+where, args...)
+			return
+		},
+		func() (e error) { covers, e = media.LoadPool(ctx.Context, pool, "default_cover"); return },
+	)
 	lastPage := max(1, (total+pageSize-1)/pageSize)
 	page := api.If(in.Page == 0, 1, api.If(in.Page < 1 || in.Page > lastPage, lastPage, in.Page))
-	articles, covers, items := []*Article(nil), []media.PoolImage(nil), []*NewsItemOut(nil)
+	articles, items := []*Article(nil), []*NewsItemOut(nil)
 	db.Assign(&err, &articles, func() ([]*Article, error) {
 		return db.QueryAll(ctx.Context, pool, scanArticle, "SELECT "+articleColumns+articleFromSQL+"WHERE "+where+" ORDER BY "+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT ? OFFSET ?", append(args, pageSize, (page-1)*pageSize)...)
 	})
-	db.Assign(&err, &covers, func() ([]media.PoolImage, error) { return media.LoadPool(ctx.Context, pool, "default_cover") })
 	db.Assign(&err, &items, func() ([]*NewsItemOut, error) { return loadNewsItems(ctx.Context, pool, articles, covers) })
 	return NewsListOut{PageOut: api.PageOut[*NewsItemOut]{Total: total, Page: page, PageSize: pageSize, Items: items}, Categories: categories, IntroHTML: introHTML, Title: title, SeoTitle: seo, SearchDescription: desc}, err
 }
@@ -948,70 +967,71 @@ func (s *Service) articleProjection(ctx *app.Ctx, article *Article) (NewsDetailO
 		headingOuts[i] = &HeadingOut{Level: h.Level, Text: h.Text, ID: h.Anchor}
 	}
 	covers, err := media.LoadPool(ctx.Context, pool, "default_cover")
+	if err != nil {
+		return NewsDetailOut{}, err
+	}
 	out := NewsDetailOut{
 		NewsItemCore: newsCoreOf(article, covers), BodyHTML: article.BodyHTML, CharCount: article.CharCount,
 		CommentsEnabled: article.CommentsEnabled, RelatedTournamentID: article.RelatedTournamentID, Headings: headingOuts,
 		LastPublishedAt: article.LastPublishedAt, SeoTitle: article.SeoTitle, SearchDescription: article.SearchDescription, Related: []*NewsItemOut{},
 	}
-	if article.CategoryID != nil {
-		var cat *Category
-		db.Assign(&err, &cat, func() (*Category, error) { return getCategoryByID(ctx.Context, pool, *article.CategoryID) })
-		if cat != nil {
-			out.CategorySlug = cat.Slug
-		}
-	}
-	db.Assign(&err, &out.Author, func() (*ArticleAuthorOut, error) { return loadArticleAuthor(ctx.Context, pool, article.AuthorID) })
-	if article.AuthorID != nil {
-		db.Assign(&err, &out.AuthorArticleCount, func() (int, error) {
-			return db.Count(ctx.Context, pool, "SELECT COUNT(*) FROM pages p JOIN articles a ON a.page_id=p.id WHERE p.live=1 AND p.is_public=1 AND a.author_id=?", *article.AuthorID)
-		})
-	}
 	isMod := s.validViewer(ctx.Viewer) && ctx.Viewer.HasCap(CapCommentsModerate)
-	db.Assign(&err, &out.CommentTotal, func() (int, error) { return s.store.CountRoots(ctx.Context, article.ID, isMod) })
-	if article.FirstPublishedAt != nil {
-		stamp := article.FirstPublishedAt.UTC().Format("2006-01-02T15:04:05.000000000")
-		for _, nb := range []struct {
-			cmp, ord string
-			dst      **ArticleNeighbourOut
-		}{{"<", "DESC", &out.Older}, {">", "ASC", &out.Newer}} {
-			db.Assign(&err, nb.dst, func() (*ArticleNeighbourOut, error) {
-				return db.QueryOpt(ctx.Context, pool, func(r db.Scanner) (n ArticleNeighbourOut, err error) {
-					return n, r.Scan(&n.Slug, &n.Title)
-				}, "SELECT p.slug,p.title FROM pages p WHERE p.kind='article' AND p.live=1 AND p.is_public=1 AND p.parent_id IS NOT NULL AND p.parent_id IS (SELECT parent_id FROM pages WHERE id=?) AND "+utcTimeOrder("p.first_published_at")+" "+nb.cmp+" ? ORDER BY "+utcTimeOrder("p.first_published_at")+" "+nb.ord+",p.id ASC LIMIT 1", article.ID, stamp)
-			})
-		}
-	}
-	var related []*Article
-	db.Assign(&err, &related, func() ([]*Article, error) {
-		return db.QueryAll(ctx.Context, pool, scanArticle, "SELECT "+articleColumns+articleFromSQL+"WHERE p.live=1 AND p.is_public=1 AND a.category_id IS ? AND p.id<>? ORDER BY "+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 3", article.CategoryID, article.ID)
-	})
-	db.Assign(&err, &out.Related, func() ([]*NewsItemOut, error) { return loadNewsItems(ctx.Context, pool, related, covers) })
-	if article.RelatedTournamentID != nil {
-		var t *tournaments.Tournament
-		db.Assign(&err, &t, func() (*tournaments.Tournament, error) {
-			return tournaments.GetTournament(ctx.Context, pool, *article.RelatedTournamentID)
-		})
-		if t != nil && t.IsPublic() {
-			out.Tournament = &ArticleTournamentOut{
-				ID: t.ID, Title: t.Title, Phase: t.Phase(ctx.Now()), StartsAt: t.StartsAt,
-				RegistrationOpensAt: t.RegistrationOpensAt, RegistrationClosesAt: t.RegistrationClosesAt,
-				CoverImageID: t.CoverImageID, DefaultCoverImageID: media.PickCover(covers, t.ID, 13), SJTUOnly: t.SjtuOnly,
+	neighbour := func(cmp, ord string, dst **ArticleNeighbourOut) func() error {
+		return func() (e error) {
+			if article.FirstPublishedAt != nil {
+				stamp := article.FirstPublishedAt.UTC().Format("2006-01-02T15:04:05.000000000")
+				*dst, e = db.QueryOpt(ctx.Context, pool, func(r db.Scanner) (n ArticleNeighbourOut, err error) { return n, r.Scan(&n.Slug, &n.Title) }, "SELECT p.slug,p.title FROM pages p WHERE p.kind='article' AND p.live=1 AND p.is_public=1 AND p.parent_id IS NOT NULL AND p.parent_id IS (SELECT parent_id FROM pages WHERE id=?) AND "+utcTimeOrder("p.first_published_at")+" "+cmp+" ? ORDER BY "+utcTimeOrder("p.first_published_at")+" "+ord+",p.id ASC LIMIT 1", article.ID, stamp)
 			}
+			return
 		}
 	}
+	err = db.Parallel(
+		func() error {
+			if article.CategoryID == nil {
+				return nil
+			}
+			cat, e := getCategoryByID(ctx.Context, pool, *article.CategoryID)
+			if cat != nil {
+				out.CategorySlug = cat.Slug
+			}
+			return e
+		},
+		func() (e error) { out.Author, e = loadArticleAuthor(ctx.Context, pool, article.AuthorID); return },
+		func() (e error) {
+			if article.AuthorID != nil {
+				out.AuthorArticleCount, e = db.Count(ctx.Context, pool, "SELECT COUNT(*) FROM pages p JOIN articles a ON a.page_id=p.id WHERE p.live=1 AND p.is_public=1 AND a.author_id=?", *article.AuthorID)
+			}
+			return
+		},
+		func() (e error) { out.CommentTotal, e = s.store.CountRoots(ctx.Context, article.ID, isMod); return },
+		neighbour("<", "DESC", &out.Older),
+		neighbour(">", "ASC", &out.Newer),
+		func() error {
+			related, e := db.QueryAll(ctx.Context, pool, scanArticle, "SELECT "+articleColumns+articleFromSQL+"WHERE p.live=1 AND p.is_public=1 AND a.category_id IS ? AND p.id<>? ORDER BY "+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 3", article.CategoryID, article.ID)
+			if e == nil {
+				out.Related, e = loadNewsItems(ctx.Context, pool, related, covers)
+			}
+			return e
+		},
+		func() error {
+			if article.RelatedTournamentID == nil {
+				return nil
+			}
+			t, e := tournaments.GetTournament(ctx.Context, pool, *article.RelatedTournamentID)
+			if e == nil && t != nil && t.IsPublic() {
+				out.Tournament = &ArticleTournamentOut{ID: t.ID, Title: t.Title, Phase: t.Phase(ctx.Now()), StartsAt: t.StartsAt, RegistrationOpensAt: t.RegistrationOpensAt, RegistrationClosesAt: t.RegistrationClosesAt, CoverImageID: t.CoverImageID, DefaultCoverImageID: media.PickCover(covers, t.ID, 13), SJTUOnly: t.SjtuOnly}
+			}
+			return e
+		},
+	)
 	return out, err
 }
 func (s *Service) GenerateSitemap(ctx context.Context, _ time.Time) (string, error) {
-	q := s.store.d.ReadPool()
-	var urls []urlEntry
+	q, urls := s.store.d.ReadPool(), []urlEntry(nil)
 	for _, st := range []struct {
-		query, prefix string
-		args          []any
-	}{
-		{"SELECT slug,IFNULL(last_published_at,'') FROM pages WHERE kind=? AND live=1 AND is_public=1 ORDER BY id", "/news/", []any{KindArticle}},
-		{"SELECT slug,IFNULL(last_published_at,'') FROM pages WHERE kind=? AND live=1 AND is_public=1 ORDER BY id", "/", []any{KindSitePage}},
-		{"SELECT id,updated_at FROM tournaments WHERE status IN ('published','finished') ORDER BY id", "/tournaments/", nil},
-	} {
+		q, p string
+		a    []any
+	}{{"SELECT slug,IFNULL(last_published_at,'') FROM pages WHERE kind=? AND live=1 AND is_public=1 ORDER BY id", "/news/", []any{KindArticle}}, {"SELECT slug,IFNULL(last_published_at,'') FROM pages WHERE kind=? AND live=1 AND is_public=1 ORDER BY id", "/", []any{KindSitePage}}, {"SELECT id,updated_at FROM tournaments WHERE status IN ('published','finished') ORDER BY id", "/tournaments/", nil}} {
 		entries, err := db.QueryAll(ctx, q, func(r db.Scanner) (urlEntry, error) {
 			var key, mod, lastMod string
 			err := r.Scan(&key, &mod)
@@ -1021,8 +1041,8 @@ func (s *Service) GenerateSitemap(ctx context.Context, _ time.Time) (string, err
 					break
 				}
 			}
-			return urlEntry{Loc: s.siteURL + st.prefix + key + "/", LastMod: lastMod}, err
-		}, st.query, st.args...)
+			return urlEntry{Loc: s.siteURL + st.p + key + "/", LastMod: lastMod}, err
+		}, st.q, st.a...)
 		if err != nil {
 			return "", err
 		}
@@ -3139,60 +3159,71 @@ func (s *Service) ListAdminComments(ctx *app.Ctx, q string, hidden, pinned *bool
 	}, `SELECT c.id,c.article_id,COALESCE(p.title,''),COALESCE(p.slug,''),COALESCE(c.user_id,0),COALESCE(u.nickname,''),c.content,c.is_pinned,c.is_hidden,c.is_deleted,c.like_count,c.created_at,c.parent_id IS NULL FROM comments c LEFT JOIN pages p ON p.id=c.article_id LEFT JOIN users u ON u.id=c.user_id `+wc+` ORDER BY c.id DESC LIMIT ? OFFSET ?`, append(args, pageSize, (page-1)*pageSize)...)
 	return items, total, err
 }
-func (m *Module) commentRoutes(r *api.Registry) {
-	api.Get(r, "/api/articles/{id}/comments", api.Public, func(ctx *app.Ctx, in struct {
+
+type (
+	commentsQueryIn struct {
 		api.IDIn
 		Sort     string `query:"sort"`
 		Page     int    `query:"page"`
 		PageSize int    `query:"page_size"`
-	}) (*ListCommentsResult, error) {
-		return m.svc.ListComments(ctx, int64(in.ID), ListCommentsInput{SortBy: in.Sort, Page: in.Page, PageSize: in.PageSize})
-	})
-	api.Post(r, "/api/articles/{id}/comments", api.Member, func(ctx *app.Ctx, in struct {
+	}
+	createCommentIn struct {
 		api.IDIn
 		ParentID *int64 `json:"parent_id,omitempty"`
 		Content  string `json:"content"`
-	}) (commentOut, error) {
+	}
+	editCommentIn struct {
+		api.IDIn
+		EditCommentInput
+	}
+	likeOut struct {
+		Liked     bool `json:"liked"`
+		LikeCount int  `json:"like_count"`
+	}
+	hideCommentIn struct {
+		api.IDIn
+		Hidden bool `json:"hidden"`
+	}
+	pinCommentIn struct {
+		api.IDIn
+		ArticleID int64 `json:"article_id"`
+		Pinned    bool  `json:"pinned"`
+	}
+	adminCommentsIn struct {
+		Q        string `query:"q"`
+		Hidden   *bool  `query:"hidden"`
+		Pinned   *bool  `query:"pinned"`
+		Page     int    `query:"page"`
+		PageSize int    `query:"page_size"`
+	}
+)
+
+func (m *Module) commentRoutes(r *api.Registry) {
+	api.Get(r, "/api/articles/{id}/comments", api.Public, func(ctx *app.Ctx, in commentsQueryIn) (*ListCommentsResult, error) {
+		return m.svc.ListComments(ctx, int64(in.ID), ListCommentsInput{SortBy: in.Sort, Page: in.Page, PageSize: in.PageSize})
+	})
+	api.Post(r, "/api/articles/{id}/comments", api.Member, func(ctx *app.Ctx, in createCommentIn) (commentOut, error) {
 		c, err := m.svc.CreateComment(ctx, CreateCommentInput{ArticleID: int64(in.ID), ParentID: in.ParentID, Content: in.Content})
 		return commentOut{Comment: c}, err
 	}, api.Limit(api.RLCommentCreateMinute, api.RLCommentCreateDaily))
-	api.Patch(r, "/api/comments/{id}", api.Member, func(ctx *app.Ctx, in struct {
-		api.IDIn
-		EditCommentInput
-	}) (commentOut, error) {
+	api.Patch(r, "/api/comments/{id}", api.Member, func(ctx *app.Ctx, in editCommentIn) (commentOut, error) {
 		c, err := m.svc.EditComment(ctx, int64(in.ID), in.EditCommentInput)
 		return commentOut{Comment: c}, err
 	}, api.Limit(api.RLCommentCreateMinute, api.RLCommentCreateDaily))
 	api.Delete(r, "/api/comments/{id}", api.Member, func(ctx *app.Ctx, in api.IDIn) (api.ResultOut, error) {
 		return api.OK(m.svc.DeleteComment(ctx, int64(in.ID)))
 	}, api.NoLimit("删除评论无需限流"))
-	api.Post(r, "/api/comments/{id}/like", api.Member, func(ctx *app.Ctx, in api.IDIn) (out struct {
-		Liked     bool `json:"liked"`
-		LikeCount int  `json:"like_count"`
-	}, err error) {
+	api.Post(r, "/api/comments/{id}/like", api.Member, func(ctx *app.Ctx, in api.IDIn) (out likeOut, err error) {
 		out.Liked, out.LikeCount, err = m.svc.ToggleLike(ctx, int64(in.ID))
 		return
 	}, api.Limit(api.RLCommentVote))
-	api.Post(r, "/api/comments/{id}/hide", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in struct {
-		api.IDIn
-		Hidden bool `json:"hidden"`
-	}) (api.ResultOut, error) {
+	api.Post(r, "/api/comments/{id}/hide", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in hideCommentIn) (api.ResultOut, error) {
 		return api.OK(m.svc.SetHidden(ctx, int64(in.ID), in.Hidden))
 	}, api.NoLimit("管理员隐藏评论无需限流"))
-	api.Post(r, "/api/comments/{id}/pin", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in struct {
-		api.IDIn
-		ArticleID int64 `json:"article_id"`
-		Pinned    bool  `json:"pinned"`
-	}) (api.ResultOut, error) {
+	api.Post(r, "/api/comments/{id}/pin", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in pinCommentIn) (api.ResultOut, error) {
 		return api.OK(m.svc.SetPinned(ctx, in.ArticleID, int64(in.ID), in.Pinned))
 	}, api.NoLimit("管理员置顶评论无需限流"))
-	api.Get(r, "/api/admin/comments", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in struct {
-		Q        string `query:"q"`
-		Hidden   *bool  `query:"hidden"`
-		Pinned   *bool  `query:"pinned"`
-		Page     int    `query:"page"`
-		PageSize int    `query:"page_size"`
-	}) (api.PageOut[AdminCommentRow], error) {
+	api.Get(r, "/api/admin/comments", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in adminCommentsIn) (api.PageOut[AdminCommentRow], error) {
 		page, ps := max(in.Page, 1), api.If(in.PageSize < 1, 50, in.PageSize)
 		items, total, err := m.svc.ListAdminComments(ctx, in.Q, in.Hidden, in.Pinned, page, ps)
 		return api.PageOut[AdminCommentRow]{Items: items, Total: total, Page: page, PageSize: ps}, err

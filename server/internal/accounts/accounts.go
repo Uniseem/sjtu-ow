@@ -45,25 +45,12 @@ const (
 	RoleTournamentAdmin, RoleSJTU                        = "tournament_admin", "sjtu_user"
 	RoleExternal, RoleContributor                        = "external_user", "contributor"
 
-	FeatureTournamentRegister app.Feature = "tournament_register"
-	FeatureArticleSubmit      app.Feature = "article_submit"
-	FeatureArticleComment     app.Feature = "article_comment"
-	FeatureAvatarUpload       app.Feature = "avatar_upload"
+	FeatureTournamentRegister, FeatureArticleSubmit, FeatureArticleComment, FeatureAvatarUpload app.Feature = "tournament_register", "article_submit", "article_comment", "avatar_upload"
 
-	CapAdminEnter         app.Cap = "admin.enter"
-	CapArticlesPublishOwn app.Cap = "articles.publish_own"
-	CapArticlesEditAny    app.Cap = "articles.edit_any"
-	CapArticlesEditAuthor app.Cap = "articles.edit_author"
-	CapArticleCategories  app.Cap = "article_categories.manage"
-	CapSitePages          app.Cap = "site_pages.manage"
-	CapImagesContribute   app.Cap = "images.contribute"
-	CapImagesManage       app.Cap = "images.manage"
-	CapTournamentsManage  app.Cap = "tournaments.manage"
-	CapContactsView       app.Cap = "contacts.view"
-	CapCommentsModerate   app.Cap = "comments.moderate"
-	CapModerationReview   app.Cap = "moderation.review"
-	CapMemberGroups       app.Cap = "member_groups.manage"
-	CapActivityView       app.Cap = "activity.view"
+	CapAdminEnter, CapArticlesPublishOwn, CapArticlesEditAny, CapArticlesEditAuthor app.Cap = "admin.enter", "articles.publish_own", "articles.edit_any", "articles.edit_author"
+	CapArticleCategories, CapSitePages, CapImagesContribute, CapImagesManage        app.Cap = "article_categories.manage", "site_pages.manage", "images.contribute", "images.manage"
+	CapTournamentsManage, CapContactsView, CapCommentsModerate, CapModerationReview app.Cap = "tournaments.manage", "contacts.view", "comments.moderate", "moderation.review"
+	CapMemberGroups, CapActivityView                                                app.Cap = "member_groups.manage", "activity.view"
 
 	FeatureDeniedMessage                   = "你暂时无法使用此功能，如有疑问请联系管理员"
 	Top500Score, emeraldStart, emeraldEnd  = 40, 41, 45
@@ -754,8 +741,10 @@ func (m *Module) Routes(r *api.Registry) {
 	s.registerMemberRoutes(r)
 }
 func (s *Service) getSession(ctx *app.Ctx, in SessionIn) (SessionOut, error) {
-	site := SessionSite{URL: s.siteURL, SocialLogin: s.oidcLogin != nil}
-	err := s.d.ReadPool().QueryRowContext(ctx.Context, `SELECT site_description,default_share_image_id FROM site_settings WHERE id=1`).Scan(&site.Description, &site.DefaultShareImageID)
+	site, err := db.Cached(s.d, "session:site", func() (out SessionSite, err error) {
+		return out, s.d.ReadPool().QueryRowContext(ctx.Context, `SELECT site_description,default_share_image_id FROM site_settings WHERE id=1`).Scan(&out.Description, &out.DefaultShareImageID)
+	})
+	site.URL, site.SocialLogin = s.siteURL, s.oidcLogin != nil
 	var cssPath string
 	if s.fontCSSReader != nil {
 		db.Assign(&err, &cssPath, func() (string, error) { return s.fontCSSReader(ctx.Context) })
@@ -2320,7 +2309,9 @@ type (
 		Description string               `json:"description"`
 		Entries     []MemberSectionEntry `json:"entries"`
 	}
-	ShowcaseInput  struct{ Role string }
+	ShowcaseInput struct {
+		Role string `query:"role"`
+	}
 	ShowcaseResult struct {
 		BannerImageID *int64          `json:"banner_image_id"`
 		Sections      []MemberSection `json:"sections"`
@@ -2420,14 +2411,8 @@ func SplitTitles(value string) []string {
 }
 func ValidateTitle(title string) (string, string) {
 	const msg = "每个职务最多 10 字，多个职务用顿号分开，合起来最多 20 字。"
-	title = strings.TrimSpace(title)
-	if utf8.RuneCountInString(title) > TitleTotalMax {
+	if title = strings.TrimSpace(title); utf8.RuneCountInString(title) > TitleTotalMax || slices.ContainsFunc(SplitTitles(title), func(p string) bool { return utf8.RuneCountInString(p) > TitleEachMax }) {
 		return title, msg
-	}
-	for _, p := range SplitTitles(title) {
-		if utf8.RuneCountInString(p) > TitleEachMax {
-			return title, msg
-		}
 	}
 	return title, ""
 }
@@ -2446,84 +2431,126 @@ func hydrateMemberCard(c *MemberCard, flex string, showRank bool, gas []GameAcco
 	c.DefaultAvatarImageID = media.PickAvatar(pool, c.UserID, AvatarRole(c.MainRole, flex))
 }
 func (s *Service) ShowcaseMembers(ctx context.Context, in ShowcaseInput, now time.Time) (*ShowcaseResult, error) {
-	rd := s.d.ReadPool()
-	var order []int64
-	cards, flexes, shows := map[int64]*MemberCard{}, map[int64]string{}, map[int64]bool{}
-	_, err := db.QueryAll(ctx, rd, func(r db.Scanner) (int64, error) {
-		c, flex, show := MemberCard{}, "", 0
-		if err := r.Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID); err != nil {
-			return 0, err
-		}
-		c.Number = len(order) + 1
-		order, cards[c.UserID], flexes[c.UserID], shows[c.UserID] = append(order, c.UserID), &c, flex, show == 1
-		return c.UserID, nil
-	}, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id FROM users u WHERE `+memberJoinedWhere+` ORDER BY u.created_at, u.id`)
-	pool, gas := []media.PoolImage(nil), map[int64][]GameAccount(nil)
-	db.Assign(&err, &pool, func() ([]media.PoolImage, error) { return media.LoadPool(ctx, rd, "default_avatar") })
-	db.Assign(&err, &gas, func() (map[int64][]GameAccount, error) { return LoadGameAccounts(ctx, rd, order) })
-	if err != nil {
-		return nil, err
-	}
-	for id, c := range cards {
-		hydrateMemberCard(c, flexes[id], shows[id], gas[id], pool, now)
-	}
-	secIdx := map[int64]int{}
-	sections, err := db.QueryAll(ctx, rd, func(r db.Scanner) (sec MemberSection, err error) {
-		err = r.Scan(&sec.ID, &sec.Name, &sec.Description)
-		sec.Entries, secIdx[sec.ID] = []MemberSectionEntry{}, len(secIdx)
-		return sec, err
-	}, `SELECT id, name, description FROM member_groups WHERE is_visible = 1 AND name <> '' ORDER BY sort_order, name, id`)
-	if err != nil {
-		return nil, err
-	}
-	if len(sections) > 0 {
-		if _, err := db.QueryAll(ctx, rd, func(r db.Scanner) (int64, error) {
-			var gid, uid int64
-			var title string
-			if err := r.Scan(&gid, &uid, &title); err != nil {
-				return 0, err
-			}
-			if i, ok := secIdx[gid]; ok && cards[uid] != nil {
-				c, titles := cards[uid], SplitTitles(title)
-				c.Groups = append(c.Groups, sections[i].Name)
-				for _, t := range titles {
-					if !slices.Contains(c.Titles, t) {
-						c.Titles = append(c.Titles, t)
-					}
-				}
-				sections[i].Entries = append(sections[i].Entries, MemberSectionEntry{Titles: titles, Member: MemberCard{UserID: uid}})
-			}
-			return uid, nil
-		}, `SELECT g.group_id, g.user_id, g.title FROM member_group_memberships g JOIN member_groups mg ON mg.id=g.group_id JOIN users u ON u.id=g.user_id WHERE mg.is_visible=1 AND mg.name<>'' ORDER BY mg.sort_order, mg.name, mg.id, g.sort_order, u.nickname, g.id`); err != nil {
-			return nil, err
-		}
-		for i := range sections {
-			for j := range sections[i].Entries {
-				sections[i].Entries[j].Member = *cards[sections[i].Entries[j].Member.UserID]
-			}
-		}
-	}
 	role := api.If(validRole(in.Role) || in.Role == "flex", in.Role, "")
-	res := &ShowcaseResult{Sections: sections, Members: []MemberCard{}, Total: len(order), Role: role, Filtering: role != ""}
-	for _, id := range order {
-		if c := cards[id]; (role != "flex" || len(c.Roles) == 3) && (role == "" || role == "flex" || slices.Contains(c.Roles, role)) {
-			res.Members = append(res.Members, *c)
+	val, err := db.Cached(s.d, fmt.Sprintf("members:%s:%d", role, now.Unix()/2), func() (ShowcaseResult, error) {
+		rd, order, cards, flexes, shows := s.d.ReadPool(), []int64(nil), map[int64]*MemberCard{}, map[int64]string{}, map[int64]bool{}
+		pool, sections, secIdx, banner := []media.PoolImage(nil), []MemberSection(nil), map[int64]int{}, (*int64)(nil)
+		if err := db.Parallel(
+			func() error {
+				_, e := db.QueryAll(ctx, rd, func(r db.Scanner) (int64, error) {
+					c, flex, show := MemberCard{}, "", 0
+					if e := r.Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID); e != nil {
+						return 0, e
+					}
+					c.Number, order, cards[c.UserID], flexes[c.UserID], shows[c.UserID] = len(order)+1, append(order, c.UserID), &c, flex, show == 1
+					return c.UserID, nil
+				}, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id FROM users u WHERE `+memberJoinedWhere+` ORDER BY u.created_at, u.id`)
+				return e
+			},
+			func() (e error) { pool, e = media.LoadPool(ctx, rd, "default_avatar"); return },
+			func() (e error) { banner, e = media.Banner(ctx, rd, "members"); return },
+			func() (e error) {
+				sections, e = db.QueryAll(ctx, rd, func(r db.Scanner) (sec MemberSection, e error) {
+					e = r.Scan(&sec.ID, &sec.Name, &sec.Description)
+					sec.Entries, secIdx[sec.ID] = []MemberSectionEntry{}, len(secIdx)
+					return sec, e
+				}, `SELECT id, name, description FROM member_groups WHERE is_visible = 1 AND name <> '' ORDER BY sort_order, name, id`)
+				return
+			},
+		); err != nil {
+			return ShowcaseResult{}, err
 		}
-	}
-	res.BannerImageID, err = media.Banner(ctx, rd, "members")
-	return res, err
+		gas, err := LoadGameAccounts(ctx, rd, order)
+		if err != nil {
+			return ShowcaseResult{}, err
+		}
+		for id, c := range cards {
+			hydrateMemberCard(c, flexes[id], shows[id], gas[id], pool, now)
+		}
+		if len(sections) > 0 {
+			if _, err := db.QueryAll(ctx, rd, func(r db.Scanner) (int64, error) {
+				var gid, uid int64
+				var title string
+				if err := r.Scan(&gid, &uid, &title); err != nil {
+					return 0, err
+				}
+				if i, ok := secIdx[gid]; ok && cards[uid] != nil {
+					c, titles := cards[uid], SplitTitles(title)
+					c.Groups = append(c.Groups, sections[i].Name)
+					for _, t := range titles {
+						if !slices.Contains(c.Titles, t) {
+							c.Titles = append(c.Titles, t)
+						}
+					}
+					sections[i].Entries = append(sections[i].Entries, MemberSectionEntry{Titles: titles, Member: MemberCard{UserID: uid}})
+				}
+				return uid, nil
+			}, `SELECT g.group_id, g.user_id, g.title FROM member_group_memberships g JOIN member_groups mg ON mg.id=g.group_id JOIN users u ON u.id=g.user_id WHERE mg.is_visible=1 AND mg.name<>'' ORDER BY mg.sort_order, mg.name, mg.id, g.sort_order, u.nickname, g.id`); err != nil {
+				return ShowcaseResult{}, err
+			}
+			for i := range sections {
+				for j := range sections[i].Entries {
+					sections[i].Entries[j].Member = *cards[sections[i].Entries[j].Member.UserID]
+				}
+			}
+		}
+		res := ShowcaseResult{Sections: sections, Members: []MemberCard{}, Total: len(order), Role: role, Filtering: role != "", BannerImageID: banner}
+		for _, id := range order {
+			if c := cards[id]; (role != "flex" || len(c.Roles) == 3) && (role == "" || role == "flex" || slices.Contains(c.Roles, role)) {
+				res.Members = append(res.Members, *c)
+			}
+		}
+		return res, nil
+	})
+	return &val, err
 }
 func (s *Service) MemberDetail(ctx *app.Ctx, userID int64) (*MemberPage, error) {
 	rd, c, flex, show, showContacts := s.d.ReadPool(), MemberCard{}, "", 0, 0
-	err := api.Found(rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id FROM users u WHERE u.id=? AND `+memberJoinedWhere, userID).Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID), "没有这位成员。")
-	gas, pool := map[int64][]GameAccount(nil), []media.PoolImage(nil)
-	db.Assign(&err, &gas, func() (map[int64][]GameAccount, error) { return LoadGameAccounts(ctx.Context, rd, []int64{userID}) })
-	db.Assign(&err, &pool, func() ([]media.PoolImage, error) { return media.LoadPool(ctx.Context, rd, "default_avatar") })
+	if err := api.Found(rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id FROM users u WHERE u.id=? AND `+memberJoinedWhere, userID).Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID), "没有这位成员。"); err != nil {
+		return nil, err
+	}
+	gas, pool, pubContacts, groups, count, articles := map[int64][]GameAccount(nil), []media.PoolImage(nil), []PublicContact{}, []MemberGroupRef(nil), 0, []MemberArticleRef(nil)
+	err := db.Parallel(
+		func() (e error) { gas, e = LoadGameAccounts(ctx.Context, rd, []int64{userID}); return },
+		func() (e error) { pool, e = media.LoadPool(ctx.Context, rd, "default_avatar"); return },
+		func() (e error) {
+			if showContacts == 1 {
+				pubContacts, e = db.QueryAll(ctx.Context, rd, func(r db.Scanner) (PublicContact, error) {
+					var ct, val string
+					err := r.Scan(&ct, &val)
+					return PublicContact{Type: ct, TypeLabel: api.If(AllContactTypes[ct] != "", AllContactTypes[ct], ct), Value: val}, err
+				}, `SELECT type, value FROM contacts WHERE user_id=? ORDER BY id`, userID)
+			}
+			return
+		},
+		func() (e error) {
+			groups, e = db.QueryAll(ctx.Context, rd, func(r db.Scanner) (ref MemberGroupRef, err error) {
+				var title string
+				err = r.Scan(&ref.ID, &ref.Name, &title)
+				ref.Titles = SplitTitles(title)
+				return
+			}, `SELECT g.id, g.name, m.title FROM member_group_memberships m JOIN member_groups g ON g.id=m.group_id WHERE m.user_id=? AND g.is_visible=1 ORDER BY g.sort_order, g.name, g.id`, userID)
+			return
+		},
+		func() (e error) {
+			count, e = db.Count(ctx.Context, rd, `SELECT COUNT(*) FROM pages p JOIN articles a ON a.page_id=p.id WHERE p.kind='article' AND p.live=1 AND a.author_id=?`, userID)
+			return
+		},
+		func() (e error) {
+			articles, e = db.QueryAll(ctx.Context, rd, func(r db.Scanner) (a MemberArticleRef, err error) {
+				var first sql.NullString
+				err = r.Scan(&a.ID, &a.Slug, &a.Title, &first)
+				a.FirstPublishedAt = db.NullTime(first)
+				return
+			}, `SELECT p.id, p.slug, p.title, p.first_published_at FROM pages p JOIN articles a ON a.page_id=p.id WHERE p.kind='article' AND p.live=1 AND a.author_id=? ORDER BY p.first_published_at DESC, p.id DESC LIMIT ?`, userID, MemberArticlesOnPage)
+			return
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
 	hydrateMemberCard(&c, flex, show == 1, gas[userID], pool, ctx.Now().UTC())
-	pubGames, pubContacts := make([]PublicGameAccount, 0, len(gas[userID])), []PublicContact{}
+	pubGames := make([]PublicGameAccount, 0, len(gas[userID]))
 	for _, ga := range gas[userID] {
 		item := PublicGameAccount{Battletag: ga.Battletag}
 		if show == 1 {
@@ -2531,36 +2558,7 @@ func (s *Service) MemberDetail(ctx *app.Ctx, userID int64) (*MemberPage, error) 
 		}
 		pubGames = append(pubGames, item)
 	}
-	if showContacts == 1 {
-		db.Assign(&err, &pubContacts, func() ([]PublicContact, error) {
-			return db.QueryAll(ctx.Context, rd, func(r db.Scanner) (PublicContact, error) {
-				var ct, val string
-				e := r.Scan(&ct, &val)
-				return PublicContact{Type: ct, TypeLabel: api.If(AllContactTypes[ct] != "", AllContactTypes[ct], ct), Value: val}, e
-			}, `SELECT type, value FROM contacts WHERE user_id=? ORDER BY id`, userID)
-		})
-	}
-	groups, count, articles := []MemberGroupRef(nil), 0, []MemberArticleRef(nil)
-	db.Assign(&err, &groups, func() ([]MemberGroupRef, error) {
-		return db.QueryAll(ctx.Context, rd, func(r db.Scanner) (ref MemberGroupRef, err error) {
-			var title string
-			err = r.Scan(&ref.ID, &ref.Name, &title)
-			ref.Titles = SplitTitles(title)
-			return
-		}, `SELECT g.id, g.name, m.title FROM member_group_memberships m JOIN member_groups g ON g.id=m.group_id WHERE m.user_id=? AND g.is_visible=1 ORDER BY g.sort_order, g.name, g.id`, userID)
-	})
-	db.Assign(&err, &count, func() (int, error) {
-		return db.Count(ctx.Context, rd, `SELECT COUNT(*) FROM pages p JOIN articles a ON a.page_id=p.id WHERE p.kind='article' AND p.live=1 AND a.author_id=?`, userID)
-	})
-	db.Assign(&err, &articles, func() ([]MemberArticleRef, error) {
-		return db.QueryAll(ctx.Context, rd, func(r db.Scanner) (a MemberArticleRef, err error) {
-			var first sql.NullString
-			err = r.Scan(&a.ID, &a.Slug, &a.Title, &first)
-			a.FirstPublishedAt = db.NullTime(first)
-			return
-		}, `SELECT p.id, p.slug, p.title, p.first_published_at FROM pages p JOIN articles a ON a.page_id=p.id WHERE p.kind='article' AND p.live=1 AND a.author_id=? ORDER BY p.first_published_at DESC, p.id DESC LIMIT ?`, userID, MemberArticlesOnPage)
-	})
-	return &MemberPage{Card: c, Groups: groups, Articles: articles, GameAccounts: pubGames, Contacts: pubContacts, ArticleCount: count, IsOwner: ctx.Viewer != nil && ctx.Viewer.ID == userID}, err
+	return &MemberPage{Card: c, Groups: groups, Articles: articles, GameAccounts: pubGames, Contacts: pubContacts, ArticleCount: count, IsOwner: ctx.Viewer != nil && ctx.Viewer.ID == userID}, nil
 }
 func scanMemberGroup(row db.Scanner, extra ...any) (g MemberGroup, err error) {
 	var vis int
@@ -2693,8 +2691,8 @@ func (s *Service) DeleteMemberGroup(ctx *app.Ctx, id int64) error {
 	if _, err := api.RequireCap(ctx, CapMemberGroups); err != nil {
 		return err
 	}
-	return s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
-		return api.ExecOne(txCtx, tx, "分组不存在", `DELETE FROM member_groups WHERE id=?`, id)
+	return s.d.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
+		return api.ExecOne(c, tx, "分组不存在", `DELETE FROM member_groups WHERE id=?`, id)
 	})
 }
 func (s *Service) SearchGroupPeople(ctx *app.Ctx, groupID int64, query string) ([]MemberPerson, error) {
@@ -2791,25 +2789,48 @@ func (s *Service) SetGroupMemberTitle(ctx *app.Ctx, membershipID int64, title st
 		return db.Exec(txCtx, tx, `UPDATE member_group_memberships SET title=? WHERE id=?`, title, membershipID)
 	})
 }
+
+type (
+	groupsOut struct {
+		Groups []GroupSummary `json:"groups"`
+	}
+	groupOut struct {
+		Group *MemberGroup `json:"group"`
+	}
+	peopleResults struct {
+		Results []MemberPerson `json:"results"`
+	}
+	groupPeopleQIn struct {
+		ID api.ID `path:"id"`
+		Q  string `query:"q"`
+	}
+	addGroupMemberIn struct {
+		ID     api.ID `path:"id"`
+		UserID int64  `json:"user_id"`
+	}
+	moveMemberIn struct {
+		ID   api.ID `path:"id"`
+		Step int    `json:"step"`
+	}
+	titleMemberIn struct {
+		ID    api.ID `path:"id"`
+		Title string `json:"title"`
+	}
+)
+
 func (s *Service) registerMemberRoutes(r *api.Registry) {
-	api.Get(r, "/api/members", api.Public, func(ctx *app.Ctx, in struct {
-		Role string `query:"role"`
-	}) (*ShowcaseResult, error) {
-		return s.ShowcaseMembers(ctx.Context, ShowcaseInput{Role: in.Role}, ctx.Now().UTC())
+	api.Get(r, "/api/members", api.Public, func(ctx *app.Ctx, in ShowcaseInput) (*ShowcaseResult, error) {
+		return s.ShowcaseMembers(ctx.Context, in, ctx.Now().UTC())
 	})
 	api.Get(r, "/api/members/{id}", api.Public, func(ctx *app.Ctx, in api.IDIn) (*MemberPage, error) { return s.MemberDetail(ctx, int64(in.ID)) })
 	cap, nav, nl := api.Cap(CapMemberGroups), api.Nav("members", "groups"), api.NoLimit("后台，有能力的门")
-	api.Get(r, "/api/admin/member-groups", cap, func(ctx *app.Ctx, _ struct{}) (out struct {
-		Groups []GroupSummary `json:"groups"`
-	}, err error) {
-		out.Groups, err = s.ListMemberGroups(ctx)
-		return
+	api.Get(r, "/api/admin/member-groups", cap, func(ctx *app.Ctx, _ struct{}) (groupsOut, error) {
+		g, err := s.ListMemberGroups(ctx)
+		return groupsOut{Groups: g}, err
 	}, nav)
-	api.Post(r, "/api/admin/member-groups", cap, func(ctx *app.Ctx, _ struct{}) (out struct {
-		Group *MemberGroup `json:"group"`
-	}, err error) {
-		out.Group, err = s.CreateMemberGroup(ctx)
-		return
+	api.Post(r, "/api/admin/member-groups", cap, func(ctx *app.Ctx, _ struct{}) (groupOut, error) {
+		g, err := s.CreateMemberGroup(ctx)
+		return groupOut{Group: g}, err
 	}, nav, nl)
 	api.Get(r, "/api/admin/member-groups/{id}", cap, func(ctx *app.Ctx, in api.IDIn) (*GroupDetail, error) { return s.GetMemberGroup(ctx, int64(in.ID)) }, nav)
 	api.Patch(r, "/api/admin/member-groups/{id}", cap, func(ctx *app.Ctx, in api.PatchFor[GroupChanges]) (*GroupSaveResult, error) {
@@ -2818,32 +2839,18 @@ func (s *Service) registerMemberRoutes(r *api.Registry) {
 	api.Delete(r, "/api/admin/member-groups/{id}", cap, func(ctx *app.Ctx, in api.IDIn) (api.ResultOut, error) {
 		return api.OK(s.DeleteMemberGroup(ctx, int64(in.ID)))
 	}, nav, nl)
-	api.Get(r, "/api/admin/member-groups/{id}/people", cap, func(ctx *app.Ctx, in struct {
-		ID api.ID `path:"id"`
-		Q  string `query:"q"`
-	}) (out struct {
-		Results []MemberPerson `json:"results"`
-	}, err error) {
-		out.Results, err = s.SearchGroupPeople(ctx, int64(in.ID), in.Q)
-		return
+	api.Get(r, "/api/admin/member-groups/{id}/people", cap, func(ctx *app.Ctx, in groupPeopleQIn) (peopleResults, error) {
+		res, err := s.SearchGroupPeople(ctx, int64(in.ID), in.Q)
+		return peopleResults{Results: res}, err
 	}, nav)
-	api.Post(r, "/api/admin/member-groups/{id}/people", cap, func(ctx *app.Ctx, in struct {
-		ID     api.ID `path:"id"`
-		UserID int64  `json:"user_id"`
-	}) (*GroupDetail, error) {
+	api.Post(r, "/api/admin/member-groups/{id}/people", cap, func(ctx *app.Ctx, in addGroupMemberIn) (*GroupDetail, error) {
 		return s.AddGroupMember(ctx, int64(in.ID), in.UserID)
 	}, nav, nl)
 	api.Delete(r, "/api/admin/member-group-people/{id}", cap, func(ctx *app.Ctx, in api.IDIn) (*GroupDetail, error) { return s.RemoveGroupMember(ctx, int64(in.ID)) }, nav, nl)
-	api.Post(r, "/api/admin/member-group-people/{id}/move", cap, func(ctx *app.Ctx, in struct {
-		ID   api.ID `path:"id"`
-		Step int    `json:"step"`
-	}) (*GroupDetail, error) {
+	api.Post(r, "/api/admin/member-group-people/{id}/move", cap, func(ctx *app.Ctx, in moveMemberIn) (*GroupDetail, error) {
 		return s.MoveGroupMember(ctx, int64(in.ID), in.Step)
 	}, nav, nl)
-	api.Post(r, "/api/admin/member-group-people/{id}/title", cap, func(ctx *app.Ctx, in struct {
-		ID    api.ID `path:"id"`
-		Title string `json:"title"`
-	}) (*GroupDetail, error) {
+	api.Post(r, "/api/admin/member-group-people/{id}/title", cap, func(ctx *app.Ctx, in titleMemberIn) (*GroupDetail, error) {
 		return s.SetGroupMemberTitle(ctx, int64(in.ID), in.Title)
 	}, nav, nl)
 }

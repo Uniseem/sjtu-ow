@@ -239,8 +239,10 @@ func randomToken() (string, error) {
 	_, err := rand.Read(b[:])
 	return hex.EncodeToString(b[:]), err
 }
-func (s *Service) CSSPointer(ctx context.Context) (p string, err error) {
-	return p, s.d.ReadPool().QueryRowContext(ctx, "SELECT css_path FROM typography_state WHERE id=1").Scan(&p)
+func (s *Service) CSSPointer(ctx context.Context) (string, error) {
+	return db.Cached(s.d, "fonts:css", func() (p string, err error) {
+		return p, s.d.ReadPool().QueryRowContext(ctx, "SELECT css_path FROM typography_state WHERE id=1").Scan(&p)
+	})
 }
 func openDirRoot(dir string, perm os.FileMode) (*os.Root, error) {
 	if err := os.MkdirAll(dir, perm); err != nil {

@@ -21,17 +21,19 @@ export function installAdminLinks(router: Router): () => void {
   const listener = (event: MouseEvent) => { void navigate(event) }
   function warm(event: Event): void {
     if (!(event.target instanceof Element)) return
-    const link = event.target.closest<HTMLAnchorElement>(".b-nav a[href], .b-tabs a[href]")
-    if (!link || link.origin !== location.origin || !link.pathname.startsWith("/admin/")) return
+    const link = event.target.closest<HTMLAnchorElement>("a[href]")
+    if (!link || link.download || (link.target && link.target !== "_self") || link.origin !== location.origin || !link.pathname.startsWith("/admin/")) return
     const target = router.resolve(link.pathname + link.search)
-    if (target.fullPath !== router.currentRoute.value.fullPath) void loadRouteLocation(target).catch(() => {})
+    if (target.matched.length && target.fullPath !== router.currentRoute.value.fullPath) void loadRouteLocation(target).catch(() => {})
   }
   document.addEventListener("click", listener)
-  document.addEventListener("pointerover", warm)
-  document.addEventListener("focusin", warm)
+  document.addEventListener("pointerover", warm, { passive: true })
+  document.addEventListener("focusin", warm, { passive: true })
+  document.addEventListener("touchstart", warm, { passive: true })
   return () => {
     document.removeEventListener("click", listener)
     document.removeEventListener("pointerover", warm)
     document.removeEventListener("focusin", warm)
+    document.removeEventListener("touchstart", warm)
   }
 }

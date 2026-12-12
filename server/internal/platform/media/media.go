@@ -456,10 +456,12 @@ func (s *Service) ListCollections(ctx context.Context) ([]Collection, error) {
 	return ordered, nil
 }
 func LoadPool(ctx context.Context, q db.DBTX, key string) ([]PoolImage, error) {
-	return db.QueryAll(ctx, q, func(r db.Scanner) (PoolImage, error) {
-		var it PoolImage
-		return it, r.Scan(&it.ID, &it.Role)
-	}, `WITH RECURSIVE pool(id,role,at_root) AS (SELECT id,'',1 FROM image_collections WHERE key=? UNION SELECT c.id,CASE WHEN p.at_root=1 THEN CASE c.name WHEN '坦克' THEN 'tank' WHEN '输出' THEN 'damage' WHEN '支援' THEN 'support' ELSE '' END ELSE p.role END,0 FROM image_collections c JOIN pool p ON c.parent_id=p.id) SELECT i.id,p.role FROM images i JOIN pool p ON p.id=i.collection_id ORDER BY i.id`, key)
+	return db.Cached(db.Owner(q), "media:pool:"+key, func() ([]PoolImage, error) {
+		return db.QueryAll(ctx, q, func(r db.Scanner) (PoolImage, error) {
+			var it PoolImage
+			return it, r.Scan(&it.ID, &it.Role)
+		}, `WITH RECURSIVE pool(id,role,at_root) AS (SELECT id,'',1 FROM image_collections WHERE key=? UNION SELECT c.id,CASE WHEN p.at_root=1 THEN CASE c.name WHEN '坦克' THEN 'tank' WHEN '输出' THEN 'damage' WHEN '支援' THEN 'support' ELSE '' END ELSE p.role END,0 FROM image_collections c JOIN pool p ON c.parent_id=p.id) SELECT i.id,p.role FROM images i JOIN pool p ON p.id=i.collection_id ORDER BY i.id`, key)
+	})
 }
 func PickCover(pool []PoolImage, id, offset int64) *int64 {
 	if len(pool) == 0 {
@@ -485,8 +487,9 @@ func Banner(ctx context.Context, q db.DBTX, section string) (*int64, error) {
 	if !ok {
 		return nil, fmt.Errorf("未知栏目")
 	}
-	var id *int64
-	return id, q.QueryRowContext(ctx, `SELECT `+col+` FROM site_settings WHERE id=1`).Scan(&id)
+	return db.Cached(db.Owner(q), "media:banner:"+section, func() (id *int64, err error) {
+		return id, q.QueryRowContext(ctx, `SELECT `+col+` FROM site_settings WHERE id=1`).Scan(&id)
+	})
 }
 func SpecsTS() string {
 	keys := make([]string, 0, len(AllowedSpecs))

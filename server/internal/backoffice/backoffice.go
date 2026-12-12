@@ -1637,45 +1637,62 @@ func (s *Service) patchSettingsFields(ctx *app.Ctx, base *int64, ch SettingsChan
 			sets, args, receipt.Saved = append(sets, f+"=?"), append(args, v), append(receipt.Saved, f)
 		}
 		rej := func(f, m string) { receipt.Fields[f] = []string{m} }
-		for _, t := range []struct {
-			f   string
-			v   *string
-			lim int
-		}{{"site_description", ch.SiteDescription, 500}, {"from_name", ch.FromName, 100}, {"email_subject_prefix", ch.EmailSubjectPrefix, 100}, {"smtp_username", ch.SmtpUsername, 254}, {"moderation_provider", ch.ModerationProvider, 64}, {"moderation_model", ch.ModerationModel, 128}} {
-			if t.v != nil {
-				if norm := strings.TrimSpace(*t.v); utf8.RuneCountInString(norm) > t.lim {
-					rej(t.f, fmt.Sprintf("最多 %d 个字符。", t.lim))
+		strLim := func(f string, v *string, lim int) {
+			if v != nil {
+				if norm := strings.TrimSpace(*v); utf8.RuneCountInString(norm) > lim {
+					rej(f, fmt.Sprintf("最多 %d 个字符。", lim))
 				} else {
-					set(t.f, norm)
+					set(f, norm)
 				}
 			}
 		}
-		for _, n := range []struct {
-			f      string
-			v      *int
-			lo, hi int
-		}{{"smtp_port", ch.SmtpPort, 1, 65535}, {"max_game_accounts", ch.MaxGameAccounts, 0, 2147483647}, {"tournament_reminder_hours", ch.TournamentReminderHours, 0, 8760}, {"moderation_max_tokens", ch.ModerationMaxTokens, 1, 100000}, {"moderation_timeout_seconds", ch.ModerationTimeoutSecs, 1, 300}, {"moderation_daily_limit", ch.ModerationDailyLimit, 0, 100000}} {
-			if n.v != nil {
-				if *n.v < n.lo || *n.v > n.hi {
-					rej(n.f, fmt.Sprintf("请输入 %d 到 %d 之间的整数。", n.lo, n.hi))
+		intLim := func(f string, v *int, lo, hi int) {
+			if v != nil {
+				if *v < lo || *v > hi {
+					rej(f, fmt.Sprintf("请输入 %d 到 %d 之间的整数。", lo, hi))
 				} else {
-					set(n.f, *n.v)
+					set(f, *v)
 				}
 			}
 		}
-		for _, e := range []struct {
-			f string
-			v *string
-		}{{"from_address", ch.FromAddress}, {"moderation_notify_email", ch.ModerationNotifyEmail}} {
-			if e.v != nil {
-				norm := strings.TrimSpace(*e.v)
-				if a, err := stdmail.ParseAddress(norm); norm != "" && (err != nil || a.Address != norm) {
-					rej(e.f, "请输入有效的邮箱地址。")
+		emailOpt := func(f string, v *string) {
+			if v != nil {
+				if norm := strings.TrimSpace(*v); norm != "" {
+					if a, err := stdmail.ParseAddress(norm); err != nil || a.Address != norm {
+						rej(f, "请输入有效的邮箱地址。")
+						return
+					}
+					set(f, norm)
 				} else {
-					set(e.f, norm)
+					set(f, "")
 				}
 			}
 		}
+		imgOpt := func(f string, v *int64) {
+			if v != nil && *v <= 0 {
+				set(f, nil)
+			} else if v != nil {
+				if ex, err := db.Count(txCtx, tx, `SELECT COUNT(*) FROM images WHERE id=?`, *v); err != nil || ex != 1 {
+					rej(f, "图片不存在，请重新选择。")
+				} else {
+					set(f, *v)
+				}
+			}
+		}
+		strLim("site_description", ch.SiteDescription, 500)
+		strLim("from_name", ch.FromName, 100)
+		strLim("email_subject_prefix", ch.EmailSubjectPrefix, 100)
+		strLim("smtp_username", ch.SmtpUsername, 254)
+		strLim("moderation_provider", ch.ModerationProvider, 64)
+		strLim("moderation_model", ch.ModerationModel, 128)
+		intLim("smtp_port", ch.SmtpPort, 1, 65535)
+		intLim("max_game_accounts", ch.MaxGameAccounts, 0, 2147483647)
+		intLim("tournament_reminder_hours", ch.TournamentReminderHours, 0, 8760)
+		intLim("moderation_max_tokens", ch.ModerationMaxTokens, 1, 100000)
+		intLim("moderation_timeout_seconds", ch.ModerationTimeoutSecs, 1, 300)
+		intLim("moderation_daily_limit", ch.ModerationDailyLimit, 0, 100000)
+		emailOpt("from_address", ch.FromAddress)
+		emailOpt("moderation_notify_email", ch.ModerationNotifyEmail)
 		if ch.SmtpHost != nil {
 			if h := strings.TrimSpace(*ch.SmtpHost); strings.ContainsAny(h, "/\\\r\n\t ") {
 				rej("smtp_host", "请输入服务器域名，不要填写网址或空格。")
@@ -1691,11 +1708,10 @@ func (s *Service) patchSettingsFields(ctx *app.Ctx, base *int64, ch SettingsChan
 			}
 		}
 		if ch.FoundedOn != nil {
-			d := strings.TrimSpace(*ch.FoundedOn)
-			if _, err := time.Parse("2006-01-02", d); d != "" && err != nil {
+			if d := strings.TrimSpace(*ch.FoundedOn); d != "" && func() bool { _, e := time.Parse("2006-01-02", d); return e != nil }() {
 				rej("founded_on", "请输入有效的成立日期。")
 			} else {
-				set("founded_on", d)
+				set("founded_on", strings.TrimSpace(*ch.FoundedOn))
 			}
 		}
 		if ch.QQGroupURL != nil {
@@ -1705,27 +1721,16 @@ func (s *Service) patchSettingsFields(ctx *app.Ctx, base *int64, ch SettingsChan
 				set("qq_group_url", a)
 			}
 		}
-		for _, p := range []struct {
-			f string
-			v *int64
-		}{{"default_share_image_id", ch.DefaultShareImageID}, {"hero_image_id", ch.HeroImageID}, {"banner_news_id", ch.BannerNewsID}, {"banner_tournaments_id", ch.BannerTournamentsID}, {"banner_members_id", ch.BannerMembersID}} {
-			if p.v != nil && *p.v <= 0 {
-				set(p.f, nil)
-			} else if p.v != nil {
-				if ex, err := db.Count(txCtx, tx, `SELECT COUNT(*) FROM images WHERE id=?`, *p.v); err != nil || ex != 1 {
-					rej(p.f, "图片不存在，请重新选择。")
-				} else {
-					set(p.f, *p.v)
-				}
-			}
+		imgOpt("default_share_image_id", ch.DefaultShareImageID)
+		imgOpt("hero_image_id", ch.HeroImageID)
+		imgOpt("banner_news_id", ch.BannerNewsID)
+		imgOpt("banner_tournaments_id", ch.BannerTournamentsID)
+		imgOpt("banner_members_id", ch.BannerMembersID)
+		if ch.ModerationImageEnabled != nil {
+			set("moderation_image_enabled", *ch.ModerationImageEnabled)
 		}
-		for _, b := range []struct {
-			f string
-			v *bool
-		}{{"moderation_image_enabled", ch.ModerationImageEnabled}, {"moderation_enabled", ch.ModerationEnabled}} {
-			if b.v != nil {
-				set(b.f, *b.v)
-			}
+		if ch.ModerationEnabled != nil {
+			set("moderation_enabled", *ch.ModerationEnabled)
 		}
 		if ch.ModerationBaseURL != nil {
 			if a, ok := validWebURL(*ch.ModerationBaseURL, false, false); !ok {
@@ -1857,21 +1862,19 @@ func (s *Service) patchBackup(ctx *app.Ctx, in BackupPatchIn) (*BackupReceipt, e
 			sets, args, receipt.Saved = append(sets, f+"=?"), append(args, v), append(receipt.Saved, f)
 		}
 		rej := func(f, m string) { receipt.Fields[f] = []string{m} }
-		for _, t := range []struct {
-			f   string
-			v   *string
-			lim int
-			dst *string
-		}{{"region", in.Changes.Region, 32, &vals.Region}, {"bucket", in.Changes.Bucket, 64, &vals.Bucket}, {"access_key_id", in.Changes.AccessKeyID, 128, &vals.AccessKeyID}} {
-			if t.v != nil {
-				if norm := strings.TrimSpace(*t.v); utf8.RuneCountInString(norm) > t.lim || strings.ContainsAny(norm, "\x00\r\n") {
-					rej(t.f, fmt.Sprintf("最多 %d 个字符，不能包含换行。", t.lim))
+		strField := func(f string, v *string, lim int, dst *string) {
+			if v != nil {
+				if norm := strings.TrimSpace(*v); utf8.RuneCountInString(norm) > lim || strings.ContainsAny(norm, "\x00\r\n") {
+					rej(f, fmt.Sprintf("最多 %d 个字符，不能包含换行。", lim))
 				} else {
-					*t.dst = norm
-					set(t.f, norm)
+					*dst = norm
+					set(f, norm)
 				}
 			}
 		}
+		strField("region", in.Changes.Region, 32, &vals.Region)
+		strField("bucket", in.Changes.Bucket, 64, &vals.Bucket)
+		strField("access_key_id", in.Changes.AccessKeyID, 128, &vals.AccessKeyID)
 		if in.Changes.Endpoint != nil {
 			if ep, ok := validWebURL(*in.Changes.Endpoint, true, true); !ok {
 				rej("endpoint", "请填写不带路径、参数的 HTTPS 对象存储地址。")

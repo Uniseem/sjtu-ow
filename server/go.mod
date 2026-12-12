@@ -1,6 +1,6 @@
 module github.com/Uniseem/sjtu-ow/server
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/gen2brain/webp v0.6.4

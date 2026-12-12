@@ -103,11 +103,7 @@ func loadConfig(getenv func(string) string) (*Config, error) {
 		}
 		c.TrustedProxies = append(c.TrustedProxies, n)
 	}
-	c.EmailAllowlist = list("EMAIL_ALLOWLIST")
-	switch strings.ToLower(strings.TrimSpace(getenv("TEST_ENVIRONMENT"))) {
-	case "1", "true", "yes", "on":
-		c.TestEnvironment = true
-	}
+	c.EmailAllowlist, c.TestEnvironment = list("EMAIL_ALLOWLIST"), strings.Contains(",1,true,yes,on,", ","+strings.ToLower(strings.TrimSpace(getenv("TEST_ENVIRONMENT")))+",")
 	return c, nil
 }
 
@@ -167,11 +163,8 @@ func (st stack) registry() *api.Registry {
 }
 func withDB(fn func(*Config, *db.DB) error) error {
 	cfg, err := loadConfig(os.Getenv)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
-		return fmt.Errorf("建数据目录 %s：%w", cfg.DataDir, err)
+	if err != nil || os.MkdirAll(cfg.DataDir, 0o755) != nil {
+		return api.ErrOr(err, fmt.Errorf("建数据目录 %s 失败", api.If(cfg != nil, cfg.DataDir, "")))
 	}
 	d, err := db.Open(filepath.Join(cfg.DataDir, "sjtuow.sqlite3"), api.If(cfg.Prod, db.DefaultProd(), db.DefaultDev()))
 	if err != nil {
@@ -207,16 +200,13 @@ func runServe() error {
 		trn.SetNotifier(ntf)
 		store := auth.NewStore(d, nil)
 		resolve := func(r *http.Request) *app.Viewer {
-			c, err := r.Cookie(auth.CookieName)
-			if err != nil {
-				return nil
+			if c, err := r.Cookie(auth.CookieName); err == nil {
+				if s, err := store.Lookup(r.Context(), c.Value); err == nil && s != nil {
+					v, _ := acct.BuildViewer(r.Context(), s.UserID)
+					return v
+				}
 			}
-			s, err := store.Lookup(r.Context(), c.Value)
-			if err != nil || s == nil {
-				return nil
-			}
-			v, _ := acct.BuildViewer(r.Context(), s.UserID)
-			return v
+			return nil
 		}
 		reg := stack{
 			d: d, mediaDir: cfg.MediaDir, dataDir: cfg.DataDir, siteURL: cfg.SiteURL, fieldKey: cfg.FieldEncryptionKey, testEnv: cfg.TestEnvironment, resolve: resolve,
@@ -244,14 +234,11 @@ func runWorker() error {
 			return api.If(err != nil, fmt.Errorf("活动提醒：%w", err), nil)
 		})
 		w.OnSchedule(jobs.SchedCleanup, func(ctx context.Context, _ *db.DB, now time.Time) error {
-			if _, err := acct.CleanupCodeFlows(ctx, now); err != nil {
-				return fmt.Errorf("清理验证码流程：%w", err)
-			}
-			if _, err := fonts.NewService(d, cfg.MediaDir, filepath.Join(cfg.DataDir, "fontuploads")).CleanupExpired(ctx, now); err != nil {
+			_, e1 := acct.CleanupCodeFlows(ctx, now)
+			_, e2 := fonts.NewService(d, cfg.MediaDir, filepath.Join(cfg.DataDir, "fontuploads")).CleanupExpired(ctx, now)
+			_, e3 := bo.CleanupModeration(ctx, now)
+			if err := errors.Join(e1, e2, e3); err != nil {
 				return err
-			}
-			if _, err := bo.CleanupModeration(ctx, now); err != nil {
-				return fmt.Errorf("清理审核记录：%w", err)
 			}
 			return d.WriteTx(ctx, func(txCtx context.Context, tx *db.Tx) error { _, err := notify.CleanupHeld(txCtx, tx, now); return err })
 		})
@@ -398,20 +385,17 @@ func runReconcile() error {
 	})
 }
 func findRepoRoot() string {
-	dir, err := os.Getwd()
-	if err != nil {
-		return "."
-	}
-	for {
+	for dir, err := os.Getwd(); err == nil; {
 		if _, err := os.Stat(filepath.Join(dir, "AGENTS.md")); err == nil {
 			return dir
 		}
 		if p := filepath.Dir(dir); p == dir {
-			return "."
+			break
 		} else {
 			dir = p
 		}
 	}
+	return "."
 }
 func runSeed() error {
 	return withDB(func(_ *Config, d *db.DB) error {
@@ -1012,12 +996,9 @@ func copyDir(srcDir, dstDir string) error {
 		return err
 	}
 	return filepath.Walk(srcDir, func(fpath string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(srcDir, fpath)
-		if err != nil {
-			return err
+		rel, rErr := filepath.Rel(srcDir, fpath)
+		if err != nil || rErr != nil {
+			return api.ErrOr(err, rErr)
 		}
 		target := filepath.Join(dstDir, rel)
 		if info.IsDir() {
@@ -1170,20 +1151,17 @@ func backupTime(name string) (time.Time, bool) {
 	t, err := time.ParseInLocation("20060102-150405", m[1], api.If(strings.HasPrefix(name, "sjtu-ow-"), time.FixedZone("Asia/Shanghai", 8*3600), time.UTC))
 	return t, err == nil
 }
-func PruneLocalBackups(root string, cutoff time.Time, preserve string) (int, error) {
+func PruneLocalBackups(root string, cutoff time.Time, preserve string) (removed int, err error) {
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return 0, err
 	}
-	removed, preserved := 0, ""
-	preserved, _ = filepath.Abs(preserve)
+	preserved, _ := filepath.Abs(preserve)
 	for _, e := range entries {
-		if e.IsDir() || e.Type()&os.ModeSymlink != 0 || strings.HasSuffix(e.Name(), ".enc") {
-			continue
-		}
 		p := filepath.Join(root, e.Name())
 		abs, _ := filepath.Abs(p)
-		if t, ok := backupTime(e.Name()); !ok || !t.Before(cutoff) || abs == preserved {
+		t, ok := backupTime(e.Name())
+		if e.IsDir() || e.Type()&os.ModeSymlink != 0 || strings.HasSuffix(e.Name(), ".enc") || !ok || !t.Before(cutoff) || abs == preserved {
 			continue
 		}
 		info, err := e.Info()

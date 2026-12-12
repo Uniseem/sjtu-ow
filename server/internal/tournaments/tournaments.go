@@ -769,38 +769,42 @@ func signupCounts(ctx context.Context, q db.DBTX) (map[int64]int, error) {
 	return out, err
 }
 func (s *Service) List(ctx context.Context, now time.Time) ([]Group, error) {
-	rd, err, ts, counts, covers := s.d.ReadPool(), error(nil), []*Tournament(nil), map[int64]int(nil), []media.PoolImage(nil)
-	db.Assign(&err, &ts, func() ([]*Tournament, error) {
-		return s.loadTournaments(ctx, rd, "WHERE status IN ('published','finished') ORDER BY registration_opens_at DESC,id DESC")
-	})
-	db.Assign(&err, &counts, func() (map[int64]int, error) { return signupCounts(ctx, rd) })
-	db.Assign(&err, &covers, func() ([]media.PoolImage, error) { return media.LoadPool(ctx, rd, "default_cover") })
-	if err != nil {
-		return nil, err
-	}
-	groups := map[string][]*Tournament{}
-	for _, t := range ts {
-		t.DefaultCoverImageID = media.PickCover(covers, t.ID, 13)
-		groups[t.Phase(now)] = append(groups[t.Phase(now)], t)
-	}
-	sortKey := func(t *Tournament) time.Time { return *api.If(t.StartsAt != nil, t.StartsAt, &t.CreatedAt) }
-	less := map[string]func(a, b *Tournament) bool{
-		"open":     func(a, b *Tournament) bool { return a.RegistrationClosesAt.Before(*b.RegistrationClosesAt) },
-		"upcoming": func(a, b *Tournament) bool { return a.RegistrationOpensAt.Before(*b.RegistrationOpensAt) },
-		"closed":   func(a, b *Tournament) bool { return a.RegistrationClosesAt.After(*b.RegistrationClosesAt) },
-		"finished": func(a, b *Tournament) bool { return sortKey(a).After(sortKey(b)) },
-	}
-	out := make([]Group, 0, 4)
-	for _, p := range []string{"open", "upcoming", "closed", "finished"} {
-		list := groups[p]
-		sort.SliceStable(list, func(i, j int) bool { return less[p](list[i], list[j]) })
-		g := Group{Phase: p, Label: phaseLabels[p], Tournaments: make([]Card, 0, len(list))}
-		for _, t := range list {
-			g.Tournaments = append(g.Tournaments, cardOf(t, now, counts[t.ID]))
+	return db.Cached(s.d, fmt.Sprintf("tournaments:list:%d", now.Unix()/2), func() ([]Group, error) {
+		rd, ts, counts, covers := s.d.ReadPool(), []*Tournament(nil), map[int64]int(nil), []media.PoolImage(nil)
+		if err := db.Parallel(
+			func() (e error) {
+				ts, e = s.loadTournaments(ctx, rd, "WHERE status IN ('published','finished') ORDER BY registration_opens_at DESC,id DESC")
+				return
+			},
+			func() (e error) { counts, e = signupCounts(ctx, rd); return },
+			func() (e error) { covers, e = media.LoadPool(ctx, rd, "default_cover"); return },
+		); err != nil {
+			return nil, err
 		}
-		out = append(out, g)
-	}
-	return out, nil
+		groups := map[string][]*Tournament{}
+		for _, t := range ts {
+			t.DefaultCoverImageID = media.PickCover(covers, t.ID, 13)
+			groups[t.Phase(now)] = append(groups[t.Phase(now)], t)
+		}
+		sortKey := func(t *Tournament) time.Time { return *api.If(t.StartsAt != nil, t.StartsAt, &t.CreatedAt) }
+		less := map[string]func(a, b *Tournament) bool{
+			"open":     func(a, b *Tournament) bool { return a.RegistrationClosesAt.Before(*b.RegistrationClosesAt) },
+			"upcoming": func(a, b *Tournament) bool { return a.RegistrationOpensAt.Before(*b.RegistrationOpensAt) },
+			"closed":   func(a, b *Tournament) bool { return a.RegistrationClosesAt.After(*b.RegistrationClosesAt) },
+			"finished": func(a, b *Tournament) bool { return sortKey(a).After(sortKey(b)) },
+		}
+		out := make([]Group, 0, 4)
+		for _, p := range []string{"open", "upcoming", "closed", "finished"} {
+			list := groups[p]
+			sort.SliceStable(list, func(i, j int) bool { return less[p](list[i], list[j]) })
+			g := Group{Phase: p, Label: phaseLabels[p], Tournaments: make([]Card, 0, len(list))}
+			for _, t := range list {
+				g.Tournaments = append(g.Tournaments, cardOf(t, now, counts[t.ID]))
+			}
+			out = append(out, g)
+		}
+		return out, nil
+	})
 }
 func (s *Service) Detail(ctx *app.Ctx, id int64) (*Page, error) {
 	rd := s.d.ReadPool()

@@ -26,22 +26,17 @@ export function createAdminSession(api: Requester): AdminSession {
 
   async function read(): Promise<void> {
     const current = ++generation
-    const navigation = getAdminNavigation(api, { unauthorized: "throw" }).catch(() => null)
-    const result = await getApiSession(api, { refresh: ready.value }, { unauthorized: "throw" })
+    const [result, navResult] = await Promise.all([
+      getApiSession(api, { refresh: ready.value }, { unauthorized: "throw" }),
+      getAdminNavigation(api, { unauthorized: "throw" }).catch(() => null),
+    ])
     if (current !== generation) return
     syncFontCSS((result as typeof result & { font_css_path?: string }).font_css_path)
-    if (user.value?.id !== result.user?.id) nav.value = []
+    const enters = Boolean(result.user && (result.user.superuser || result.user.caps.includes("admin.enter")))
+    nav.value = enters && navResult ? navResult.sections : []
     user.value = result.user
     message.value = result.flash ?? ""
-    const enters = result.user && (result.user.superuser || result.user.caps.includes("admin.enter"))
     ready.value = true
-    if (!enters) {
-      nav.value = []
-      return
-    }
-    void navigation.then((result) => {
-      if (current === generation && result) nav.value = result.sections
-    })
   }
 
   function refresh(): Promise<void> {

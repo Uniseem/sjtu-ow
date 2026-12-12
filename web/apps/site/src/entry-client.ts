@@ -1,8 +1,8 @@
 import "@sjtu-ow/styles/dist/site.css"
 import {syncFontCSS} from "@sjtu-ow/shared/font-css"
-import { createClient, getApiSession } from "@sjtu-ow/api"
+import { buildURL, createClient, getApiSession, type CallOptions, type Requester } from "@sjtu-ow/api"
 import { reactive } from "vue"
-import type { RouteLocationNormalized } from "vue-router"
+import { loadRouteLocation, type RouteLocationNormalized, type RouteLocationResolved } from "vue-router"
 import { API } from "./api"
 import { createApp } from "./main"
 import { Loadbar, progressFromMatrix } from "./loadbar"
@@ -21,19 +21,58 @@ const viewer = reactive<Viewer>(state.viewer ?? { user: null })
 
 // Same-origin calls to Go. After every successful write the session is read
 // again (12-architecture 6.4): the nickname, the letters waiting, the caps.
-const api = createClient({
+const getCache = new Map<string, { exp: number; data?: unknown; inflight?: Promise<unknown> }>()
+const rawApi = createClient({
   beforeAssign: permitProgrammaticLeave,
   onWrite: () => {
-    getApiSession(api, { refresh: true }).then(
+    getCache.clear()
+    getApiSession(rawApi, { refresh: true }).then(
       (body) => {
         syncFontCSS((body as typeof body & {font_css_path?:string}).font_css_path)
- viewer.user = body.user && typeof body.user.nickname === "string" ? body.user : null
+        viewer.user = body.user && typeof body.user.nickname === "string" ? body.user : null
         viewer.site = (body as typeof body & { site?: Viewer["site"] }).site
       },
       () => {},
     )
   },
 })
+const api: Requester = async <T>(method: string, path: string, options: CallOptions = {}): Promise<T> => {
+  if (method !== "GET") {
+    getCache.clear()
+    try {
+      return await rawApi<T>(method, path, options)
+    } finally {
+      getCache.clear()
+    }
+  }
+  const bypass =
+    Boolean(options.signal || options.query?.refresh) ||
+    path.startsWith("/api/admin/") ||
+    path.startsWith("/api/auth/") ||
+    path.startsWith("/api/letters") ||
+    path.endsWith("/comments")
+  if (bypass) return rawApi<T>(method, path, options)
+  const key = buildURL(path, options)
+  const now = performance.now()
+  const hit = getCache.get(key)
+  if (hit) {
+    if (hit.inflight) return (await hit.inflight) as T
+    if (now < hit.exp) return structuredClone(hit.data) as T
+  }
+  const inflight = rawApi<T>(method, path, options).then(
+    (res) => {
+      if (getCache.size >= 64) getCache.clear()
+      getCache.set(key, { exp: performance.now() + 8_000, data: res })
+      return res
+    },
+    (err) => {
+      getCache.delete(key)
+      throw err
+    },
+  )
+  getCache.set(key, { exp: 0, inflight })
+  return structuredClone(await inflight) as T
+}
 
 const { app, router } = createApp(false)
 app.provide("page-data", page)
@@ -47,8 +86,13 @@ const bar = new Loadbar(document.documentElement, () =>
   progressFromMatrix(getComputedStyle(document.querySelector(".c-loadbar") ?? document.body).transform),
 )
 let navigation = 0
+type AnyResolvedRoute = RouteLocationNormalized | RouteLocationResolved
 const earlyLoads = new WeakMap<RouteLocationNormalized, Promise<PageData>>()
-function loadPage(to: RouteLocationNormalized): Promise<PageData> {
+const pointerPrefetches = new Map<string, { exp: number; promise: Promise<PageData> }>()
+function authBlocked(to: AnyResolvedRoute): boolean {
+  return (to.meta.auth === "member" && viewer.user === null) || Boolean(to.meta.guest && viewer.user !== null)
+}
+function loadPage(to: AnyResolvedRoute): Promise<PageData> {
   return Promise.resolve().then(() => to.meta.load!({
     params: flat(to.params), query: flat(to.query), url: to.fullPath,
     api, viewer: async () => viewer, fetch, apiBase: "",
@@ -59,8 +103,10 @@ router.beforeEach((to, from) => {
   navigation++
   if (!from.matched.length) return
   bar.start()
-  if (to.meta.earlyLoad && to.meta.load) {
-    const pending = loadPage(to)
+  if (to.meta.earlyLoad && to.meta.load && !authBlocked(to)) {
+    const warm = pointerPrefetches.get(to.fullPath)
+    pointerPrefetches.delete(to.fullPath)
+    const pending = warm && performance.now() < warm.exp ? warm.promise : loadPage(to)
     void pending.catch(() => {})
     earlyLoads.set(to, pending)
   }
@@ -87,10 +133,55 @@ router.onError((_err, to) => {
   window.location.assign(to.fullPath)
 })
 
+function resolvePrefetchTarget(event: Event): RouteLocationResolved | null {
+  if (!(event.target instanceof Element)) return null
+  const link = event.target.closest<HTMLAnchorElement>("a[href]")
+  if (!link || link.download || (link.target && link.target !== "_self") || link.relList.contains("external")) return null
+  let url: URL
+  try {
+    url = new URL(link.href, location.href)
+  } catch {
+    return null
+  }
+  if (url.origin !== location.origin || /^\/(?:api|admin|calendar|letters|unsubscribe|accounts\/logout)(?:\/|$)/.test(url.pathname)) return null
+  const target = router.resolve(url.pathname + url.search)
+  if (!target.matched.length || !target.meta.earlyLoad || target.fullPath === router.currentRoute.value.fullPath || authBlocked(target)) return null
+  return target
+}
+const warmedChunks = new Set<string>()
+function warmChunk(event: Event): void {
+  const target = resolvePrefetchTarget(event)
+  if (!target || warmedChunks.has(target.matched[target.matched.length - 1]!.path)) return
+  warmedChunks.add(target.matched[target.matched.length - 1]!.path)
+  void loadRouteLocation(target).catch(() => {})
+}
+function warmDataOnPress(event: PointerEvent): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+  const target = resolvePrefetchTarget(event)
+  if (!target || !target.meta.load) return
+  void loadRouteLocation(target).catch(() => {})
+  const existing = pointerPrefetches.get(target.fullPath)
+  if (existing && performance.now() < existing.exp) return
+  const promise = loadPage(target)
+  void promise.catch(() => {})
+  pointerPrefetches.set(target.fullPath, { exp: performance.now() + 4_000, promise })
+}
+
 router.isReady().then(() => {
   // createSSRApp: this hydrates the server's DOM (main.ts).
   app.mount("#app")
   document.documentElement.classList.add("js-ready")
+  document.addEventListener("pointerover", warmChunk, { passive: true })
+  document.addEventListener("focusin", warmChunk, { passive: true })
+  document.addEventListener("touchstart", warmChunk, { passive: true })
+  document.addEventListener("pointerdown", warmDataOnPress, { passive: true })
+  const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 150))
+  idle(() => {
+    for (const p of ["/", "/tournaments/", "/news/", "/teams/", "/members/"]) {
+      const target = router.resolve(p)
+      if (target.matched.length) void loadRouteLocation(target).catch(() => {})
+    }
+  })
 })
 
 // A whole-page load for what only the server paints: the login redirect and
