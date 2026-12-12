@@ -1,17 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 312 本地完成（含 311 未发布改动），准备推送并发布至 BeroHost-DE（取代当前运行中的 310-7ca773f）。
-round: 312-f-member-showcase-redesign（自查通过，准备提交推送与上线）
-next_frontend: 成员展示页与个人页页头重设为全幅图 + 自动取色深邃电影感渐变卡片，多位置与段位显示、筛选/锚点与移动端排版修复完成。
-next_backend: 311 后端 1/3 收敛与 00038_show_contacts 迁移就绪；312 补充 MemberDetail 分组过滤空名称（非测试 Go 17,643 ≤ 17,644 行）。
+milestone: 312 已发布至 BeroHost-DE（312-e19ec16，包含 311 收束/重构与 312 成员展示重设计）；公网、健康四项、schema 38 与新 worker 接管通过。
+round: 312-f-member-showcase-redesign（已发布上线，自查通过）
+next_frontend: 成员展示页与个人页页头已线上运行（全幅图 + 自动取色深邃电影感渐变、多位置与段位显示、静态校队展示、SPA 预取）。
+next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
 updated: 2026-12-12
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
 
-**312 本地完成、自查通过（准备随 311 一起推送并发布至 Bero）**。重设计 `/members/`（成员分组 4:5 竖向海报卡自下而上渐变、全部成员 X/Twitter 文章式左文右图横向渐变卡）与 `/members/<id>/` 个人主页页头（`.c-stage--member` 同源头像/底图边缘采样双向渐变），客户端离屏 Canvas 采样后经同源 CSSOM `insertRule` 注入 `--tone-bg`（严格 CSP 零内联样式，SSR 与无头像由 `.c-tone-hue-1..5` 零闪烁兜底）；同步修复 `memberPlay()` 多位置全展示与翡翠/最高段位选择、无分组/筛选态顶部导航隐藏、`scroll-mt-24` 避让、`<SLink>` SPA 切换及 `MemberDetail` 空名分组过滤。Go/Web 整组（`--maxWorkers=2`）、`budget.mjs`（97,707 字节）、`browser-check.mjs`（23/23）与无头 Chrome 桌面/375px 视觉取色实测均通过。见 [312 报告](rounds/312-f-member-showcase-redesign/report.md)。
+**312 已正式发布至 Bero（`312-e19ec16`）**。含 `311` 未发布改动与 `312` 成员展示/个人页页头重设计：基于 `310` 视觉体系收束为首页/活动/新闻/静态校队/成员 5 大板块，`server/` 收敛为 18 个单文件包（非测试 `17,643` 行 ≤ `17,644`）并升级 Go `1.26.12`；`/members/`（分组 4:5 海报卡 + 全部成员 X/Twitter 式左文右图横向渐变卡）与 `/members/<id>/` 页头上线离线 Canvas 边缘取色 + 同源 CSSOM 注入（严格 CSP 零内联样式，`.c-tone-hue-1..5` 兜底）。`CI` `48951281278`、镜像构建 `48951528442` 全绿；Bero 备份于 `/root/sjtu-ow-backups/release-312-20261212-082216`，北京时间 `16:26:21` 新 worker 接管、schema `38`、`reconcile` 与 `/healthz` 四项全绿，公网 `/` `/tournaments/` `/news/` `/teams/` `/members/` `/admin/` `200` 及 Chrome 1280px/375px 水合零 CSP/溢出错误通过。见 [312 报告](rounds/312-f-member-showcase-redesign/report.md)。
 
 **311 本地完成、自查通过（未部署）**。按用户指示卸载第三方前端技能并基于 `310` 既有界面做功能定位减法（收束为首页、活动、新闻、静态校队展示、成员 5 大板块，个人资料支持三位置全能、可选 `#xxxx` 多游戏 ID 默认公开、可选段位与 `show_contacts`），彻底清理前后台与回归脚本中整队报名、自建战队、内战、分队/编队与报名审核残余代码；在保留功能与契约不变的前提下将 `server/` 重构为 18 个高内聚单文件包，非测试 Go 代码由 `52,934` 行降至 `17,642` 行（`33.33% ≤ 1/3` 目标 `17,644` 行，总 Go 代码由 `80,131` 降至 `20,946` 行），升级 Go `1.26.12` 修复标准库漏洞，并完成 SQLite 读池/`db.Cached`/`db.Parallel`、Node SSR 静态内存 `ETag` 缓存及前后台 SPA 预取提速。`sh scripts/check.sh`、前台 `browser-check.mjs`（含评论 23/23）、后台 `browser-check.mjs` 与本地生产构建延迟基准均通过。当轮按用户「及时 commit 方便回滚」授权采用里程碑分步提交（仅限本轮例外）。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
 
@@ -219,9 +219,9 @@ blocked_on: 公网真实账号第三方授权未代做
 
 ## 最近轮次
 
-**312（2026-12-12，准备推送发布）**：重设计 `/members/`（分组海报卡 + 全部成员横向左文右图渐变卡）与 `/members/<id>/` 个人主页页头为全幅图自动取色深邃电影感渐变，严格 CSP 零内联样式，并修复多位置段位显示、顶部锚点与 375px 适配。见 [312 报告](rounds/312-f-member-showcase-redesign/report.md)。
+**312（2026-12-12，已正式发布）**：重设计 `/members/`（分组海报卡 + 全部成员横向左文右图渐变卡）与 `/members/<id>/` 个人主页页头为全幅图自动取色深邃电影感渐变，严格 CSP 零内联样式，修复多位置段位显示与 375px 适配，并连同 311 一起发布至 Bero（`312-e19ec16`，schema 38）。见 [312 报告](rounds/312-f-member-showcase-redesign/report.md)。
 
-**311（2026-12-12，随 312 一并发版）**：基于 310 界面完成 5 板块收束与前后台残余代码清理，后端收敛为 18 个单文件包并压缩至基线 1/3 以内（非测试 17,642 行），升级 Go 1.26.12 并完成全链路加载提速。整组 CI 检查与前后台无头 Chrome 回归通过。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
+**311（2026-12-12，已随 312 发布）**：基于 310 界面完成 5 板块收束与前后台残余代码清理，后端收敛为 18 个单文件包并压缩至基线 1/3 以内（非测试 17,642 行），升级 Go 1.26.12 并完成全链路加载提速。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
 
 **310（2026-12-09，正式发布）**：统一赛事和报名、支持翡翠、优化页面加载及后台布局。远端整组、浏览器及公网检查通过。见 [310 报告](rounds/310-events-and-navigation/report.md)。
 
