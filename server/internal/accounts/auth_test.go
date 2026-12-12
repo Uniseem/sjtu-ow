@@ -16,7 +16,6 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/auth"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
-	"github.com/Uniseem/sjtu-ow/server/internal/platform/ratelimit"
 	"golang.org/x/oauth2"
 )
 
@@ -30,7 +29,7 @@ type testEnv struct {
 	d       *db.DB
 	clk     *manualClock
 	sess    *auth.Store
-	lim     *ratelimit.Enforcer
+	lim     *api.LimitEnforcer
 	svc     *Service
 	handler http.Handler
 	lastOTP string
@@ -49,7 +48,7 @@ func newEnv(t *testing.T) *testEnv {
 
 	clk := &manualClock{t: time.Now().UTC().Add(time.Minute)}
 	sess := auth.NewStore(d, clk)
-	lim := ratelimit.NewEnforcer(d, clk)
+	lim := api.NewLimiter(d, clk)
 	svc := NewService(d, clk, "https://sjtu.example", sess, lim)
 	env := &testEnv{t: t, d: d, clk: clk, sess: sess, lim: lim, svc: svc, lastOTP: "123456"}
 	svc.codeGen = func() (string, string, error) { return env.lastOTP, sha256Hex(env.lastOTP), nil }
@@ -109,7 +108,7 @@ func (e *testEnv) createVerifiedUser(email, nick, pwd string, sjtu, super bool) 
 		CreatedAt: now, UpdatedAt: now,
 	}
 	if err := e.d.WriteTx(ctx, func(txCtx context.Context, tx *db.Tx) error {
-		_, err := e.svc.store.InsertUser(txCtx, tx, u)
+		_, err := insertUser(txCtx, tx, u)
 		return err
 	}); err != nil {
 		e.t.Fatal(err)
@@ -182,7 +181,7 @@ func TestRegisterVerifyResendAndCodeFlows(t *testing.T) {
 	}
 
 	// Session returns flash once, ?refresh=true does not pop flash
-	u, _ := e.svc.store.GetByEmailNorm(context.Background(), "alice@sjtu.edu.cn")
+	u, _ := queryUser(context.Background(), e.d.ReadPool(), "email_norm", "alice@sjtu.edu.cn")
 	var lastLogin string
 	if err := e.d.ReadPool().QueryRow(`SELECT COALESCE(last_login_at,'') FROM users WHERE id=?`, u.ID).Scan(&lastLogin); err != nil || lastLogin == "" {
 		t.Fatalf("verify should stamp last_login_at: %q %v", lastLogin, err)

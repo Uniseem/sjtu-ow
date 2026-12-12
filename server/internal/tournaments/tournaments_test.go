@@ -43,11 +43,8 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(func() { _ = d.Close() })
 
 	acct := accounts.NewService(d, clock.Fixed(t0), "https://sjtu.example", nil, nil)
-	svc := NewService(d, "https://sjtu.example")
+	svc := NewService(d, "https://sjtu.example").WithSigningKey("test-signing-key-0123456789-abcdefghij").WithClock(clock.Fixed(t0))
 	svc.SetViewerBuilder(acct.BuildViewer)
-	svc.SetCalendarAddressReader(func(*app.Ctx) (string, string, error) {
-		return "https://sjtu.example/calendar/tok.ics", "webcal://sjtu.example/calendar/tok.ics", nil
-	})
 	ntf := notify.NewService(d, "https://sjtu.example", "test-signing-key-0123456789-abcdefghij", func() bool { return true })
 	ntf.SetViewerBuilder(acct.BuildViewer)
 	ntf.Register(svc.AnnounceKind())
@@ -177,6 +174,20 @@ func TestActivityLifecycleSignupPrivacyAndReminders(t *testing.T) {
 	if err != nil || len(mine.IndividualSignups) != 1 || mine.Calendar == nil {
 		t.Fatalf("PersonalRegistrations: %+v %v", mine, err)
 	}
+	if ag, err := e.svc.MineAgenda(memCtx); err != nil || len(ag) != 1 {
+		t.Fatalf("MineAgenda: %+v %v", ag, err)
+	}
+	addr1 := mine.Calendar
+	addr2, err := e.svc.RenewCalendar(memCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recOld, recNew := httptest.NewRecorder(), httptest.NewRecorder()
+	e.handler.ServeHTTP(recOld, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(addr1.URL, "https://sjtu.example"), nil))
+	e.handler.ServeHTTP(recNew, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(addr2.URL, "https://sjtu.example"), nil))
+	if recOld.Code != 404 || recNew.Code != 200 || !strings.Contains(recNew.Body.String(), "BEGIN:VEVENT") {
+		t.Fatalf("calendar old=%d new=%d %s", recOld.Code, recNew.Code, recNew.Body.String())
+	}
 	board, err := e.svc.GetBoard(adminCtx, draft.ID)
 	if err != nil || len(board.Entries) != 1 || board.Entries[0].Nickname != "交大队员" {
 		t.Fatalf("GetBoard: %+v %v", board, err)
@@ -194,9 +205,9 @@ func TestActivityLifecycleSignupPrivacyAndReminders(t *testing.T) {
 	if _, err := e.svc.UpdateTournament(adminCtx, draft.ID, adminDetail.Tournament.Version, Changes{StartsAt: &laterStarts}); err != nil {
 		t.Fatal(err)
 	}
-	recipients, err := e.svc.NotifyParticipants(adminCtx, draft.ID, "顺延十小时")
-	if err != nil || recipients != 1 {
-		t.Fatalf("NotifyParticipants: %d %v", recipients, err)
+	pDraft, err := e.svc.AnnounceKind().Participants(context.Background(), e.d.ReadPool(), draft.ID, "顺延十小时", t0)
+	if err != nil || pDraft.Problem != "" || len(pDraft.People) != 1 || !strings.Contains(pDraft.Letter.Lead, "的时间改了") {
+		t.Fatalf("AnnounceKind.Participants: %+v %v", pDraft, err)
 	}
 
 	// 复制与复制预览

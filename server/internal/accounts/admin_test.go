@@ -2,12 +2,12 @@ package accounts
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
 
 func TestRolesPermissionsRanksAndValidators(t *testing.T) {
@@ -28,16 +28,13 @@ func TestRolesPermissionsRanksAndValidators(t *testing.T) {
 		t.Fatal("expected error on unknown feature")
 	}
 
-	// Rank encode/decode/strength ordering: Platinum (19) < Emerald (41..45) < Diamond (20) < Top500 (40)
-	em, err := EncodeRank("emerald", 1)
-	if err != nil || *em != 45 || FormatRank(em) != "翡翠 1" {
-		t.Fatalf("emerald encode/format failed: %v %v", em, err)
+	// Rank decode/format/strength ordering: Platinum (19) < Emerald (41..45) < Diamond (20) < Top500 (40)
+	em, top := 45, Top500Score
+	if FormatRank(&em) != "翡翠 1" || FormatRank(&top) != Top500Label || !ValidRankScore(45) || ValidRankScore(46) {
+		t.Fatalf("emerald/top500 format failed: %v %v", FormatRank(&em), FormatRank(&top))
 	}
 	if !(RankStrength(19) < RankStrength(41) && RankStrength(45) < RankStrength(20) && RankStrength(39) < RankStrength(Top500Score)) {
 		t.Fatal("RankStrength competitive ordering broken")
-	}
-	if s, err := ParseRankScore("40"); err != nil || *s != 40 || FormatRank(s) != Top500Label {
-		t.Fatalf("ParseRankScore top500 failed: %v %v", s, err)
 	}
 	if ValidateBattletag("Mercy") != nil || ValidateBattletag("Mercy#12345") != nil || ValidateBattletag("Mercy#abc") == nil {
 		t.Fatal("ValidateBattletag regression")
@@ -56,24 +53,24 @@ func TestAdminUserManagementRolesRulesAndPrivacy(t *testing.T) {
 	member, memTok, memCookie := e.createVerifiedUser("mem@sjtu.edu.cn", "普通成员", "MemPass12345!", false, false)
 
 	// Non-superuser blocked from admin user endpoints
-	if r := e.call("GET", "/api/admin/users", nil, memCookie); r.Code != http.StatusForbidden {
+	if r := e.call("GET", "/api/admin/users/2", nil, memCookie); r.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for member on admin users, got %d", r.Code)
 	}
 
-	// Assign roles & single-user feature rules
+	// Assign roles & verify single-user feature rules + role restrictions in BuildViewer
 	if r := e.call("PATCH", "/api/admin/users/2/roles", UpdateUserRolesInput{Roles: []string{RoleTournamentAdmin}}, superCookie); r.Code != http.StatusOK {
 		t.Fatalf("assign stored role failed: %d %s", r.Code, r.Body.String())
 	}
 	if badRole := e.call("PATCH", "/api/admin/users/2/roles", UpdateUserRolesInput{Roles: []string{RoleSJTU}}, superCookie); badRole.Code != http.StatusBadRequest {
 		t.Fatalf("derived role must not be assignable, got %d", badRole.Code)
 	}
-	if r := e.call("PATCH", "/api/admin/users/2/rules", UpdateUserRulesInput{Rules: map[string]bool{string(FeatureArticleComment): false}}, superCookie); r.Code != http.StatusOK {
-		t.Fatalf("set user rules failed: %d %s", r.Code, r.Body.String())
-	}
-	if r := e.call("PUT", "/api/admin/feature-role-restrictions", SetFeatureRoleRestrictionsInput{
-		Restrictions: []RoleRestrictionItem{{Role: RoleExternal, Feature: string(FeatureArticleSubmit)}},
-	}, superCookie); r.Code != http.StatusOK {
-		t.Fatalf("set role restrictions failed: %d %s", r.Code, r.Body.String())
+	if err := e.d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		st := tx.Step(ctx)
+		st.Exec(`INSERT INTO feature_user_rules (user_id,feature,denied,created_at) VALUES (?,?,1,'2026-06-01T00:00:00Z')`, member.ID, string(FeatureArticleComment))
+		st.Exec(`INSERT INTO feature_role_restrictions (role,feature,created_at) VALUES (?,?, '2026-06-01T00:00:00Z')`, RoleExternal, string(FeatureArticleSubmit))
+		return st.Err
+	}); err != nil {
+		t.Fatal(err)
 	}
 
 	// BuildViewer reflects assigned role cap and denied features
@@ -88,7 +85,7 @@ func TestAdminUserManagementRolesRulesAndPrivacy(t *testing.T) {
 		t.Fatalf("user detail leaked password hash: %d %s", det.Code, det.Body.String())
 	}
 
-	// Deactivate revokes sessions; reactivate restores access; deleted user cannot be reactivated
+	// Deactivate revokes sessions; reactivate restores access
 	if deact := e.call("POST", "/api/admin/users/2/deactivate", DeactivateUserInput{Reason: "违规停用"}, superCookie); deact.Code != http.StatusOK {
 		t.Fatalf("deactivate failed: %d %s", deact.Code, deact.Body.String())
 	}
@@ -97,12 +94,5 @@ func TestAdminUserManagementRolesRulesAndPrivacy(t *testing.T) {
 	}
 	if react := e.call("POST", "/api/admin/users/2/activate", struct{}{}, superCookie); react.Code != http.StatusOK {
 		t.Fatalf("reactivate failed: %d %s", react.Code, react.Body.String())
-	}
-
-	// List users search & pagination
-	listRec := e.call("GET", "/api/admin/users?search=mem@sjtu", nil, superCookie)
-	var listOut ListUsersResult
-	if listRec.Code != http.StatusOK || json.Unmarshal(listRec.Body.Bytes(), &listOut) != nil || listOut.Total != 1 {
-		t.Fatalf("superuser email search failed: %d %s", listRec.Code, listRec.Body.String())
 	}
 }

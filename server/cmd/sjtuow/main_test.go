@@ -1,14 +1,57 @@
-package ops
+package main
 
 import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/Uniseem/sjtu-ow/server/internal/app"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
+
+func TestConfigValidation(t *testing.T) {
+	if _, err := loadConfig(func(string) string { return "" }); err == nil {
+		t.Fatal("expected missing env failure")
+	}
+	env := map[string]string{
+		"SITE_URL":             "https://ow.sjtu.edu.cn",
+		"SIGNING_KEY":          "0123456789abcdef0123456789abcdef",
+		"FIELD_ENCRYPTION_KEY": "fedcba9876543210fedcba9876543210",
+		"SJTUOW_ENV":           "prod",
+		"TRUSTED_PROXIES":      "127.0.0.0/8",
+		"TEST_ENVIRONMENT":     "true",
+	}
+	cfg, err := loadConfig(func(k string) string { return env[k] })
+	if err != nil || !cfg.Prod || !cfg.TestEnvironment || len(cfg.TrustedProxies) != 1 || cfg.DataDir != "data" {
+		t.Fatalf("cfg=%+v err=%v", cfg, err)
+	}
+}
+
+type node struct {
+	ID       int64  `json:"id"`
+	Children []node `json:"children"`
+}
+
+func TestRenderTSNavAndMarkdown(t *testing.T) {
+	reg := &api.Registry{}
+	api.Get(reg, "/api/tree/{id}", api.Public, func(_ *app.Ctx, _ struct {
+		ID api.ID `path:"id"`
+		Q  string `query:"q"`
+	}) (node, error) {
+		return node{}, nil
+	}, api.Nav("content", "tree"))
+	idx, nav := renderTS(reg)
+	if !strings.Contains(idx, "export function getApiTreeId") || !strings.Contains(idx, "Node_") || !strings.Contains(nav, `section: "content"`) {
+		t.Fatalf("idx=%s\nnav=%s", idx, nav)
+	}
+	if md := renderMarkdown(reg); !strings.Contains(md, "`/api/tree/{id}`") {
+		t.Fatalf("md=%s", md)
+	}
+}
 
 func TestBackupRestoreReconcileSuperuserAndPrune(t *testing.T) {
 	dir := t.TempDir()

@@ -39,9 +39,8 @@ var (
 	idAttrRegex  = regexp.MustCompile(`(?i)\sid=(".*?"|'.*?'|\S+)`)
 	tagRegex     = regexp.MustCompile(`<[^>]*>`)
 	escReplacer  = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
-
-	kindRaw  = ast.NewNodeKind("SiteRawBlock")
-	kindWrap = ast.NewNodeKind("SiteTableWrap")
+	kindRaw      = ast.NewNodeKind("SiteRawBlock")
+	kindWrap     = ast.NewNodeKind("SiteTableWrap")
 )
 
 type (
@@ -60,7 +59,9 @@ type (
 		ast.BaseBlock
 		HTML string
 	}
-	tableWrap struct{ ast.BaseBlock }
+	tableWrap    struct{ ast.BaseBlock }
+	siteRenderer struct{ s *site }
+	strikeParser struct{}
 )
 
 func (n *rawBlock) Kind() ast.NodeKind          { return kindRaw }
@@ -69,7 +70,10 @@ func (n *rawBlock) IsRaw() bool                 { return true }
 func (n *tableWrap) Kind() ast.NodeKind         { return kindWrap }
 func (n *tableWrap) Dump(src []byte, level int) { ast.DumpHelper(n, src, level, nil, nil) }
 func esc(s string) string                       { return escReplacer.Replace(s) }
-
+func validLink(dest string) bool {
+	d := strings.TrimSpace(dest)
+	return !badScheme.MatchString(d) || okData.MatchString(d)
+}
 func plain(n ast.Node, src []byte) string {
 	var b strings.Builder
 	var walk func(ast.Node)
@@ -80,21 +84,18 @@ func plain(n ast.Node, src []byte) string {
 			if t.SoftLineBreak() || t.HardLineBreak() {
 				b.WriteByte('\n')
 			}
-			return
 		case *ast.String:
 			b.Write(t.Value)
-			return
 		case *ast.CodeSpan:
-			return
-		}
-		for c := n.FirstChild(); c != nil; c = c.NextSibling() {
-			walk(c)
+		default:
+			for c := n.FirstChild(); c != nil; c = c.NextSibling() {
+				walk(c)
+			}
 		}
 	}
 	walk(n)
 	return b.String()
 }
-
 func (s *site) ownImage(src string) bool {
 	u, err := url.Parse(src)
 	if err != nil {
@@ -106,12 +107,6 @@ func (s *site) ownImage(src string) bool {
 	su, _ := url.Parse(s.siteURL)
 	return (u.Scheme == "http" || u.Scheme == "https") && su.Host != "" && u.Host == su.Host
 }
-
-func validLink(dest string) bool {
-	d := strings.TrimSpace(dest)
-	return !badScheme.MatchString(d) || okData.MatchString(d)
-}
-
 func (s *site) videoSrc(raw string) string {
 	raw = strings.TrimSpace(raw)
 	u, err := url.Parse(raw)
@@ -149,7 +144,6 @@ func (s *site) videoSrc(raw string) string {
 	}
 	return src
 }
-
 func (s *site) Transform(doc *ast.Document, reader text.Reader, _ parser.Context) {
 	src := reader.Source()
 	var hdgs []*ast.Heading
@@ -157,24 +151,21 @@ func (s *site) Transform(doc *ast.Document, reader text.Reader, _ parser.Context
 	var quotes []*ast.Blockquote
 	var links []*ast.Link
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
-		if !entering {
-			return ast.WalkContinue, nil
-		}
-		switch t := n.(type) {
-		case *ast.Heading:
-			hdgs = append(hdgs, t)
-		case *ast.Paragraph:
-			paras = append(paras, t)
-		case *extast.Table:
-			tables = append(tables, t)
-		case *ast.Blockquote:
-			quotes = append(quotes, t)
-		case *ast.Link:
-			links = append(links, t)
-		}
-		switch n.(type) {
-		case *ast.Paragraph, *ast.TextBlock, *ast.Heading, *extast.TableCell:
-			inlines = append(inlines, n)
+		if entering {
+			switch t := n.(type) {
+			case *ast.Heading:
+				hdgs, inlines = append(hdgs, t), append(inlines, n)
+			case *ast.Paragraph:
+				paras, inlines = append(paras, t), append(inlines, n)
+			case *ast.TextBlock, *extast.TableCell:
+				inlines = append(inlines, n)
+			case *extast.Table:
+				tables = append(tables, t)
+			case *ast.Blockquote:
+				quotes = append(quotes, t)
+			case *ast.Link:
+				links = append(links, t)
+			}
 		}
 		return ast.WalkContinue, nil
 	})
@@ -209,7 +200,6 @@ func (s *site) Transform(doc *ast.Document, reader text.Reader, _ parser.Context
 		wrap.AppendChild(wrap, t)
 	}
 }
-
 func (s *site) standalone(p ast.Node, src []byte) ast.Node {
 	var kids []ast.Node
 	for c := p.FirstChild(); c != nil; c = c.NextSibling() {
@@ -229,12 +219,10 @@ func (s *site) standalone(p ast.Node, src []byte) ast.Node {
 	if allImg {
 		var out strings.Builder
 		for _, k := range kids {
-			if !s.ownImage(string(k.(*ast.Image).Destination)) {
+			img := k.(*ast.Image)
+			if !s.ownImage(string(img.Destination)) {
 				return nil
 			}
-		}
-		for _, k := range kids {
-			img := k.(*ast.Image)
 			capText, note := plain(img, src), ""
 			if capText != "" {
 				note = "<figcaption>" + esc(capText) + "</figcaption>"
@@ -264,7 +252,6 @@ func (s *site) standalone(p ast.Node, src []byte) ast.Node {
 	}
 	return nil
 }
-
 func (s *site) linkBareURLs(parent ast.Node, src []byte) {
 	rawStr := func(v string) *ast.String { n := ast.NewString([]byte(v)); n.SetRaw(true); return n }
 	var run []*ast.Text
@@ -290,8 +277,7 @@ func (s *site) linkBareURLs(parent ast.Node, src []byte) {
 			if addr == "" || !validLink(addr) {
 				continue
 			}
-			hit = true
-			if m[0] > pos {
+			if hit = true; m[0] > pos {
 				pieces = append(pieces, rawStr(joined[pos:m[0]]))
 			}
 			lnk := ast.NewLink()
@@ -321,8 +307,7 @@ func (s *site) linkBareURLs(parent ast.Node, src []byte) {
 	for c := parent.FirstChild(); c != nil; {
 		next := c.NextSibling()
 		if t, ok := c.(*ast.Text); ok {
-			run = append(run, t)
-			if t.SoftLineBreak() || t.HardLineBreak() {
+			if run = append(run, t); t.SoftLineBreak() || t.HardLineBreak() {
 				flush()
 			}
 		} else {
@@ -332,7 +317,6 @@ func (s *site) linkBareURLs(parent ast.Node, src []byte) {
 	}
 	flush()
 }
-
 func attribution(q *ast.Blockquote, src []byte) {
 	last, ok := q.LastChild().(*ast.Paragraph)
 	if !ok {
@@ -376,30 +360,31 @@ func attribution(q *ast.Blockquote, src []byte) {
 		q.ReplaceChild(q, last, footer)
 	}
 }
-
-type siteRenderer struct{ s *site }
-
 func (r *siteRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	wrap := func(open, close string) renderer.NodeRendererFunc {
+		return func(w util.BufWriter, _ []byte, _ ast.Node, entering bool) (ast.WalkStatus, error) {
+			if entering {
+				_, _ = w.WriteString(open)
+			} else {
+				_, _ = w.WriteString(close)
+			}
+			return ast.WalkContinue, nil
+		}
+	}
 	reg.Register(kindRaw, func(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
 			_, _ = w.WriteString(n.(*rawBlock).HTML)
 		}
 		return ast.WalkSkipChildren, nil
 	})
-	reg.Register(kindWrap, func(w util.BufWriter, _ []byte, _ ast.Node, entering bool) (ast.WalkStatus, error) {
-		if entering {
-			_, _ = w.WriteString(`<div class="c-prose__table">`)
-		} else {
-			_, _ = w.WriteString("</div>\n")
-		}
-		return ast.WalkContinue, nil
-	})
+	reg.Register(kindWrap, wrap(`<div class="c-prose__table">`, "</div>\n"))
+	reg.Register(extast.KindStrikethrough, wrap("<s>", "</s>"))
 	reg.Register(ast.KindHTMLBlock, func(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
 			hb := n.(*ast.HTMLBlock)
 			lines := hb.Lines()
 			parts := make([]string, 0, lines.Len()+1)
-			for i := 0; i < lines.Len(); i++ {
+			for i := range lines.Len() {
 				seg := lines.At(i)
 				parts = append(parts, strings.TrimRight(string(seg.Value(src)), "\n"))
 			}
@@ -413,7 +398,7 @@ func (r *siteRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(ast.KindRawHTML, func(w util.BufWriter, src []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
 			segs := n.(*ast.RawHTML).Segments
-			for i := 0; i < segs.Len(); i++ {
+			for i := range segs.Len() {
 				seg := segs.At(i)
 				_, _ = w.WriteString(esc(string(seg.Value(src))))
 			}
@@ -423,14 +408,6 @@ func (r *siteRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(ast.KindString, func(w util.BufWriter, _ []byte, n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
 			_, _ = w.WriteString(esc(string(n.(*ast.String).Value)))
-		}
-		return ast.WalkContinue, nil
-	})
-	reg.Register(extast.KindStrikethrough, func(w util.BufWriter, _ []byte, _ ast.Node, entering bool) (ast.WalkStatus, error) {
-		if entering {
-			_, _ = w.WriteString("<s>")
-		} else {
-			_, _ = w.WriteString("</s>")
 		}
 		return ast.WalkContinue, nil
 	})
@@ -454,9 +431,6 @@ func (r *siteRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 		return ast.WalkSkipChildren, nil
 	})
 }
-
-type strikeParser struct{}
-
 func (strikeParser) IsDelimiter(b byte) bool                   { return b == '~' }
 func (strikeParser) CanOpenCloser(o, c *parser.Delimiter) bool { return o.Char == c.Char }
 func (strikeParser) OnMatch(int) ast.Node                      { return extast.NewStrikethrough() }
@@ -473,7 +447,6 @@ func (sp *strikeParser) Parse(_ ast.Node, block text.Reader, pc parser.Context) 
 	pc.PushDelimiter(node)
 	return node
 }
-
 func Render(source, siteURL string, short map[string]string) (string, Stats, error) {
 	s := &site{siteURL: siteURL, short: short}
 	md := goldmark.New(
@@ -485,7 +458,6 @@ func Render(source, siteURL string, short map[string]string) (string, Stats, err
 	err := md.Convert([]byte(source), &out)
 	return out.String(), s.stats, err
 }
-
 func PlainHTML(renderedHTML string) string {
 	var lines []string
 	for _, l := range strings.Split(htmlpkg.UnescapeString(tagRegex.ReplaceAllString(renderedHTML, " ")), "\n") {
@@ -495,15 +467,12 @@ func PlainHTML(renderedHTML string) string {
 	}
 	return strings.Join(lines, "\n")
 }
-
 func WordCount(plainText string) int {
 	return len(cjkRegex.FindAllString(plainText, -1)) + len(latinRegex.FindAllString(plainText, -1))
 }
-
 func ReadingMinutes(words, images, videos int) int {
 	return int(math.Max(1, math.Ceil((float64(words)/400.0*60.0+float64(images)*10.0+float64(videos)*60.0)/60.0)))
 }
-
 func AnchorHeadings(htmlContent string) (string, []Heading) {
 	var headings []Heading
 	res := headingRegex.ReplaceAllStringFunc(htmlContent, func(m string) string {
@@ -511,8 +480,7 @@ func AnchorHeadings(htmlContent string) (string, []Heading) {
 		if len(sub) < 5 || !strings.EqualFold(sub[1], sub[4]) {
 			return m
 		}
-		tag, anchor := strings.ToLower(sub[1]), fmt.Sprintf("h-%d", len(headings)+1)
-		lvl := 2
+		tag, anchor, lvl := strings.ToLower(sub[1]), fmt.Sprintf("h-%d", len(headings)+1), 2
 		if tag == "h3" {
 			lvl = 3
 		}
@@ -521,7 +489,6 @@ func AnchorHeadings(htmlContent string) (string, []Heading) {
 	})
 	return res, headings
 }
-
 func Facts(bodyMD, siteURL string, short map[string]string) (string, string, int, int, []Heading, error) {
 	rawHTML, stats, err := Render(bodyMD, siteURL, short)
 	if err != nil {

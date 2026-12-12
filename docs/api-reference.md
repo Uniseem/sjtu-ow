@@ -4,10 +4,10 @@
 
 ## 1. 架构概览与指标
 
-- **注册接口总数**：179 个
-- **公开访问接口 (Public)**：26 个
-- **登录会员接口 (Member / Verified / Feature)**：44 个
-- **干部管理接口 (Cap / Superuser)**：109 个
+- **注册接口总数**：168 个
+- **公开访问接口 (Public)**：24 个
+- **登录会员接口 (Member / Verified / Feature)**：43 个
+- **干部管理接口 (Cap / Superuser)**：101 个
 - **限流保护**：全量写接口均显式声明 `ratelimit.Decl` 集中限流规则，杜绝内联魔法数字；
 - **查询预算**：关键列表接口显式声明 `api.Budget(n)` 查询上限，防范 N+1 慢查询。
 
@@ -19,7 +19,6 @@
 | `DELETE` | `/api/admin/fonts/weights/{id}` | Superuser（超级管理员） | 不限流 (超管删除未引用字重，事务内复查) | - | settings/fonts |
 | `DELETE` | `/api/admin/fonts/{id}` | Superuser（超级管理员） | 不限流 (超管删除未被引用的字体，事务内再次查引用) | - | settings/fonts |
 | `DELETE` | `/api/admin/image-collections/{id}` | Superuser（超级管理员） | 不限流 (超级管理员删除空集合) | - | content/images |
-| `DELETE` | `/api/admin/images/{id}` | Cap(admin.enter) | 不限流 (图片管理删除) | - | content/images |
 | `DELETE` | `/api/admin/member-group-people/{id}` | Cap(member_groups.manage) | 不限流 (后台，有能力的门) | - | members/groups |
 | `DELETE` | `/api/admin/member-groups/{id}` | Cap(member_groups.manage) | 不限流 (后台，有能力的门) | - | members/groups |
 | `DELETE` | `/api/admin/roles/{id}/restrictions/{rule}` | Superuser（超级管理员） | 不限流 (超管删除指定角色的单功能限制) | - | members/roles |
@@ -44,12 +43,10 @@
 | `GET` | `/api/admin/avatars` | Cap(moderation.review) | 默认 | - | review/avatars |
 | `GET` | `/api/admin/categories` | Cap(article_categories.manage) | 默认 | - | content/categories |
 | `GET` | `/api/admin/comments` | Cap(comments.moderate) | 默认 | - | review/comments |
-| `GET` | `/api/admin/feature-role-restrictions` | Superuser（超级管理员） | 默认 | - | roles/restrictions |
 | `GET` | `/api/admin/fonts` | Superuser（超级管理员） | 默认 | - | settings/fonts |
 | `GET` | `/api/admin/fonts/weights/{id}/download` | Superuser（超级管理员） | 默认 | - | settings/fonts |
 | `GET` | `/api/admin/fonts/{id}` | Superuser（超级管理员） | 默认 | - | settings/fonts |
 | `GET` | `/api/admin/home` | Cap(admin.enter) | 默认 | - | home/home |
-| `GET` | `/api/admin/home-pins` | Cap(articles.edit_any) | 默认 | - | content/home_pins |
 | `GET` | `/api/admin/home-pins/draft` | Cap(site_pages.manage) | 默认 | - | content/pages |
 | `GET` | `/api/admin/image-collections` | Cap(admin.enter) | 默认 | - | content/images |
 | `GET` | `/api/admin/images` | Cap(admin.enter) | 默认 | - | content/images |
@@ -77,7 +74,6 @@
 | `GET` | `/api/admin/tournaments/{id}/copy-preview` | Cap(tournaments.manage) | 默认 | - | tournaments/list |
 | `GET` | `/api/admin/tournaments/{id}/publish-preview` | Cap(tournaments.manage) | 默认 | - | tournaments/list |
 | `GET` | `/api/admin/typography` | Superuser（超级管理员） | 默认 | - | settings/typography |
-| `GET` | `/api/admin/users` | Superuser（超级管理员） | 默认 | - | users/list |
 | `GET` | `/api/admin/users/search` | Superuser（超级管理员） | 默认 | - | members/users |
 | `GET` | `/api/admin/users/{id}` | Superuser（超级管理员） | 默认 | - | users/detail |
 | `GET` | `/api/admin/users/{id}/feature-rules` | Superuser（超级管理员） | 默认 | - | members/users |
@@ -87,7 +83,6 @@
 | `GET` | `/api/auth/reset-password/code-state` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/auth/reset-password/state` | Public（公开） | auth_reset_password_confirm (20/1m0s) | - | - |
 | `GET` | `/api/auth/verify-email/state` | Public（公开） | 默认 | - | - |
-| `GET` | `/api/home-pins` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/images/{id}` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/letters` | Member（登录成员） | 默认 | - | - |
 | `GET` | `/api/letters/{batch}` | Member（登录成员） | 默认 | - | - |
@@ -122,13 +117,11 @@
 | `PATCH` | `/api/admin/typography` | Superuser（超级管理员） | 不限流 (超管排版自动保存，乐观版本且写前校验九区域) | - | settings/typography |
 | `PATCH` | `/api/admin/users/{id}` | Superuser（超级管理员） | 不限流 (后台超管逐字段自动保存，乐观版本保护) | - | members/users |
 | `PATCH` | `/api/admin/users/{id}/roles` | Superuser（超级管理员） | 不限流 (管理员分配角色) | - | - |
-| `PATCH` | `/api/admin/users/{id}/rules` | Superuser（超级管理员） | 不限流 (管理员修改单人规则) | - | - |
 | `PATCH` | `/api/articles/{id}` | Member（登录成员） | 不限流 (自动保存由防抖控制) | - | - |
 | `PATCH` | `/api/comments/{id}` | Member（登录成员） | comment_create_minute (3/1m0s)<br>comment_create_daily (100/24h0m0s) | - | - |
 | `PATCH` | `/api/me/contacts/{id}` | Member（登录成员） | 不限流 (编辑本人联系方式按版本逐组保存) | - | - |
 | `PATCH` | `/api/me/game-accounts/{id}` | Member（登录成员） | 不限流 (更新段位无需限流) | - | - |
 | `PATCH` | `/api/me/profile` | Member（登录成员） | 不限流 (修改个人资料无需限流) | - | - |
-| `POST` | `/api/admin/announce/{kind}/{id}` | Member（登录成员） | 不限流 (同一件事 30 分钟冷却，服务里数) | - | - |
 | `POST` | `/api/admin/announce/{kind}/{id}/confirm` | Member（登录成员） | 不限流 (已预览确认，事务内复核冻结内容和收件人) | - | - |
 | `POST` | `/api/admin/articles/{id}/revisions/{revision}/restore` | Cap(admin.enter) | 不限流 (恢复已有修订为草稿) | - | content/articles |
 | `POST` | `/api/admin/avatars/{id}/take-down` | Cap(moderation.review) | 不限流 (下架头像) | - | review/avatars |
@@ -156,7 +149,6 @@
 | `POST` | `/api/admin/tournaments/{id}/cancel` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `POST` | `/api/admin/tournaments/{id}/copy` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `POST` | `/api/admin/tournaments/{id}/finish` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
-| `POST` | `/api/admin/tournaments/{id}/notify` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `POST` | `/api/admin/tournaments/{id}/publish` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `POST` | `/api/admin/tournaments/{id}/publish-confirm` | Cap(tournaments.manage) | 不限流 (确认发布与通知在同一事务) | - | tournaments/list |
 | `POST` | `/api/admin/typography/preview` | Superuser（超级管理员） | 不限流 (超管排版草稿只生成作用域CSS预览，不写设置) | - | settings/typography |
@@ -179,7 +171,6 @@
 | `POST` | `/api/auth/resend-code` | Public（公开） | auth_resend_email_code (10/1m0s) | - | - |
 | `POST` | `/api/auth/reset-password` | Public（公开） | auth_reset_password (20/1m0s) | - | - |
 | `POST` | `/api/auth/reset-password/complete` | Public（公开） | auth_reset_password_confirm (20/1m0s) | - | - |
-| `POST` | `/api/auth/reset-password/confirm` | Public（公开） | auth_reset_password_confirm (20/1m0s) | - | - |
 | `POST` | `/api/auth/reset-password/verify` | Public（公开） | auth_reset_password_confirm (20/1m0s) | - | - |
 | `POST` | `/api/auth/verify-email` | Public（公开） | auth_verify_email (10/1m0s) | - | - |
 | `POST` | `/api/comments/{id}/hide` | Cap(comments.moderate) | 不限流 (管理员隐藏评论无需限流) | - | - |
@@ -192,8 +183,6 @@
 | `POST` | `/api/me/contacts` | Member（登录成员） | 不限流 (添加联系方式由类型唯一约束控制) | - | - |
 | `POST` | `/api/me/game-accounts` | Member（登录成员） | 不限流 (绑定游戏ID由上限5个控制) | - | - |
 | `POST` | `/api/tournaments/{id}/signup` | Feature(tournament_register) | 不限流 (每人每项活动一条，更新同一条) | - | - |
-| `PUT` | `/api/admin/feature-role-restrictions` | Superuser（超级管理员） | 不限流 (管理员修改角色限制) | - | - |
-| `PUT` | `/api/admin/home-pins` | Cap(articles.edit_any) | 不限流 (设置置顶无需限流) | - | - |
 
 ## 3. 干部角色能力对照表 (Who Can Do What)
 

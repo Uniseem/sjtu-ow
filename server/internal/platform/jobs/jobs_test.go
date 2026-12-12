@@ -31,7 +31,7 @@ func TestJobsWorkerLockRetryAndSchedules(t *testing.T) {
 	}
 
 	_ = d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
-		_, _, err := EnqueueOnce(ctx, tx, Job{Kind: "mail.test", Lane: LaneMail, DedupeKey: "d1"}, now, true)
+		_, err := Enqueue(ctx, tx, Job{Kind: "mail.test", Lane: LaneMail, DedupeKey: "d1"}, now)
 		return err
 	})
 	attempts := 0

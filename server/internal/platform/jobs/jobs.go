@@ -15,22 +15,11 @@ import (
 )
 
 const (
-	LaneMail    = "mail"
-	LaneDefault = "default"
-	LaneSlow    = "slow"
-
-	StatusReady   = "ready"
-	StatusRunning = "running"
-	StatusDone    = "done"
-	StatusFailed  = "failed"
-
-	LockStale = 120 * time.Second
-
-	SchedPublish  = "publish"
-	SchedBackup   = "backup"
-	SchedCleanup  = "cleanup"
-	SchedOptimize = "optimize"
-	SchedAssets   = "assets"
+	LaneMail, LaneDefault, LaneSlow                        = "mail", "default", "slow"
+	StatusReady, StatusRunning, StatusDone, StatusFailed   = "ready", "running", "done", "failed"
+	LockStale                                              = 120 * time.Second
+	SchedPublish, SchedBackup, SchedCleanup, SchedOptimize = "publish", "backup", "cleanup", "optimize"
+	SchedAssets                                            = "assets"
 )
 
 var (
@@ -67,7 +56,6 @@ func checkJob(j Job) error {
 	}
 	return nil
 }
-
 func Enqueue(ctx context.Context, tx *db.Tx, j Job, now time.Time) (int64, error) {
 	if err := checkJob(j); err != nil {
 		return 0, err
@@ -86,48 +74,9 @@ func Enqueue(ctx context.Context, tx *db.Tx, j Job, now time.Time) (int64, error
 	return id, tx.QueryRowContext(ctx, `INSERT INTO jobs (kind, args, lane, priority, run_after, status, dedupe_key, created_at) VALUES (?, ?, ?, ?, ?, 'ready', ?, ?) RETURNING id`,
 		j.Kind, j.Args, j.Lane, j.Priority, db.FormatUTC(j.RunAfter), dedupe, db.FormatUTC(now)).Scan(&id)
 }
-
-func EnqueueOnce(ctx context.Context, tx *db.Tx, j Job, now time.Time, earlierCounts bool) (int64, bool, error) {
-	if j.DedupeKey == "" {
-		return 0, false, errors.New("enqueue_once 要有 dedupe_key")
-	}
-	if err := checkJob(j); err != nil {
-		return 0, false, err
-	}
-	if j.RunAfter.IsZero() {
-		j.RunAfter = now
-	}
-	type waiting struct {
-		id  int64
-		due time.Time
-	}
-	found, err := db.QueryAll(ctx, tx, func(sc db.Scanner) (waiting, error) {
-		var w waiting
-		var dt string
-		err := sc.Scan(&w.id, &dt)
-		if err != nil {
-			return w, err
-		}
-		w.due, err = db.ParseUTC(dt)
-		return w, err
-	}, `SELECT id, run_after FROM jobs WHERE dedupe_key = ? AND status = 'ready'`, j.DedupeKey)
-	if err != nil {
-		return 0, false, err
-	}
-	for _, w := range found {
-		if w.due.Equal(j.RunAfter) || (earlierCounts && !w.due.After(j.RunAfter)) {
-			return w.id, false, nil
-		}
-	}
-	id, err := Enqueue(ctx, tx, j, now)
-	return id, err == nil, err
-}
-
 func ResetRunning(ctx context.Context, tx *db.Tx) error {
-	_, err := tx.ExecContext(ctx, `UPDATE jobs SET status = 'ready', started_at = NULL WHERE status = 'running'`)
-	return err
+	return db.Exec(ctx, tx, `UPDATE jobs SET status = 'ready', started_at = NULL WHERE status = 'running'`)
 }
-
 func load(ctx context.Context, tx *db.Tx, id int64) (Job, error) {
 	var j Job
 	var runAfter, created string
@@ -148,28 +97,23 @@ func load(ctx context.Context, tx *db.Tx, id int64) (Job, error) {
 	}
 	return j, errors.Join(err1, err2, err3, err4)
 }
-
 func Claim(ctx context.Context, tx *db.Tx, lane string, now time.Time) (Job, bool, error) {
 	var id int64
-	err := tx.QueryRowContext(ctx, `SELECT id FROM jobs WHERE lane = ? AND status = 'ready' AND run_after <= ? ORDER BY priority DESC, run_after, id LIMIT 1`, lane, db.FormatUTC(now)).Scan(&id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Job{}, false, nil
-	}
-	if err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM jobs WHERE lane = ? AND status = 'ready' AND run_after <= ? ORDER BY priority DESC, run_after, id LIMIT 1`, lane, db.FormatUTC(now)).Scan(&id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Job{}, false, nil
+		}
 		return Job{}, false, err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE jobs SET status = 'running', attempts = attempts + 1, started_at = ? WHERE id = ?`, db.FormatUTC(now), id); err != nil {
+	if err := db.Exec(ctx, tx, `UPDATE jobs SET status = 'running', attempts = attempts + 1, started_at = ? WHERE id = ?`, db.FormatUTC(now), id); err != nil {
 		return Job{}, false, err
 	}
 	j, err := load(ctx, tx, id)
 	return j, err == nil, err
 }
-
 func Succeed(ctx context.Context, tx *db.Tx, id int64, now time.Time) error {
-	_, err := tx.ExecContext(ctx, `UPDATE jobs SET status = 'done', finished_at = ?, last_error = '' WHERE id = ?`, db.FormatUTC(now), id)
-	return err
+	return db.Exec(ctx, tx, `UPDATE jobs SET status = 'done', finished_at = ?, last_error = '' WHERE id = ?`, db.FormatUTC(now), id)
 }
-
 func Fail(ctx context.Context, tx *db.Tx, id int64, now time.Time, cause error) error {
 	msg := ""
 	if cause != nil {
@@ -179,17 +123,11 @@ func Fail(ctx context.Context, tx *db.Tx, id int64, now time.Time, cause error) 
 	if err != nil {
 		return err
 	}
-	if j.Lane == LaneMail {
-		if n := j.Attempts - 1; n >= 0 && n < len(MailRetryDelays) {
-			_, err = tx.ExecContext(ctx, `UPDATE jobs SET status = 'ready', run_after = ?, last_error = ?, started_at = NULL WHERE id = ?`,
-				db.FormatUTC(now.Add(MailRetryDelays[n])), msg, id)
-			return err
-		}
+	if j.Lane == LaneMail && j.Attempts >= 1 && j.Attempts <= len(MailRetryDelays) {
+		return db.Exec(ctx, tx, `UPDATE jobs SET status = 'ready', run_after = ?, last_error = ?, started_at = NULL WHERE id = ?`, db.FormatUTC(now.Add(MailRetryDelays[j.Attempts-1])), msg, id)
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE jobs SET status = 'failed', finished_at = ?, last_error = ? WHERE id = ?`, db.FormatUTC(now), msg, id)
-	return err
+	return db.Exec(ctx, tx, `UPDATE jobs SET status = 'failed', finished_at = ?, last_error = ? WHERE id = ?`, db.FormatUTC(now), msg, id)
 }
-
 func Cleanup(ctx context.Context, d *db.DB, now time.Time) error {
 	return d.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error {
 		st := tx.Step(ctx)
@@ -201,39 +139,31 @@ func Cleanup(ctx context.Context, d *db.DB, now time.Time) error {
 		return st.Err
 	})
 }
-
 func TryLock(ctx context.Context, tx *db.Tx, owner string, now time.Time) error {
 	ts := db.FormatUTC(now)
-	n, err := db.ExecRows(ctx, tx, `INSERT INTO worker_lock (id, owner, heartbeat_at) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET owner = excluded.owner, heartbeat_at = excluded.heartbeat_at WHERE worker_lock.owner = excluded.owner OR worker_lock.heartbeat_at < ?`,
-		owner, ts, db.FormatUTC(now.Add(-LockStale)))
-	if err != nil {
-		return err
-	}
-	if n == 0 {
+	st := tx.Step(ctx)
+	var n int64
+	st.ExecRows(&n, `INSERT INTO worker_lock (id, owner, heartbeat_at) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET owner = excluded.owner, heartbeat_at = excluded.heartbeat_at WHERE worker_lock.owner = excluded.owner OR worker_lock.heartbeat_at < ?`, owner, ts, db.FormatUTC(now.Add(-LockStale)))
+	if n == 0 && st.Err == nil {
 		return ErrBusy
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO worker_status (id, started_at, heartbeat_at) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET started_at = excluded.started_at, heartbeat_at = excluded.heartbeat_at`, ts, ts)
-	return err
+	st.Exec(`INSERT INTO worker_status (id, started_at, heartbeat_at) VALUES (1, ?, ?) ON CONFLICT (id) DO UPDATE SET started_at = excluded.started_at, heartbeat_at = excluded.heartbeat_at`, ts, ts)
+	return st.Err
 }
-
 func Heartbeat(ctx context.Context, tx *db.Tx, owner string, now time.Time) error {
 	ts := db.FormatUTC(now)
-	n, err := db.ExecRows(ctx, tx, `UPDATE worker_lock SET heartbeat_at = ? WHERE id = 1 AND owner = ?`, ts, owner)
-	if err != nil {
-		return err
-	}
-	if n == 0 {
+	st := tx.Step(ctx)
+	var n int64
+	st.ExecRows(&n, `UPDATE worker_lock SET heartbeat_at = ? WHERE id = 1 AND owner = ?`, ts, owner)
+	if n == 0 && st.Err == nil {
 		return ErrBusy
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE worker_status SET heartbeat_at = ? WHERE id = 1`, ts)
-	return err
+	st.Exec(`UPDATE worker_status SET heartbeat_at = ? WHERE id = 1`, ts)
+	return st.Err
 }
-
 func Unlock(ctx context.Context, tx *db.Tx, owner string) error {
-	_, err := tx.ExecContext(ctx, `DELETE FROM worker_lock WHERE id = 1 AND owner = ?`, owner)
-	return err
+	return db.Exec(ctx, tx, `DELETE FROM worker_lock WHERE id = 1 AND owner = ?`, owner)
 }
-
 func dailySlot(now time.Time, hour, minute int) time.Time {
 	loc := now.In(shanghai)
 	slot := time.Date(loc.Year(), loc.Month(), loc.Day(), hour, minute, 0, 0, shanghai)
@@ -242,7 +172,6 @@ func dailySlot(now time.Time, hour, minute int) time.Time {
 	}
 	return slot
 }
-
 func Due(name string, now, last time.Time) bool {
 	if now.IsZero() {
 		return false
@@ -269,7 +198,6 @@ func Due(name string, now, last time.Time) bool {
 	}
 	return false
 }
-
 func New(d *db.DB, c clock.Clock) *Worker {
 	if c == nil {
 		c = clock.System{}
@@ -281,27 +209,18 @@ func New(d *db.DB, c clock.Clock) *Worker {
 		sched: map[string]ScheduleHandler{
 			SchedCleanup: Cleanup,
 			SchedOptimize: func(ctx context.Context, d *db.DB, _ time.Time) error {
-				if _, err := d.WritePool().ExecContext(ctx, `PRAGMA optimize`); err != nil {
-					return err
-				}
-				_, err := d.WritePool().ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
-				return err
+				return errors.Join(db.Exec(ctx, d.WritePool(), `PRAGMA optimize`), db.Exec(ctx, d.WritePool(), `PRAGMA wal_checkpoint(TRUNCATE)`))
 			},
 		},
 	}
 }
-
 func (w *Worker) Handle(kind string, h Handler)             { w.handlers[kind] = h }
 func (w *Worker) OnSchedule(name string, h ScheduleHandler) { w.sched[name] = h }
 func (w *Worker) Lock(ctx context.Context, now time.Time) error {
 	return w.db.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error {
-		if err := TryLock(ctx, tx, w.owner, now); err != nil {
-			return err
-		}
-		return ResetRunning(ctx, tx)
+		return errors.Join(TryLock(ctx, tx, w.owner, now), ResetRunning(ctx, tx))
 	})
 }
-
 func (w *Worker) Run(ctx context.Context, every time.Duration) error {
 	if every <= 0 {
 		every = time.Second
@@ -322,7 +241,6 @@ func (w *Worker) Run(ctx context.Context, every time.Duration) error {
 		}
 	}
 }
-
 func (w *Worker) Tick(ctx context.Context, now time.Time) error {
 	if err := w.db.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error { return Heartbeat(ctx, tx, w.owner, now) }); err != nil {
 		return err
@@ -334,21 +252,16 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) error {
 		}
 	}
 	last := map[string]time.Time{}
-	rows, err := w.db.ReadPool().QueryContext(ctx, `SELECT name, last_run_at FROM schedule_runs`)
-	if err != nil {
-		return errors.Join(append(errs, err)...)
-	}
-	for rows.Next() {
+	if _, err := db.QueryAll(ctx, w.db.ReadPool(), func(sc db.Scanner) (string, error) {
 		var name, at string
-		if err := rows.Scan(&name, &at); err != nil {
-			_ = rows.Close()
-			return errors.Join(append(errs, err)...)
-		}
-		if t, err := db.ParseUTC(at); err == nil {
+		err := sc.Scan(&name, &at)
+		if t, perr := db.ParseUTC(at); err == nil && perr == nil {
 			last[name] = t
 		}
+		return name, err
+	}, `SELECT name, last_run_at FROM schedule_runs`); err != nil {
+		return errors.Join(append(errs, err)...)
 	}
-	_ = rows.Close()
 	for _, name := range []string{SchedPublish, SchedBackup, SchedCleanup, SchedOptimize, SchedAssets} {
 		if !Due(name, now, last[name]) {
 			continue
@@ -359,16 +272,12 @@ func (w *Worker) Tick(ctx context.Context, now time.Time) error {
 				continue
 			}
 		}
-		if err := w.db.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error {
-			_, err := tx.ExecContext(ctx, `INSERT INTO schedule_runs (name, last_run_at) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET last_run_at = excluded.last_run_at`, name, db.FormatUTC(now))
-			return err
-		}); err != nil {
+		if err := w.db.ExecTx(ctx, `INSERT INTO schedule_runs (name, last_run_at) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET last_run_at = excluded.last_run_at`, name, db.FormatUTC(now)); err != nil {
 			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)
 }
-
 func (w *Worker) drainOne(ctx context.Context, lane string, now time.Time) error {
 	var job Job
 	var ok bool
@@ -379,10 +288,8 @@ func (w *Worker) drainOne(ctx context.Context, lane string, now time.Time) error
 	}); err != nil || !ok {
 		return err
 	}
-	var cause error
-	if h := w.handlers[job.Kind]; h == nil {
-		cause = fmt.Errorf("没有处理函数 %s", job.Kind)
-	} else {
+	cause := fmt.Errorf("没有处理函数 %s", job.Kind)
+	if h := w.handlers[job.Kind]; h != nil {
 		cause = h(ctx, w.db, job)
 	}
 	return w.db.WriteTx(ctx, func(ctx context.Context, tx *db.Tx) error {

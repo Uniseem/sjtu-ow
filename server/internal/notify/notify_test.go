@@ -16,7 +16,6 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/jobs"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/mail"
-	"github.com/Uniseem/sjtu-ow/server/internal/platform/outbox"
 )
 
 func TestNotifyHeldAnnouncePreviewDeliverAndUnsubscribe(t *testing.T) {
@@ -58,12 +57,12 @@ func TestNotifyHeldAnnouncePreviewDeliverAndUnsubscribe(t *testing.T) {
 	// Held letters lifecycle
 	var batch string
 	_ = d.WriteTx(context.Background(), func(txCtx context.Context, tx *db.Tx) error {
-		b := outbox.Open(1)
-		if _, err := outbox.Send(txCtx, tx, b, "https://ow.sjtu.edu.cn", mail.Letter{Subject: "报名确认", Lead: "已报名"}, []mail.Person{{Address: "mem@sjtu.edu.cn", Name: "社员"}}, now); err != nil {
+		b := mail.Open(1)
+		if _, err := mail.Send(txCtx, tx, b, "https://ow.sjtu.edu.cn", mail.Letter{Subject: "报名确认", Lead: "已报名"}, []mail.Person{{Address: "mem@sjtu.edu.cn", Name: "社员"}}, now); err != nil {
 			return err
 		}
 		batch = b.Key
-		return outbox.MarkBack(txCtx, tx, b.Key, "/tournaments/1/", true)
+		return mail.MarkBack(txCtx, tx, b.Key, "/tournaments/1/", true)
 	})
 	wb, err := svc.Waiting(ctx)
 	if err != nil || len(wb) != 1 || wb[0].Batch != batch {
@@ -87,7 +86,7 @@ func TestNotifyHeldAnnouncePreviewDeliverAndUnsubscribe(t *testing.T) {
 	if err != nil || res.Recipients != 2 {
 		t.Fatalf("send previewed=%+v err=%v", res, err)
 	}
-	if st, err := svc.Status(ctx, KindArticle, 10); err != nil || !strings.Contains(st.Problem, "分钟内不再发") {
+	if st, err := svc.PreviewNotice(ctx, KindArticle, 10, "all", ""); err != nil || !strings.Contains(st.Problem, "分钟内不再发") {
 		t.Fatalf("cooldown status=%+v err=%v", st, err)
 	}
 
@@ -109,7 +108,7 @@ func TestNotifyHeldAnnouncePreviewDeliverAndUnsubscribe(t *testing.T) {
 
 	// Legacy missing preview route returns 404 with error CSP
 	rec2 := httptest.NewRecorder()
-	h.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/admin/letters/"+batch+"/1/", nil))
+	h.ServeHTTP(rec2, httptest.NewRequest(http.MethodGet, "/letters/"+batch+"/999/", nil))
 	if rec2.Code != 404 || !strings.Contains(rec2.Header().Get("Content-Security-Policy"), "style-src 'self'") {
 		t.Fatalf("missing legacy preview=%d csp=%s", rec2.Code, rec2.Header().Get("Content-Security-Policy"))
 	}

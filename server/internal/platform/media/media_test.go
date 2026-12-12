@@ -92,7 +92,7 @@ func TestMediaUploadThumbnailsCollectionsAndPermissions(t *testing.T) {
 	if err != nil || !strings.HasPrefix(colRes.Collection.Key, "collection_") {
 		t.Fatalf("create col=%+v err=%v", colRes, err)
 	}
-	if _, err := mod.deleteCollection(su, idIn{ID: api.ID(colRes.Collection.ID)}); err != nil {
+	if _, err := mod.deleteCollection(su, api.IDIn{ID: api.ID(colRes.Collection.ID)}); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -62,8 +62,6 @@ func TestAdminArticlesRevisionsCategoriesSiteDraftsAndPreviews(t *testing.T) {
 	if _, err := mod.restoreRevision(u1, api.ID(draft.ID), api.ID(oldestRevID), s1.Version); err != nil {
 		t.Fatal(err)
 	}
-	proj, err := mod.editorProjection(u1, &Article{Page: Page{ID: draft.ID}})
-	_ = proj
 	detailRec := call(u1.Viewer, http.MethodGet, fmt.Sprintf("/api/admin/articles/%d", draft.ID), "")
 	if detailRec.Code != 200 || !strings.Contains(detailRec.Body.String(), `"slug":"protected-slug"`) || !strings.Contains(detailRec.Body.String(), `"guide":true`) {
 		t.Fatalf("restored detail=%d %s", detailRec.Code, detailRec.Body.String())
