@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 310 已发布至 Bero，镜像 310-7ca773f，通过德国 Zgo 公网入口。
-round: 310-events-and-navigation（已发布，自查通过）
-next_frontend: 统一赛事入口与个人报名，支持翡翠段位。后台使用响应式工作区，缩短首屏及换页资源等待。
-next_backend: 历史报名仍可查询，编队和分队写入关闭。公开页面、后台访客门禁、worker 与四项健康检查通过。
-updated: 2026-12-09
-blocked_on: 公网真实账号第三方授权和报名未代做
+milestone: 310 已发布至 Bero（310-7ca773f）；311 本地完成功能收束、残余清理、后端 ≤1/3 重构与全链路提速，待用户确认是否部署。
+round: 311-f-ow-sjtu-redesign（本地整组与前后台浏览器自查通过，未部署）
+next_frontend: 基于 310 设计体系收束为首页/活动/新闻/静态校队/成员 5 板块与个人资料新规则；全动态页 earlyLoad、客户端短 TTL GET 缓存与悬停/按下预取已实装。
+next_backend: 清理整队报名/自建战队/内战/分队/报名审核残余，收敛为 18 个单文件包（非测试 17,642 ≤ 17,644 行，≤ 1/3 基线），升级 Go 1.26.12，实装 db.Cached 与 db.Parallel。
+updated: 2026-12-12
+blocked_on: 远程部署待用户授权；公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**311 本地完成、自查通过（未部署）**。按用户指示卸载第三方前端技能并基于 `310` 既有界面做功能定位减法（收束为首页、活动、新闻、静态校队展示、成员 5 大板块，个人资料支持三位置全能、可选 `#xxxx` 多游戏 ID 默认公开、可选段位与 `show_contacts`），彻底清理前后台与回归脚本中整队报名、自建战队、内战、分队/编队与报名审核残余代码；在保留功能与契约不变的前提下将 `server/` 重构为 18 个高内聚单文件包，非测试 Go 代码由 `52,934` 行降至 `17,642` 行（`33.33% ≤ 1/3` 目标 `17,644` 行，总 Go 代码由 `80,131` 降至 `20,946` 行），升级 Go `1.26.12` 修复标准库漏洞，并完成 SQLite 读池/`db.Cached`/`db.Parallel`、Node SSR 静态内存 `ETag` 缓存及前后台 SPA 预取提速。`sh scripts/check.sh`、前台 `browser-check.mjs`（含评论 23/23）、后台 `browser-check.mjs` 与本地生产构建延迟基准均通过。当轮按用户「及时 commit 方便回滚」授权采用里程碑分步提交（仅限本轮例外）。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
 
 **310 已发布**。统一赛事和报名，增加翡翠，减少前台及后台串行等待。见 [310 报告](rounds/310-events-and-navigation/report.md)。
 
@@ -215,14 +217,14 @@ blocked_on: 公网真实账号第三方授权和报名未代做
 
 ## 最近轮次
 
+**311（2026-12-12，本地完成未部署）**：基于 310 界面完成 5 板块收束与前后台残余代码清理，后端收敛为 18 个单文件包并压缩至基线 1/3 以内（非测试 17,642 行），升级 Go 1.26.12 并完成全链路加载提速。整组 CI 检查与前后台无头 Chrome 回归通过。见 [311 报告](rounds/311-f-ow-sjtu-redesign/report.md)。
+
 **310（2026-12-09，正式发布）**：统一赛事和报名、支持翡翠、优化页面加载及后台布局。远端整组、浏览器及公网检查通过。见 [310 报告](rounds/310-events-and-navigation/report.md)。
 
 **309（2026-12-08，正式发布）**：三个第三方登录入口、独立统一认证客户端与授权范围内的旧数据清理。见 [309 报告](rounds/309-social-login/report.md)。
-
-**308（2026-12-08，正式发布）**：移除 AI 巡查任务与设置，保留人工复核。见 [308 报告](rounds/308-retire-ai-patrol/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 [308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。

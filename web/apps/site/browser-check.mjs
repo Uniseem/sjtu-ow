@@ -40,7 +40,7 @@ async function startServers() {
     let signup = null;
     const event = {
       id: 7, title: "练习赛", starts_at: "2026-12-20T11:00:00Z", registration_closes_at: "2026-12-19T11:00:00Z",
-      registration_mode: "individual", status: "published", sjtu_only: false,
+      status: "published", sjtu_only: false,
     };
     require("node:http").createServer(async (req, res) => {
       let body = ""; for await (const chunk of req) body += chunk;
@@ -63,18 +63,16 @@ async function startServers() {
         res.end(JSON.stringify({ user, flash: refresh ? "" : flash }));
         if (!refresh) flash = "";
       }
-      else if (req.url.startsWith("/api/page/home")) res.end(JSON.stringify({ stats: { member_count: 0, team_count: 0, scrims_held: 0 } }));
-      else if (req.url.startsWith("/api/teams")) res.end(JSON.stringify({banner_image_id:null,teams:[],team_total:0,recruiting_total:0,role_counts:{tank:0,damage:0,support:0},max_members:10,recruiting_only:false,role:""}));
-      else if (req.url === "/api/tournaments") res.end(JSON.stringify({ groups: [{ phase: "open", tournaments: [event] }] }));
-      else if (req.url === "/api/scrims") res.end(JSON.stringify({ scrims: [] }));
+      else if (req.url.startsWith("/api/page/home")) res.end(JSON.stringify({ stats: { member_count: 0, activity_count: 0 }, news: [], notices: [], agenda: [] }));
+      else if (req.url === "/api/tournaments") res.end(JSON.stringify({ groups: [{ phase: "open", label: "报名中", tournaments: [event] }] }));
       else if (req.url === "/api/tournaments/7") res.end(JSON.stringify({
-        tournament: event, phase: "open", phase_label: "报名中", approved_teams: [],
-        viewer: { registration_open: true, my_signup: signup, individual_problems: [], captain_teams: [] },
+        tournament: event, phase: "open", phase_label: "报名中", articles: [],
+        viewer: { registration_open: true, my_signup: signup, individual_problems: [] },
         pool: { total: signup ? 1 : 0, entries: [] },
       }));
       else if (req.url === "/api/tournaments/7/signup") {
         if (req.method === "POST") {
-          signup = { id: 2, game_account_id: data.game_account_id, roles: data.roles, placed: false };
+          signup = { id: 2, game_account_id: data.game_account_id, roles: data.roles };
           res.end(JSON.stringify({ signup }));
         } else if (req.method === "DELETE") {
           signup = null;

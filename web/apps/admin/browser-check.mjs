@@ -61,13 +61,10 @@ let articleVersion = 3
 let nextImage = 8
 const images = [{ id: 7, collection_id: 1, title: "Fixture image", file_name: "fixture.png", file_size: 68, width: 1, height: 1, uploader_id: 1, created_at: now, version: 1 }]
 const collections = [{ id: 1, name: "Fixture collection", key: "fixture", parent_id: null, version: 1, image_count: 1, can_add: true, can_upload: true, can_change: false, can_delete: false, created_at: now }]
-let boardVersion = 20
-let placements = [
-  { signup_id: 1, team: "a", role: "tank" },
-  { signup_id: 2, team: "b", role: "tank" },
-  { signup_id: 3, team: "", role: "" },
+const entries = [
+  { signup_id: 1, user_id: 101, nickname: "Member 1", battletag: "Fixture1#1234", roles: ["tank", "damage", "support"], created_at: now },
+  { signup_id: 2, user_id: 102, nickname: "Member 2", battletag: "Fixture2#1234", roles: ["damage"], created_at: now },
 ]
-let picked = [1, 2, 3]
 
 function recordFailure(name, detail) {
   failures.push({ name, detail, stage })
@@ -87,7 +84,7 @@ function viewer() {
     superuser: identity === "editor", admin: identity !== "blocked",
     caps: identity === "blocked" ? [] : identity === "contributor"
       ? ["admin.enter", "articles.publish_own", "images.contribute"]
-      : ["admin.enter", "articles.edit_any", "articles.edit_author", "articles.publish_own", "article_categories.manage", "site_pages.manage", "images.manage", "images.contribute", "scrims.manage"],
+      : ["admin.enter", "articles.edit_any", "articles.edit_author", "articles.publish_own", "article_categories.manage", "site_pages.manage", "images.manage", "images.contribute", "tournaments.manage"],
     email_verified: true, is_sjtu: false, can_submit_article: true, can_comment: true,
     avatar_image_id: null, default_avatar_image_id: null, profile_gaps: [], waiting_letters: 0,
   }
@@ -97,7 +94,7 @@ function navigation() {
   const tabs = [tab("articles", "文章", "/admin/articles/"), tab("images", "图片", "/admin/images/")]
   if (identity === "editor") tabs.push(tab("categories", "分类", "/admin/categories/"), tab("pages", "网站页面", "/admin/pages/"))
   const sections = [{ key: "content", label: "内容", url: "/admin/articles/", tabs }]
-  if (identity === "editor") sections.push({ key: "events", label: "活动", url: "/admin/scrims/8/split/", tabs: [tab("scrims", "内战", "/admin/scrims/8/split/")] })
+  if (identity === "editor") sections.push({ key: "activities", label: "活动", url: "/admin/tournaments/", tabs: [tab("tournaments", "活动", "/admin/tournaments/")] })
   return { sections }
 }
 function article() {
@@ -120,21 +117,12 @@ function articleDetail() {
     preview_url: "/api/admin/articles/1/preview", announced: 0, verdict: null,
   }
 }
-function scrimBoard() {
-  const signups = placements.map(placement => ({
-    ...placement, assigned_role: placement.role,
-    user_id: placement.signup_id + 100, nickname: `Member ${placement.signup_id}`,
-    battletag: `Fixture${placement.signup_id}#1234`, roles: ["tank", "damage", "support"],
-    ratings: { tank: 10, damage: 20, support: 30 }, rank_text: { tank: "白银 5", damage: "钻石 5", support: "宗师 5" },
-    best_rating: 30, is_selected: picked.includes(placement.signup_id), rating_used: placement.role ? 10 : null,
-    is_active: true, is_sjtu: false, created_at: now,
-  }))
+function tournamentBoard() {
   return {
-    scrim: { id: 8, title: "Browser scrim", description: "Fixture", starts_at: now, signup_closes_at: null, format: "rq_5v5", sjtu_only: false, status: "published", version: 3, board_version: boardVersion, created_at: now, updated_at: now, default_cover_image_id: null },
-    order: "created", signups, selected_count: picked.length, needed: 10,
-    teams: ["a", "b"].map(team => ({ team, label: team === "a" ? "A 队" : "B 队", total: 10, problems: [], members: signups.filter(signup => signup.team === team) })),
-    bench: signups.filter(signup => signup.is_selected && !signup.team),
-    gap: 0, has_teams: true, teams_stale: false, copy_text: "Fixture confirmed placements", board_version: boardVersion, show_contacts: false,
+    tournament: { id: 8, title: "Browser activity", status: "published", starts_at: now, registration_opens_at: now, registration_closes_at: now, sjtu_only: false, version: 1, created_at: now, updated_at: now },
+    entries,
+    total: entries.length,
+    show_contacts: false,
   }
 }
 const htmlEscape = text => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -176,17 +164,7 @@ function mockResponse(url, method, body) {
   if (path.startsWith("/api/admin/previews/") || path === "/api/admin/articles/1/preview") {
     return { status: 200, type: "text/html", policy: "default-src 'none'; style-src 'self'; frame-ancestors 'self'; sandbox", body: `<!doctype html><html><head><title>Fixture preview</title></head><body><h1>Fixture preview</h1><p>${htmlEscape(editorDraft.body_md)}</p></body></html>` }
   }
-  if (path === "/api/admin/scrims/8/board" && method === "GET") return json(scrimBoard())
-  if (path === "/api/admin/scrims/8/board/teams" && method === "POST") {
-    placements = body.placements.map(placement => ({ signup_id: placement.signup_id, team: placement.team, role: placement.role }))
-    boardVersion++
-    return json(scrimBoard())
-  }
-  if (path === "/api/admin/scrims/8/board/selection" && method === "POST") {
-    picked = body.signup_ids
-    boardVersion++
-    return json(scrimBoard())
-  }
+  if (path === "/api/admin/tournaments/8/board" && method === "GET") return json(tournamentBoard())
   // A missing fixture is a test failure, never a fake successful object.
   recordFailure("unexpected fixture endpoint", { method, path })
   return { status: 501, type: "application/json", body: JSON.stringify({ error: { code: "missing_fixture", message: "Unexpected browser-check API" } }) }
@@ -401,13 +379,14 @@ async function main() {
   await quiet("editor has zero console errors and CSP violations")
 
   stage = "Markdown toolbar and keyboard"
+  const mod = process.platform === "darwin" ? 4 : 2
   await evaluate("[...document.querySelectorAll('*')].find(node=>node.shadowRoot?.querySelector('.cm-content')).shadowRoot.querySelector('.cm-content').focus()")
-  await key("a", "KeyA", 2, 65)
+  await key("a", "KeyA", mod, 65)
   await send("Input.insertText", { text: "Browser body" })
-  await key("a", "KeyA", 2, 65)
+  await key("a", "KeyA", mod, 65)
   assert("bold toolbar button exists", await button("加粗"))
   await waitFor("[...document.querySelectorAll('*')].find(node=>node.shadowRoot?.querySelector('.cm-content')).shadowRoot.querySelector('.cm-content').textContent.includes('**Browser body**')")
-  await key("i", "KeyI", 2, 73)
+  await key("i", "KeyI", mod, 73)
   await waitFor("[...document.querySelectorAll('*')].find(node=>node.shadowRoot?.querySelector('.cm-content')).shadowRoot.querySelector('.cm-content').textContent.includes('*Browser body*')")
   await waitFor(`document.querySelector('[data-autosave-status]')?.textContent.includes('已保存')`)
   assert("Markdown keyboard changes reached stub autosave", requests.some(request => request.path === "/api/articles/1" && request.body.changes?.body_md?.includes("Browser body")))
@@ -447,8 +426,8 @@ async function main() {
   await quiet("theme and SPA navigation remain error-free")
 
   stage = "event signups and workspace layout"
-  await navigate("/admin/scrims/8/split/")
-  await waitFor("location.pathname === '/admin/scrims/8/signups/' && document.querySelector('tbody tr')")
+  await navigate("/admin/tournaments/8/teams/")
+  await waitFor("location.pathname === '/admin/tournaments/8/signups/' && document.querySelector('tbody tr')")
   assert("old board opens a read-only signup list", await evaluate(
     "document.querySelector('h1')?.textContent === '报名名单' && document.querySelector('tbody')?.textContent.includes('Fixture1#1234') && !document.querySelector('[data-split-board]')"
   ))

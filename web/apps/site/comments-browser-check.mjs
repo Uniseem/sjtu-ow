@@ -66,7 +66,7 @@ try {
       json({ result: "ok" }); return
     }
     if (url.pathname === "/api/session") { json({ user: current.user }); return }
-    if (url.pathname === "/api/page/home") { json({ stats: { member_count: 1, team_count: 0, scrims_held: 0 }, scrims: [], news: [], notices: [], teams: [] }); return }
+    if (url.pathname === "/api/page/home") { json({ stats: { member_count: 1, activity_count: 0 }, news: [], notices: [], agenda: [] }); return }
     if (url.pathname === "/api/me/agenda") { json({ items: [] }); return }
     const art = /^\/api\/page\/news\/(a|b)$/.exec(url.pathname)
     if (art) { json(article(art[1])); return }
