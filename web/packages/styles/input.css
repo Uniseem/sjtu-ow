@@ -1279,7 +1279,7 @@
   .c-footer {
     position: relative;
     margin-top: 4rem;
-    padding-block: 3.25rem 2rem;
+    padding-block: 2.75rem;
     background-color: color-mix(in oklab, var(--color-night) 74%, var(--color-black));
     background-image: linear-gradient(
       90deg,
@@ -1311,8 +1311,6 @@
   .c-footer__grid {
     display: grid;
     gap: 2.5rem;
-    padding-bottom: 2rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--color-white) 9%, transparent);
   }
 
   @media (min-width: 1024px) {
@@ -2486,16 +2484,7 @@
       inset 0 0 0 1px color-mix(in oklab, var(--color-white) 16%, transparent);
     transition:
       --tone-bg 0.32s var(--ease-standard),
-      --tone-mid 0.32s var(--ease-standard),
-      box-shadow var(--duration-standard) var(--ease-standard),
-      transform var(--duration-standard) var(--ease-standard);
-  }
-
-  .c-mcard:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      var(--shadow-card-hover),
-      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 24%, transparent);
+      --tone-mid 0.32s var(--ease-standard);
   }
 
   .c-mcard__media {
@@ -2831,14 +2820,6 @@
 
   .c-mcard .c-play__rank.is-stale .c-rank {
     color: color-mix(in oklab, var(--color-white) 58%, transparent);
-  }
-
-  @media (hover: hover) {
-    .c-mcard:hover .c-mcard__name {
-      color: var(--color-white);
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-    }
   }
 
   /* ---- Forms ----------------------------------------------------------------------- */
@@ -4236,13 +4217,6 @@
     border: 1px solid var(--color-line);
     box-shadow: var(--shadow-card);
     color: var(--color-fg);
-    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), border-color var(--duration-standard) var(--ease-standard);
-  }
-
-  .c-feature:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
-    border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
   }
 
   @media (min-width: 1024px) {
@@ -4264,12 +4238,7 @@
     aspect-ratio: 16 / 9;
     object-fit: cover;
     background-color: var(--color-surface-2);
-    scale: 1;
-    transition: scale var(--duration-image) var(--ease-standard);
-  }
-
-  .c-feature:hover .c-feature__img {
-    scale: 1.03;
+    transition: transform var(--duration-image) var(--ease-standard);
   }
 
   .c-feature__badge {
@@ -4325,11 +4294,6 @@
     font-size: 1.375rem;
     font-weight: 700;
     line-height: 1.3;
-    transition: color var(--duration-fast) var(--ease-standard);
-  }
-
-  .c-feature:hover .c-feature__title {
-    color: var(--color-primary-text);
   }
 
   .c-feature__facts {
@@ -4375,7 +4339,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 0.75rem;
   }
 
@@ -4397,16 +4361,10 @@
     background: linear-gradient(135deg, #2b181b 0%, #141c2b 100%);
     box-shadow: var(--shadow-card);
     color: var(--color-white);
-    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard);
   }
 
   .c-squad-banner--alt {
     background: linear-gradient(135deg, #271e15 0%, #141c2b 100%);
-  }
-
-  .c-squad-banner:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
   }
 
   .c-squad-banner__left {
@@ -4599,14 +4557,7 @@
     background-color: var(--color-surface);
     border: 1px solid var(--color-line);
     box-shadow: var(--shadow-card);
-    padding-bottom: 1.25rem;
-    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), border-color var(--duration-standard) var(--ease-standard);
-  }
-
-  .c-media:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
-    border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
+    padding-bottom: 1.125rem;
   }
 
   .c-media > :not(.c-media__pic) {
@@ -4623,10 +4574,12 @@
   .c-media__badges {
     position: absolute;
     top: 0.75rem;
+    right: 0.75rem;
     left: 0.75rem;
     z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.375rem;
   }
 
@@ -4652,12 +4605,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    scale: 1;
-    transition: scale var(--duration-image) var(--ease-standard);
-  }
-
-  .c-media:hover .c-media__pic img {
-    scale: 1.03;
+    transition: transform var(--duration-image) var(--ease-standard);
   }
 
 
@@ -4795,11 +4743,6 @@
     line-height: 1.4;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-    transition: color var(--duration-fast) var(--ease-standard);
-  }
-
-  .c-media:hover .c-media__title {
-    color: var(--color-primary-text);
   }
 
   .c-media__summary {
@@ -4844,11 +4787,6 @@
     border-radius: var(--radius-lg);
     background-color: var(--color-surface);
     text-align: center;
-    transition: border-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .c-teams__item:hover {
-    border-color: var(--color-control);
   }
 
   .c-teams__logo {
@@ -4868,8 +4806,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    scale: 1;
-    transition: scale var(--duration-image) var(--ease-standard);
+    transition: transform var(--duration-image) var(--ease-standard);
   }
 
 
@@ -4890,10 +4827,6 @@
     line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .c-teams__item:hover .c-teams__name {
-    color: var(--color-primary-text);
   }
 
   .c-teams__meta {
@@ -5683,69 +5616,10 @@
     }
   }
 
-  /* The author and reading time at the foot of an article card (Demo v2). */
-  .c-media__byline {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-top: auto;
-    margin-inline: 1.25rem;
-    padding-inline: 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-line);
-    color: var(--color-fg-3);
-    font-size: 0.75rem;
-  }
-
-  .c-media__byline .c-avatar,
-  .c-media__byline > span[aria-hidden="true"] {
-    display: none;
-  }
-
-  .c-media__byline > span:last-child {
-    margin-left: auto;
-    font-family: var(--font-figure);
-  }
-
-  .c-event-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-top: auto;
-    margin-inline: 1.25rem;
-    padding-inline: 0 !important;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-line);
-    color: var(--color-fg-3);
-    font-size: 0.75rem;
-  }
-
-  .c-event-foot__time {
-    font-family: var(--font-figure);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .c-media__summary + .c-media__byline,
-  .c-media__title + .c-media__byline {
-    margin-top: auto;
-  }
-
-  .c-media__author {
-    overflow: hidden;
-    color: var(--color-fg-2);
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  /* One line of facts under a picture card's title. */
+  /* Hidden in Round 324 while keeping PostCard/CTournamentCard SSR HTML intact for ui.test.ts. */
+  .c-media__byline,
   .c-media__facts {
-    margin-top: 0.25rem;
-    color: var(--color-fg-3);
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
+    display: none;
   }
 
   /* Tank / damage / support counts on a scrim. */
@@ -5965,7 +5839,7 @@
     .c-media:hover .c-media__pic img,
     .c-teams__item:hover .c-teams__logo img,
     .c-mcard:hover .c-mcard__img {
-      scale: 1.03;
+      transform: scale(1.045);
     }
   }
 

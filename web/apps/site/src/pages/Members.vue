@@ -45,7 +45,6 @@ function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | 
             <div class="c-group__head">
               <div class="c-group__lead">
                 <SectionHead :title="section.name" :heading-id="'group-title-' + section.id" />
-                <p v-if="section.description" class="c-group__about">{{ section.description }}</p>
               </div>
             </div>
             <ul v-if="section.entries.length" class="c-mgrid c-mgrid--poster">
@@ -58,8 +57,6 @@ function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | 
           <div class="c-group__head">
             <div class="c-group__lead">
               <div class="c-sectionhead mb-0"><h2 id="all-members-title">全部成员</h2></div>
-              <p v-if="data.roster.filtering" class="c-group__about">共 <span class="font-numeric">{{ data.roster.members.length }}</span> 位</p>
-              <p v-else class="c-group__about">共 <span class="font-numeric">{{ data.roster.total }}</span> 位注册成员</p>
             </div>
             <nav ref="filterStrip" class="c-tabs" aria-label="按常用位置筛选" data-member-filter>
               <SLink :to="memberFilter('')" :current="!data.roster.role">全部位置</SLink>

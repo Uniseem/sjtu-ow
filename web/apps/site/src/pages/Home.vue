@@ -8,7 +8,7 @@ import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
 import { SQUADS } from "../data/teams"
 import { imageUrl } from "../media"
-import { owMonthNum, owDay, owMd, owTime, owWeekday } from "@sjtu-ow/shared/time"
+import { owMonthNum, owDay, owMd, owTime } from "@sjtu-ow/shared/time"
 import { usePageMeta } from "../meta"
 import { VIEWER } from "../viewer"
 
@@ -45,7 +45,6 @@ function featureCover(): string {
       <div class="l-container c-hero__body">
         <div class="c-hero__copy">
           <h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>
-          <p class="c-hero__lede">交大玩家自己的守望先锋社区。在这里认识同好、看新闻、报名活动。</p>
           <div class="c-hero__actions">
             <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区<CIcon name="arrow-right" /></a>
             <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动<CIcon name="arrow-right" /></a>
@@ -80,7 +79,6 @@ function featureCover(): string {
               <span v-else class="c-date"><small>时间</small><b>未定</b></span>
               <div class="c-row__main">
                 <p class="c-row__title"><a :href="item.url" class="c-stretch">{{ item.title }}</a></p>
-                <p class="c-row__meta">活动<template v-if="item.when"> · {{ owWeekday(new Date(item.when)) }} {{ owTime(new Date(item.when)) }}</template><template v-else> · 时间未定</template> · {{ item.note }}</p>
               </div>
             </li>
           </ol>
@@ -101,7 +99,6 @@ function featureCover(): string {
           <div class="c-feature__body">
             <div>
               <h3 class="c-feature__title"><a :href="`/tournaments/${feature.id}/`" class="c-stretch">{{ feature.title }}</a></h3>
-              <p class="c-feature__facts">{{ feature.facts }}</p>
             </div>
             <dl class="c-feature__metrics">
               <div><dt>活动时间</dt><dd>{{ shortDateTime(feature.starts_at) }}</dd></div>
@@ -110,7 +107,6 @@ function featureCover(): string {
               <div><dt>已报人数</dt><dd class="is-accent">{{ feature.signup_count }} 人</dd></div>
             </dl>
             <div class="c-feature__foot">
-              <span class="c-feature__note">{{ feature.phase_label || "个人报名" }}</span>
               <span class="c-btn c-btn--primary c-btn--sm" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
             </div>
           </div>
@@ -124,7 +120,7 @@ function featureCover(): string {
         <a href="/news/" class="c-btn c-btn--quiet">全部新闻<CIcon name="arrow-right" /></a>
       </div>
       <div class="c-media-grid c-media-grid--3">
-        <PostCard v-for="article in news" :key="article.id" :article="article" :summary="true" />
+        <PostCard v-for="article in news" :key="article.id" :article="article" />
       </div>
     </section>
 
@@ -139,7 +135,6 @@ function featureCover(): string {
             <span class="c-squad-banner__mono" aria-hidden="true">{{ squad.monogram || initial(squad.name) }}</span>
             <div class="min-w-0">
               <h3 class="c-squad-banner__title"><a :href="'/teams/#' + squad.id" class="c-stretch">{{ squad.name }}</a></h3>
-              <p class="c-squad-banner__meta">{{ squad.tagline }}</p>
             </div>
           </div>
           <span class="c-squad-banner__badge">{{ squad.badge }}</span>

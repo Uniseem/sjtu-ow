@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 323 本地完成并推送（按用户指令保留 321/322 提交历史并回退两版至 320 轮 3ed5380 基线：Demo v2 全站统一视觉体系 + 首页首屏精确占满一屏 100svh，web/ 与 3ed5380 逐字节一致，暂未部署）；正式站当前运行 312-e19ec16。
-round: 323-f-revert-to-320（已完成并推送，自查通过，未部署）
-next_frontend: 全站源码与本地预览已恢复至 320 轮（3ed5380）状态，321（4908ac1）与 322（f69ad2c）完整保留在 Git 历史备查；待用户指示下一步微调方向或部署至 BeroHost-DE。
+milestone: 324 本地完成并推送（锁定 320 轮 Demo v2 + 首屏 100svh 视觉基线：移除全站卡片悬停上浮改为仅内部图片平滑缩放 1.045，全面清除页面、卡片、页脚与 20 张战术矢量封面中的所有小字与可见间隔号 ·，暂未部署）；正式站当前运行 312-e19ec16。
+round: 324-f-hover-zoom-and-no-small-text（已完成并推送，自查通过，未部署）
+next_frontend: 本地预览 http://127.0.0.1:3000/ 已更新至 324 轮定稿态；待用户验收确认或授权部署至 BeroHost-DE。
 next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
 updated: 2026-12-13
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**324 本地完成、自查通过（未部署）**。按用户锁定 320 轮视觉基线并提出「去除那种上浮，鼠标放上面的时候改成仅图片会缩放响应。然后去除所有的小字和·」的指令，先行更新 `docs/design-next.md` 后完成交互与版面精简：① 移除 `.c-mcard`、`.c-feature`、`.c-media`、`.c-squad-banner`、`.c-teams__item` 的 `translateY(-2px)` 悬停上浮、阴影扩张、边框变色与标题变色/下划线，统一改为外壳静止、仅内部图片在 `@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)` 下做 `transform: scale(1.045)` 平滑缩放（与 `.c-drift` 独立叠加）；② 清除 20 张战术矢量活动封面 `event-01..20.svg` 内全部细小英文图注及 `·`，移除首页（Hero 副标题、`我的安排` 元信息小字、主打活动事实行与左下小注、新闻卡片摘要与底栏作者时长小字、战队横幅标语小字）、活动页与详情页（主打活动事实行与左下小注、活动卡摘要与底栏小字并将日期移入封面右上角胶囊、详情横幅摘要、报名栏 `text-xs` 说明与关联文章日期小字）、新闻页（页头导语与卡片摘要/底栏小字）、成员与战队页（分组描述、人数统计小字与卡片底部宣言附注）、页脚（品牌简介与底部版权免责声明小字）及注册页协议链接间的 `·`（隐藏 `.c-media__byline`/`.c-media__facts` 以保持 `@sjtu-ow/ui` 73 组 SSR 契约夹具兼容）。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）、`impeccable detect --json --changed`（`[]`）及 `http://127.0.0.1:3000/` 全套实机截图与鼠标悬停实测（全页面 `dots: 0`、`deltaTop: 0`、`imgTransform: scale(1.045)`、`heroBottom: 900`、`inlineStyles: 0`、`overflow: false`）全部通过。见 [324 报告](rounds/324-f-hover-zoom-and-no-small-text/report.md)。
 
 **323 本地完成、自查通过（未部署）**。按用户「先 commit，然后回退两版」指令，在保留 321（`4908ac1`）与 322（`f69ad2c`）提交与轮次记录不重写历史的前提下，将 `web/` 全部前端源码与 `docs/design-next.md` 设计基线精确回退两版至第 320 轮提交 `3ed5380`（`git diff 3ed5380 -- web/` 为 `0` 字节，即 Demo v2 全站统一外观 + 首页首屏 `max(34rem, calc(100svh - 4rem - 1px))` 精确满一屏版本）。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）通过，本地预览 `http://127.0.0.1:3000/` 已同步刷新至该版本。见 [323 报告](rounds/323-f-revert-to-320/report.md)。
 

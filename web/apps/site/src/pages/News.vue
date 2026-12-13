@@ -19,7 +19,6 @@ const articles = computed(() => {
 })
 // The old pager keeps the category filter (extra_query without page=).
 const extraQuery = computed(() => (data?.category ? `category=${encodeURIComponent(data.category)}` : ""))
-const intro = computed(() => (list.value.intro_html ?? "").trim())
 </script>
 <template>
   <main id="main" class="flex-1">
@@ -29,7 +28,6 @@ const intro = computed(() => (list.value.intro_html ?? "").trim())
         <div class="c-pagehead__row">
           <div>
             <h1>{{ data?.title ?? "新闻" }}</h1>
-            <div v-if="intro" class="c-pagehead__lede" v-html="intro"></div>
           </div>
         </div>
       </div>
@@ -44,7 +42,7 @@ const intro = computed(() => (list.value.intro_html ?? "").trim())
       <template v-if="articles.length">
         <h2 class="sr-only">文章列表</h2>
         <div class="c-media-grid c-media-grid--3">
-          <PostCard v-for="article in articles" :key="article.id" :article="article" :summary="true" />
+          <PostCard v-for="article in articles" :key="article.id" :article="article" />
         </div>
       </template>
       <CEmpty v-else title="暂无文章" />

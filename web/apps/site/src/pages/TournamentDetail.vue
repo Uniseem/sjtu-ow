@@ -19,7 +19,7 @@ import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import TournamentActions from "../components/TournamentActions.vue"
 import { requirePageData } from "../personal"
 import { useApi } from "../api"
-import { eventCover, eventDate, eventDateTime, requireTournament, type TournamentPage } from "../event-domain"
+import { eventCover, eventDateTime, requireTournament, type TournamentPage } from "../event-domain"
 const data = requirePageData(inject<{ page: TournamentPage }>("page-data"))
 const page = reactive(structuredClone(toRaw(data.page)))
 const tournament = computed(() => requireTournament(page.tournament))
@@ -43,7 +43,6 @@ async function refresh(): Promise<void> {
         <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/tournaments/">活动</a><span class="c-crumbs__sep">/</span><span>{{ tournament.title }}</span></nav>
         <p class="c-stage__tags"><span class="c-stage__pill" :class="{ 'c-stage__pill--live': page.phase === 'open' }"><span v-if="page.phase === 'open'" class="c-live-dot" aria-hidden="true"></span>{{ page.phase_label }}</span><span v-if="tournament.sjtu_only" class="c-tag">仅限交大</span></p>
         <h1 class="c-stage__title">{{ tournament.title }}</h1>
-        <p v-if="tournament.summary" class="c-stage__lede">{{ tournament.summary }}</p>
         <dl class="c-stage__facts" data-key-facts><div v-if="page.phase === 'upcoming' && tournament.registration_opens_at"><dt>报名开放</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_opens_at) }}</dd></div><div><dt>报名截止</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_closes_at) }}</dd></div><div><dt>活动时间</dt><dd class="font-numeric">{{ eventDateTime(tournament.starts_at) }}</dd></div><div><dt>已报名</dt><dd class="font-numeric is-accent">{{ page.pool?.total || 0 }} 人</dd></div></dl>
       </div>
     </header>
@@ -57,7 +56,7 @@ async function refresh(): Promise<void> {
           <ul v-if="page.pool.entries.length" class="c-roster mt-4" data-pool><li v-for="entry in page.pool.entries" :key="entry.signup_id" class="c-roster__item"><CAvatar :person="{ id: entry.user_id, nickname: entry.nickname, avatar_image_id: entry.avatar_image_id, default_avatar_url: heroAvatarPlaceholder(entry.user_id) }" size="md" /><span class="min-w-0"><span class="c-roster__name" :title="entry.nickname">{{ entry.nickname }}</span><span class="mt-1.5 block"><CRoleIcon :tank="entry.roles.includes('tank')" :damage="entry.roles.includes('damage')" :support="entry.roles.includes('support')" /></span></span></li></ul><p v-else class="mt-4 text-fg-2">还没有人报名。</p>
         </section>
       </div><aside v-if="page.articles?.length" class="flex flex-col gap-10">
-        <section aria-labelledby="t-articles"><div class="c-sectionhead"><h2 id="t-articles">相关文章</h2></div><ol class="c-rows"><li v-for="article in page.articles" :key="article.id" class="c-row c-row--plain"><div class="c-row__main"><h3 class="c-row__title"><a :href="'/news/' + article.slug + '/'" class="c-stretch">{{ article.title }}</a></h3><p v-if="article.first_published_at" class="c-row__meta"><time :datetime="article.first_published_at">{{ eventDate(article.first_published_at) }}</time></p></div></li></ol></section>
+        <section aria-labelledby="t-articles"><div class="c-sectionhead"><h2 id="t-articles">相关文章</h2></div><ol class="c-rows"><li v-for="article in page.articles" :key="article.id" class="c-row c-row--plain"><div class="c-row__main"><h3 class="c-row__title"><a :href="'/news/' + article.slug + '/'" class="c-stretch">{{ article.title }}</a></h3></div></li></ol></section>
       </aside></div>
     </div>
   </main>

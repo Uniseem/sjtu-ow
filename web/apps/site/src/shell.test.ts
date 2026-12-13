@@ -2,7 +2,6 @@ import { expect, test } from "vitest"
 import { assetsForPage, assetsFromManifest, documentHTML, type Assets } from "../server"
 import { render } from "./entry-server"
 import { sectionOf } from "./sections"
-import { shanghaiYear } from "./time"
 import { initial } from "./initial"
 import { ICONS } from "./icons"
 
@@ -65,9 +64,9 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
   expect(html).not.toContain("账号菜单")
   expect(html).not.toContain("我的报名")
   expect(html).not.toContain('href="/accounts/logout/"')
-  expect(html).toContain("不是上海交通大学官方网站")
-  expect(html).toContain(`© ${shanghaiYear()} SJTU-OW · 学生社团自办网站`)
-  expect(html).toContain("游戏图片版权归暴雪娱乐所有")
+  expect(html).toContain('class="c-footer"')
+  expect(html).not.toContain("c-footer__statement")
+  expect(html).not.toContain("c-footer__base")
 })
 
 test("the current nav item follows the start of the path", async () => {

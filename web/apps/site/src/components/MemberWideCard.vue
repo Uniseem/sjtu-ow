@@ -49,7 +49,6 @@ watch([avatarSrc, toneKey], syncTone, { flush: "post" })
         </div>
         <CPlay :profile="memberPlay(member)" />
       </div>
-      <p v-if="member.motto" class="c-mcard__motto mt-3" :title="member.motto">“{{ member.motto }}”</p>
     </div>
   </li>
 </template>

@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { useViewer } from "../viewer"
-import { shanghaiYear } from "../time"
 import { runsAdmin } from "@sjtu-ow/shared/navigation"
 import BrandMark from "./BrandMark.vue"
 
-// The footer (design 13.2.7): who runs the site, the link columns (the
-// account column follows the viewer), the base row.
 const viewer = useViewer()
 </script>
 <template>
@@ -14,7 +11,6 @@ const viewer = useViewer()
       <div class="c-footer__grid">
         <div>
           <BrandMark />
-          <p class="c-footer__statement">上海交通大学守望先锋玩家社区 · 在校同好自发组织与维护。</p>
         </div>
         <div class="c-footer__links">
           <nav class="c-footer__col font-nav" aria-label="社区">
@@ -46,10 +42,6 @@ const viewer = useViewer()
             <a href="/privacy/">隐私政策</a>
           </nav>
         </div>
-      </div>
-      <div class="c-footer__base">
-        <span>© {{ shanghaiYear() }} SJTU-OW · 学生社团自办网站</span>
-        <span>不是上海交通大学官方网站 · 与游戏开发商、运营商无关 · 游戏图片版权归暴雪娱乐所有</span>
       </div>
     </div>
   </footer>

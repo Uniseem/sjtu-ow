@@ -81,7 +81,6 @@ useHead({ title: "活动 · SJTU-OW" })
           <div class="c-feature__body">
             <div>
               <h3 class="c-feature__title"><SLink :to="eventHref(featuredEvent)" class="c-stretch">{{ featuredEvent.title }}</SLink></h3>
-              <p class="c-feature__facts">{{ featuredEvent.sjtuOnly ? "仅限交大同学参与，开放个人报名。" : "开放个人报名，欢迎各段位玩家参加。" }}</p>
             </div>
             <dl class="c-feature__metrics">
               <div><dt>活动时间</dt><dd>{{ eventDateTime(featuredEvent.start, true) }}</dd></div>
@@ -89,7 +88,6 @@ useHead({ title: "活动 · SJTU-OW" })
               <div><dt>参加条件</dt><dd class="is-accent">{{ featuredEvent.sjtuOnly ? "仅限交大" : "不限学校" }}</dd></div>
             </dl>
             <div class="c-feature__foot">
-              <span class="c-feature__note">个人报名</span>
               <span class="c-btn c-btn--primary c-btn--sm" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
             </div>
           </div>
@@ -104,14 +102,10 @@ useHead({ title: "活动 · SJTU-OW" })
               <div class="c-media__badges">
                 <span class="c-media__pill" :class="{ 'c-media__pill--primary': event.phase === 'open' || event.phase === 'upcoming' }">{{ phaseLabels[event.phase] }}</span>
                 <span v-if="event.sjtuOnly" class="c-media__pill">仅限交大</span>
+                <span v-if="event.start" class="c-media__pill ml-auto font-numeric">{{ eventDateTime(event.start) }}</span>
               </div>
             </div>
             <h3 class="c-media__title"><SLink :to="eventHref(event)" class="c-stretch">{{ event.title }}</SLink></h3>
-            <p class="c-media__summary">{{ event.phase === 'open' ? `报名截止 ${eventDateTime(event.deadline)}` : event.phase === 'upcoming' ? `报名开放 ${eventDateTime(event.opens)}` : (event.sjtuOnly ? '仅限交大校内活动' : '社团公开活动') }}</p>
-            <div class="c-event-foot">
-              <span class="c-event-foot__time">{{ eventDateTime(event.start) }}</span>
-              <span>{{ event.sjtuOnly ? "仅限交大" : phaseLabels[event.phase] }}</span>
-            </div>
           </article>
         </div>
       </section>

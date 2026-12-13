@@ -173,7 +173,7 @@ test("the news list: tabs with the current one marked, the intro, cards, pager",
   // The column banner waits for Go (BE-5): the scene placeholders paint, as
   // the old pagehead_picture.html does without one.
   expect(body).toContain('src="/static/img/placeholders/section-news-light.svg"')
-  expect(body).toContain('<div class="c-pagehead__lede"><p>社区的文章栏目。</p></div>')
+  expect(body).not.toContain("c-pagehead__lede")
   expect(body).toContain('<a href="/news/" aria-current="undefined">全部</a>'.replace(" aria-current=\"undefined\"", ""))
   expect(body).toContain('<a href="/news/?category=guides" aria-current="page">攻略</a>')
   expect(body).toContain('<a href="/news/?category=notice">公告</a>')
@@ -232,10 +232,11 @@ test("the home page paints the real blocks and the member's agenda", async () =>
   expect(body).toContain('<a href="https://qm.qq.com/x" class="c-btn c-btn--secondary" rel="noopener" data-quick="qq">加入 QQ 群</a>')
   expect(body).toContain('c-feature__badge--live')
   expect(body).toContain('报名中')
-  expect(body).toContain("个人报名 · 报名截止 10.15 20:00 · 已报名 24 人")
+  expect(body).toContain("24 人")
+  expect(body).not.toContain("c-feature__facts")
   expect(body).toContain("我的安排")
   expect(body).toContain('<a href="/tournaments/3/" class="c-stretch">秋季活动</a>')
-  expect(body).toContain("活动 · 周五 20:00 · 已报名")
+  expect(body).not.toContain("活动 · 周五 20:00 · 已报名")
   expect(body).toContain('<span class="c-tag c-tag--accent">置顶</span>')
   expect(body).toContain('<a href="/teams/" class="c-btn c-btn--quiet">全部战队')
   expect(body).toContain("SJTU 校队一队</a>")

@@ -71,7 +71,6 @@ onMounted(() => {
                 <SectionHead :title="squad.name" :heading-id="'squad-title-' + squad.id" />
                 <span class="c-tag c-tag--accent">{{ squad.badge }}</span>
               </div>
-              <p class="c-group__about">{{ squad.tagline }}</p>
             </div>
             <div v-if="squad.honors.length" class="c-group__aside">
               <span v-for="honor in squad.honors" :key="honor" class="c-tag">{{ honor }}</span>
@@ -111,7 +110,6 @@ onMounted(() => {
                 <div v-if="member.heroes?.length" class="c-mcard__tags c-mcard__tags--heroes mt-4">
                   <span v-for="hero in member.heroes" :key="hero" class="c-mcard__tag">{{ hero }}</span>
                 </div>
-                <p v-if="member.note" class="c-mcard__motto">{{ member.note }}</p>
               </div>
             </li>
           </ul>
