@@ -108,7 +108,7 @@ onMounted(() => {
                     <span v-if="member.gameId" class="font-code text-sm text-white">{{ member.gameId }}</span>
                   </div>
                 </div>
-                <div v-if="member.heroes?.length" class="c-mcard__tags mt-4">
+                <div v-if="member.heroes?.length" class="c-mcard__tags c-mcard__tags--heroes mt-4">
                   <span v-for="hero in member.heroes" :key="hero" class="c-mcard__tag">{{ hero }}</span>
                 </div>
                 <p v-if="member.note" class="c-mcard__motto">{{ member.note }}</p>

@@ -36,6 +36,7 @@ watch([avatarSrc, toneKey], syncTone, { flush: "post" })
       >
     </div>
     <div class="c-mcard__wash" aria-hidden="true"></div>
+    <span class="c-mcard__no font-numeric">#{{ String(member.number).padStart(3, "0") }}</span>
     <div class="c-mcard__body">
       <div v-if="titles.length" class="c-mcard__tags">
         <span v-for="(title, index) in titles.slice(0, 3)" :key="index" class="c-mcard__tag">{{ title }}</span>
@@ -44,8 +45,8 @@ watch([avatarSrc, toneKey], syncTone, { flush: "post" })
       <SLink :to="'/members/' + member.user_id + '/'" class="c-mcard__name c-stretch">
         {{ member.nickname }}
       </SLink>
-      <p v-if="member.motto" class="c-mcard__motto" :title="member.motto">“{{ member.motto }}”</p>
       <CPlay :profile="memberPlay(member)" />
+      <p v-if="member.motto" class="c-mcard__motto" :title="member.motto">“{{ member.motto }}”</p>
     </div>
   </li>
 </template>

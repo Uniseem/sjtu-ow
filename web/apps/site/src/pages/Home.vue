@@ -41,6 +41,7 @@ function featureCover(): string {
   <main id="main" class="flex-1">
     <section class="c-hero" aria-labelledby="hero-title">
       <CPagehead section="home" :image-id="stats?.hero_image_id" image-class="c-hero__img" />
+      <div class="c-hero__emblem" aria-hidden="true"><span class="c-hero__emblem-body"></span><span class="c-hero__emblem-gear"></span></div>
       <div class="l-container c-hero__body">
         <div class="c-hero__copy">
           <h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>
@@ -48,11 +49,10 @@ function featureCover(): string {
           <div class="c-hero__actions">
             <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区<CIcon name="arrow-right" /></a>
             <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动<CIcon name="arrow-right" /></a>
-            <a href="/members/" class="c-btn c-btn--secondary">成员名录</a>
             <a v-if="stats?.qq_group_url" :href="stats.qq_group_url" class="c-btn c-btn--secondary" rel="noopener" data-quick="qq">加入 QQ 群</a>
+            <a v-else href="/members/" class="c-btn c-btn--secondary">成员名录</a>
           </div>
         </div>
-        <div class="c-hero__emblem" aria-hidden="true"><span class="c-hero__emblem-body"></span><span class="c-hero__emblem-gear"></span></div>
       </div>
       <div class="l-container c-hero__foot">
         <dl class="c-stats" aria-label="社区数字">

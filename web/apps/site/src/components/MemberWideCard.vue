@@ -37,17 +37,19 @@ watch([avatarSrc, toneKey], syncTone, { flush: "post" })
       >
     </div>
     <div class="c-mcard__wash" aria-hidden="true"></div>
-    <span class="c-mcard__no font-numeric" data-member-number>{{ String(member.number).padStart(3, "0") }}</span>
+    <span class="c-mcard__no font-numeric" data-member-number>#{{ String(member.number).padStart(3, "0") }}</span>
     <div class="c-mcard__body">
-      <SLink :to="'/members/' + member.user_id + '/'" class="c-mcard__name c-stretch">
-        {{ member.nickname }}
-      </SLink>
-      <CPlay :profile="memberPlay(member)" />
-      <div v-if="tags.length" class="c-mcard__tags">
-        <span v-for="(tag, index) in tags.slice(0, 3)" :key="index" class="c-mcard__tag">{{ tag }}</span>
-        <span v-if="tags.length > 3" class="c-mcard__more">+{{ tags.length - 3 }}</span>
+      <div class="flex flex-col gap-2 min-w-0">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <SLink :to="'/members/' + member.user_id + '/'" class="c-mcard__name c-stretch">
+            {{ member.nickname }}
+          </SLink>
+          <span v-for="(tag, index) in tags.slice(0, 2)" :key="index" class="c-mcard__tag">{{ tag }}</span>
+          <span v-if="tags.length > 2" class="c-mcard__more">+{{ tags.length - 2 }}</span>
+        </div>
+        <CPlay :profile="memberPlay(member)" />
       </div>
-      <p v-else-if="member.motto" class="c-mcard__motto" :title="member.motto">“{{ member.motto }}”</p>
+      <p v-if="member.motto" class="c-mcard__motto mt-3" :title="member.motto">“{{ member.motto }}”</p>
     </div>
   </li>
 </template>

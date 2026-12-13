@@ -14,6 +14,7 @@ const viewer = useViewer()
       <div class="c-footer__grid">
         <div>
           <BrandMark />
+          <p class="c-footer__statement">上海交通大学守望先锋玩家社区 · 在校同好自发组织与维护。</p>
         </div>
         <div class="c-footer__links">
           <nav class="c-footer__col font-nav" aria-label="社区">

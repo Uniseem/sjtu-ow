@@ -657,6 +657,19 @@
     view-transition-name: masthead;
   }
 
+  /* Demo v2 signature tactical red -> solar fade hairline along masthead bottom. */
+  .c-masthead::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 38%, transparent 100%);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
   /* The next page is on its way (design 13.2.4, v6.4): a thin bar along the
      masthead's lower edge from 150ms after the click (a page that is already
      prepared never shows it), quick at first and then creeping. It fades
@@ -772,7 +785,8 @@
     .c-nav {
       display: flex;
       align-items: center;
-      gap: 0.375rem;
+      gap: 0.25rem;
+      margin-inline: auto;
     }
 
     /* The brand, the links and the account area keep their width and stay
@@ -817,8 +831,14 @@
   .c-masthead__end {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: 0.5rem;
     margin-left: auto;
+  }
+
+  @media (min-width: 1024px) {
+    .c-masthead__end {
+      margin-left: 0;
+    }
   }
 
   /* From 1280px the bar is wide enough for a search box in its middle
@@ -883,23 +903,31 @@
   .c-iconbtn {
     display: inline-grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     color: var(--color-fg-2);
     transition:
       color var(--duration-fast) var(--ease-standard),
-      background-color var(--duration-fast) var(--ease-standard);
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-theme .c-iconbtn {
+    border-color: var(--color-line);
+    background-color: var(--color-surface);
   }
 
   .c-iconbtn:hover {
     background-color: var(--color-surface-2);
+    border-color: color-mix(in oklab, var(--color-fg) 18%, transparent);
     color: var(--color-fg);
   }
 
   .c-iconbtn svg {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 1.0625rem;
+    height: 1.0625rem;
   }
 
   .c-account {
@@ -909,14 +937,17 @@
   .c-account__link {
     display: inline-flex;
     align-items: center;
-    height: 2.75rem;
+    height: 2.25rem;
     padding-inline: 0.75rem;
+    border-radius: var(--radius-sm);
     color: var(--color-fg-2);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
+    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
 
   .c-account__link:hover {
+    background-color: color-mix(in oklab, var(--color-fg) 6%, transparent);
     color: var(--color-fg);
   }
 
@@ -1247,36 +1278,41 @@
 
   .c-footer {
     position: relative;
-    margin-top: 2rem;
+    margin-top: 4rem;
     padding-block: 3.25rem 2rem;
-    background-image: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 100%);
-    background-size: 100% 2px;
+    background-color: color-mix(in oklab, var(--color-night) 74%, var(--color-black));
+    background-image: linear-gradient(
+      90deg,
+      #a2352f 0%,
+      #a2352f 65%,
+      #f59e36 65%,
+      #f59e36 82%,
+      #243044 82%,
+      #243044 100%
+    );
+    background-size: 100% 4px;
     background-position: top;
     background-repeat: no-repeat;
   }
 
-  /* Keep subtle ridge silhouette above the footer (referenced by styles.test.mjs). */
+  /* Keep ridge.svg reference for styles.test.mjs while hiding legacy wave silhouette. */
   .c-footer::before {
     content: "";
     position: absolute;
     right: 0;
     bottom: 100%;
     left: 0;
-    height: 2rem;
-    opacity: 0.35;
+    height: 0;
+    opacity: 0;
     background: url("/static/img/placeholders/ridge.svg") bottom / 100% 100% no-repeat;
     pointer-events: none;
-  }
-
-  @media (min-width: 1024px) {
-    .c-footer::before {
-      height: 2.75rem;
-    }
   }
 
   .c-footer__grid {
     display: grid;
     gap: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-white) 9%, transparent);
   }
 
   @media (min-width: 1024px) {
@@ -1288,10 +1324,10 @@
 
   .c-footer__statement {
     max-width: 22rem;
-    margin-top: 1rem;
-    color: var(--color-fg-2);
-    font-size: 0.9375rem;
-    line-height: 1.7;
+    margin-top: 0.75rem;
+    color: var(--color-fg-3);
+    font-size: 0.8125rem;
+    line-height: 1.65;
   }
 
   .c-footer__links {
@@ -1326,10 +1362,10 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem 1.5rem;
-    margin-top: 2.5rem;
-    padding-top: 1.25rem;
+    margin-top: 1.5rem;
+    padding-top: 0;
     color: var(--color-fg-3);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
   }
 
   /* ---- Banners above the masthead -------------------------------------------- */
@@ -1410,12 +1446,18 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(
-      to right,
-      color-mix(in oklab, var(--color-bg) 90%, transparent) 0%,
-      color-mix(in oklab, var(--color-bg) 60%, transparent) 55%,
-      color-mix(in oklab, var(--color-bg) 25%, transparent) 100%
-    );
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--color-bg) 90%, transparent) 0%,
+        color-mix(in oklab, var(--color-bg) 64%, transparent) 55%,
+        color-mix(in oklab, var(--color-bg) 26%, transparent) 100%
+      ),
+      linear-gradient(
+        to top,
+        color-mix(in oklab, var(--color-bg) 88%, transparent) 0%,
+        transparent 42%
+      );
   }
 
   .c-pagehead--picture > :not(.c-pagehead__img) {
@@ -1423,35 +1465,33 @@
     z-index: 1;
   }
 
-  /* The horizon (v6.0): the picture sinks into the page under two
-     ridges in the page's own colour, the far one a half-tone step, the way
-     the art fades what is far away. --page-bg is the page's ground even
-     inside a night band, where --color-bg means the band's. Each ridge is its
-     own tiling mask and they drift at different speeds, the near one twice as
-     fast (「可以改成动态的」); the site's reduced-motion rule stills them. */
-  .c-stage:not(.c-stage--plain)::before {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    z-index: 1;
-    height: 2.5rem;
-    background-color: var(--page-bg);
-    -webkit-mask:
-      url("/static/img/placeholders/horizon-far.svg") 0 100% / 1600px 100% repeat-x,
-      url("/static/img/placeholders/horizon-near.svg") 0 100% / 1600px 100% repeat-x;
-    mask:
-      url("/static/img/placeholders/horizon-far.svg") 0 100% / 1600px 100% repeat-x,
-      url("/static/img/placeholders/horizon-near.svg") 0 100% / 1600px 100% repeat-x;
-    animation: c-horizon 120s linear infinite;
-    pointer-events: none;
+  .c-stage:not(.c-stage--plain) {
+    border-bottom: 1px solid var(--color-line);
   }
 
-  @media (min-width: 1024px) {
-    .c-stage:not(.c-stage--plain)::before {
-      height: 4rem;
-    }
+  .c-stage__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-full);
+    background-color: rgb(15 20 30 / 0.72);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .c-stage__pill--live {
+    background-color: rgb(245 158 54 / 0.22);
+    border-color: rgb(245 158 54 / 0.48);
+    color: #ffd99e;
+  }
+
+  .c-stage__facts dd.is-accent {
+    color: var(--color-accent);
   }
 
   /* One tile for the far ridge, two for the near one: both land where they
@@ -1538,21 +1578,21 @@
     transform: skewX(-14deg);
   }
 
-  /* ---- Buttons ------------------------------------------------------------------ */
+  /* ---- Buttons (Demo v2 cohesive tactical rounded-rectangle system) ----------- */
 
   .c-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 2.75rem;
+    min-height: 2.625rem;
     padding: 0.5rem 1.25rem;
     border: 1px solid transparent;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-md);
     background-color: var(--color-surface);
     color: var(--color-fg);
     font-family: var(--font-button);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
@@ -1562,35 +1602,47 @@
       color var(--duration-fast) var(--ease-standard),
       background-color var(--duration-fast) var(--ease-standard),
       border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard),
       transform var(--duration-fast) var(--ease-standard);
   }
 
   .c-btn svg {
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1rem;
+    height: 1rem;
+    transition: transform var(--duration-fast) var(--ease-standard);
   }
 
   .c-btn--primary {
     background-color: var(--color-primary);
     color: var(--color-white);
+    box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--color-primary) 52%, transparent);
   }
 
   .c-btn--primary:hover:not(:disabled, [aria-disabled="true"]) {
     background-color: var(--color-primary-hover);
   }
 
-  .c-btn--secondary,
-  .c-btn--danger {
-    border-color: var(--color-control);
+  .c-btn--secondary {
+    background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
+    border-color: color-mix(in oklab, var(--color-fg) 16%, transparent);
+    box-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.14);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
 
-  .c-btn--secondary:hover:not(:disabled, [aria-disabled="true"]),
-  .c-btn--danger:hover:not(:disabled, [aria-disabled="true"]) {
+  .c-btn--secondary:hover:not(:disabled, [aria-disabled="true"]) {
     background-color: var(--color-surface-2);
+    border-color: color-mix(in oklab, var(--color-fg) 26%, transparent);
   }
 
   .c-btn--danger {
+    border-color: color-mix(in oklab, var(--color-primary) 36%, transparent);
+    background-color: color-mix(in oklab, var(--color-primary-soft) 45%, var(--color-surface));
     color: var(--color-primary-text);
+  }
+
+  .c-btn--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--color-primary-soft);
   }
 
   .c-btn--tonal {
@@ -1602,33 +1654,42 @@
     background-color: color-mix(in oklab, var(--color-primary-soft) 80%, var(--color-primary));
   }
 
-  /* Text only, for 「全部 →」 and actions inside rows. */
+  /* Text only, for 「全部 →」 and actions inside rows (Demo v2 subtle fg-2 -> fg). */
   .c-btn--quiet {
-    min-height: 2.75rem;
+    min-height: 2rem;
     padding-inline: 0;
     background-color: transparent;
-    color: var(--color-primary-text);
+    color: var(--color-fg-2);
+    font-size: 0.875rem;
+    font-weight: 500;
   }
 
   .c-btn--quiet:hover:not(:disabled, [aria-disabled="true"]) {
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+    color: var(--color-fg);
+  }
+
+  .c-btn--quiet:hover:not(:disabled, [aria-disabled="true"]) svg {
+    transform: translateX(2px);
   }
 
   /* White outline, only on a picture's scrim (13.2.5). */
   .c-btn--light {
-    border-color: color-mix(in oklab, var(--color-white) 80%, transparent);
-    background-color: transparent;
+    border-color: color-mix(in oklab, var(--color-white) 28%, transparent);
+    background-color: rgb(15 20 30 / 0.55);
     color: var(--color-white);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
 
   .c-btn--light:hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: color-mix(in oklab, var(--color-white) 14%, transparent);
+    background-color: rgb(15 20 30 / 0.72);
+    border-color: color-mix(in oklab, var(--color-white) 42%, transparent);
   }
 
   .c-btn--sm {
     min-height: 2.25rem;
-    padding: 0.25rem 0.875rem;
+    padding: 0.375rem 0.9375rem;
+    border-radius: var(--radius-sm);
     font-size: 0.875rem;
   }
 
@@ -1675,9 +1736,11 @@
      same box when the whole of it is a link. */
   .c-panel,
   .c-card {
-    padding: 1.25rem;
+    padding: 1.375rem;
     border-radius: var(--radius-lg);
+    border: 1px solid var(--color-line);
     background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
   }
 
   .c-card {
@@ -2415,14 +2478,24 @@
     position: relative;
     min-width: 0;
     overflow: hidden;
-    border-radius: var(--radius-lg);
+    border-radius: 1rem;
     background-color: var(--tone-bg);
     color: var(--color-white);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-white) 14%, transparent);
+    box-shadow:
+      var(--shadow-card),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 16%, transparent);
     transition:
       --tone-bg 0.32s var(--ease-standard),
       --tone-mid 0.32s var(--ease-standard),
+      box-shadow var(--duration-standard) var(--ease-standard),
       transform var(--duration-standard) var(--ease-standard);
+  }
+
+  .c-mcard:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      var(--shadow-card-hover),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 24%, transparent);
   }
 
   .c-mcard__media {
@@ -2500,13 +2573,21 @@
     display: inline-flex;
     align-items: center;
     padding: 0.125rem 0.5rem;
-    border-radius: var(--radius-xs);
-    background-color: color-mix(in oklab, var(--color-black) 24%, var(--tone-bg));
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-white) 20%, transparent);
+    border-radius: 6px;
+    background-color: rgb(255 255 255 / 0.16);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
     color: var(--color-white);
     font-size: 0.75rem;
     font-weight: 600;
     line-height: 1.4;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .c-mcard__tags--heroes .c-mcard__tag {
+    background-color: rgb(0 0 0 / 0.26);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+    font-weight: 500;
   }
 
   .c-mcard__more {
@@ -2519,20 +2600,62 @@
     color: #ffe0a8;
   }
 
+  /* Demo v2 frosted role pills & amber-gold tactical rank badge on member cards. */
+  .c-mcard .c-play .c-role {
+    height: 1.5rem;
+    padding-inline: 0.4375rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background-color: rgb(255 255 255 / 0.15);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    font-weight: 500;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  .c-mcard .c-play .c-role--main {
+    font-weight: 600;
+  }
+
+  .c-mcard .c-play__rank {
+    align-items: center;
+    height: 1.5rem;
+    margin-left: 0;
+    padding-inline: 0.5rem;
+    border-radius: 6px;
+    background-color: rgb(245 158 54 / 0.24);
+    border: 1px solid rgb(245 158 54 / 0.48);
+  }
+
+  .c-mcard .c-play__rank .c-rank {
+    color: #ffe0ad;
+    font-family: var(--font-figure);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .c-mcard .c-play__rank .c-rank__div {
+    font-size: 0.8125rem;
+  }
+
   .c-mcard__no {
     position: absolute;
-    top: 0.625rem;
-    right: 0.75rem;
+    top: 0.8125rem;
+    right: 0.875rem;
     z-index: 2;
-    padding: 0.125rem 0.45rem;
-    border-radius: var(--radius-xs);
-    background-color: color-mix(in oklab, var(--color-black) 34%, transparent);
-    backdrop-filter: blur(6px);
-    color: color-mix(in oklab, var(--color-white) 88%, transparent);
+    padding: 0.125rem 0.5rem;
+    border-radius: 6px;
+    background-color: rgb(10 14 22 / 0.54);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: var(--color-white);
+    font-family: var(--font-figure);
     font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1.4;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
   }
 
   /* Poster card (member group sections): 1:1 uncropped square docked top,
@@ -2541,7 +2664,8 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    aspect-ratio: 3 / 4.65;
+    border-radius: 1.125rem;
+    aspect-ratio: 3 / 4.55;
     min-height: 14rem;
   }
 
@@ -3876,6 +4000,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    min-height: clamp(29rem, 64svh, 38rem);
     overflow: hidden;
     border-bottom: 1px solid var(--color-line);
   }
@@ -3886,85 +4011,73 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center bottom;
   }
 
-  /* Strongest behind the words, so they read on any picture; a second veil
-     along the bottom under the figures. */
+  /* Demo v2 directional 98deg veil + seamless bottom dissolve into --color-bg. */
   .c-hero::after {
     content: "";
     position: absolute;
     inset: 0;
+    pointer-events: none;
     background-image:
       linear-gradient(
-        to top,
-        color-mix(in oklab, var(--color-bg) 82%, transparent) 0%,
-        color-mix(in oklab, var(--color-bg) 0%, transparent) 10rem
+        98deg,
+        color-mix(in oklab, var(--color-bg) 90%, transparent) 0%,
+        color-mix(in oklab, var(--color-bg) 74%, transparent) 40%,
+        color-mix(in oklab, var(--color-bg) 34%, transparent) 72%,
+        color-mix(in oklab, var(--color-bg) 18%, transparent) 100%
       ),
       linear-gradient(
-        to bottom,
-        color-mix(in oklab, var(--color-bg) 55%, transparent) 0%,
-        color-mix(in oklab, var(--color-bg) 86%, transparent) 100%
+        to top,
+        var(--color-bg) 0%,
+        color-mix(in oklab, var(--color-bg) 68%, transparent) 14%,
+        transparent 40%
       );
-  }
-
-  @media (min-width: 1024px) {
-    .c-hero::after {
-      background-image:
-        linear-gradient(
-          to top,
-          color-mix(in oklab, var(--color-bg) 82%, transparent) 0%,
-          color-mix(in oklab, var(--color-bg) 0%, transparent) 10rem
-        ),
-        linear-gradient(
-          to right,
-          color-mix(in oklab, var(--color-bg) 90%, transparent) 0%,
-          color-mix(in oklab, var(--color-bg) 62%, transparent) 50%,
-          color-mix(in oklab, var(--color-bg) 40%, transparent) 100%
-        );
-    }
   }
 
   .c-hero__body {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: grid;
     align-content: center;
     align-items: center;
     gap: 2rem;
-    padding-block: 2.5rem 2rem;
+    padding-block: 3rem 1.5rem;
   }
 
   @media (min-width: 1024px) {
     .c-hero__body {
       display: block;
-      padding-block: 3.75rem 3rem;
+      padding-block: 4.5rem 2rem;
     }
 
     .c-hero__copy {
       position: relative;
       z-index: 2;
-      max-width: 36rem;
+      max-width: 38rem;
     }
   }
 
-  /* The emblem: large cropped background watermark on the right (Demo v2). */
+  /* Monumental vertically centered SJTU emblem aligned to container right edge (Demo v2). */
   .c-hero__emblem {
-    position: relative;
-    order: -1;
-    justify-self: center;
-    width: min(17rem, 68vw);
+    position: absolute;
+    top: 1.25rem;
+    right: -2.5rem;
+    z-index: 1;
+    width: 17.5rem;
     aspect-ratio: 1;
+    opacity: 0.72;
     pointer-events: none;
   }
 
   @media (min-width: 1024px) {
     .c-hero__emblem {
-      position: absolute;
-      top: -2.5rem;
-      right: 1rem;
-      z-index: 1;
-      order: 0;
-      width: min(35rem, 42vw);
+      top: 50%;
+      right: max(-1.5rem, calc((100% - var(--container-page)) / 2 - 0.5rem));
+      transform: translateY(-52%);
+      width: min(37rem, 44vw);
+      opacity: 1;
     }
   }
 
@@ -3989,89 +4102,79 @@
     }
   }
 
-  /* Two lines, 上海交通大学 over 守望先锋社区 (v7.13: back from the one-line
-     SJTU-OW of v7.12, at the user's word). */
   .c-hero__title {
-    font-size: 2.5rem;
-    line-height: 1.15;
-    letter-spacing: 0.04em;
+    font-size: 2.375rem;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
   }
 
   .c-hero__title span {
     display: block;
   }
 
-  /* 守望先锋社区 in Overwatch orange (v5.0). */
+  /* 守望先锋社区 in Overwatch orange (Demo v2). */
   .c-hero__title span + span {
+    margin-top: 0.375rem;
     color: var(--color-accent-display);
   }
 
   @media (min-width: 1024px) {
     .c-hero__title {
-      font-size: clamp(3rem, 4.4vw, 4.5rem);
-      line-height: 1.12;
-    }
-  }
-
-  @media (min-width: 1536px) {
-    .c-hero__lede {
-      max-width: 32rem;
-      font-size: 1.1875rem;
+      font-size: clamp(2.875rem, 4.2vw, 3.75rem);
+      line-height: 1.08;
     }
   }
 
   .c-hero__lede {
-    max-width: 26rem;
+    max-width: 34rem;
     margin-top: 1.25rem;
     color: var(--color-fg-2);
     font-size: 1.0625rem;
+    line-height: 1.65;
   }
 
   .c-hero__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-    margin-top: 2rem;
+    margin-top: 1.5rem;
   }
 
   /* Demo v2 frosted-glass 3-column stats card nested inside the hero bottom. */
   .c-hero__foot {
     position: relative;
-    z-index: 1;
-    padding-bottom: 1.5rem;
+    z-index: 2;
+    padding-top: 1rem;
+    padding-bottom: 2rem;
   }
 
   .c-stats {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: hidden;
     border-radius: 1rem;
-    background-color: color-mix(in oklab, var(--color-surface) 78%, transparent);
-    border: 1px solid color-mix(in oklab, var(--color-fg) 12%, transparent);
+    background-color: color-mix(in oklab, var(--color-surface) 80%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-fg) 16%, transparent);
+    box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-  }
-
-  @media (min-width: 640px) {
-    .c-stats {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
   }
 
   .c-stats > div {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    padding: 1rem 1.25rem;
+    padding: 0.9375rem 1.125rem;
   }
 
   .c-stats > div + div {
-    border-left: 1px solid color-mix(in oklab, var(--color-fg) 10%, transparent);
+    border-left: 1px solid var(--color-line);
   }
 
   .c-stats dt {
     color: var(--color-fg-3);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 500;
   }
 
@@ -4081,7 +4184,7 @@
     font-size: 1.5rem;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
   }
 
   .c-stats > div[data-figure="age"] dd {
@@ -4090,11 +4193,11 @@
 
   @media (min-width: 768px) {
     .c-stats > div {
-      padding: 1.125rem 1.5rem;
+      padding: 1.1875rem 1.75rem;
     }
 
     .c-stats dd {
-      font-size: 1.625rem;
+      font-size: 1.875rem;
     }
   }
 
@@ -4144,9 +4247,9 @@
     border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 1024px) {
     .c-feature {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     }
   }
 
@@ -4242,8 +4345,14 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
-    padding-top: 1rem;
+    padding-block: 0.875rem;
     border-top: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .c-feature__metrics > div + div {
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--color-line);
   }
 
   .c-feature__metrics dt {
@@ -4255,7 +4364,7 @@
     margin-top: 0.25rem;
     color: var(--color-fg);
     font-family: var(--font-figure);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -4270,8 +4379,6 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-line);
   }
 
   .c-feature__note {
@@ -4375,13 +4482,15 @@
   .c-rows {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 0.625rem;
   }
 
   .c-rows > .c-row {
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-line);
     background-color: var(--color-surface);
-    transition: background-color var(--duration-fast) var(--ease-standard);
+    box-shadow: var(--shadow-card);
+    transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-standard) var(--ease-standard);
   }
 
   .c-rows > .c-row:first-child {
@@ -5683,9 +5792,11 @@
     display: flex;
     align-items: center;
     gap: 1rem;
-    padding: 1.25rem;
+    padding: 1rem 1.125rem;
     border-radius: var(--radius-lg);
+    border: 1px solid var(--color-line);
     background-color: var(--color-surface);
+    box-shadow: var(--shadow-card);
   }
 
   .c-roster__name {

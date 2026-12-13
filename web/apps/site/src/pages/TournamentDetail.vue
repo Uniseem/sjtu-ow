@@ -41,10 +41,10 @@ async function refresh(): Promise<void> {
       <img class="c-stage__img" :src="eventCover(tournament.id, tournament.cover_image_id || page.default_cover_image_id)" width="2400" height="900" alt="">
       <div class="l-container l-container--narrow c-stage__body">
         <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/tournaments/">活动</a><span class="c-crumbs__sep">/</span><span>{{ tournament.title }}</span></nav>
-        <p class="c-stage__tags"><span :class="['c-status', { 'c-status--live': page.phase === 'open', 'c-status--info': page.phase === 'upcoming' }]">{{ page.phase_label }}</span><span v-if="tournament.sjtu_only" class="c-tag">仅限交大</span></p>
+        <p class="c-stage__tags"><span class="c-stage__pill" :class="{ 'c-stage__pill--live': page.phase === 'open' }"><span v-if="page.phase === 'open'" class="c-live-dot" aria-hidden="true"></span>{{ page.phase_label }}</span><span v-if="tournament.sjtu_only" class="c-tag">仅限交大</span></p>
         <h1 class="c-stage__title">{{ tournament.title }}</h1>
         <p v-if="tournament.summary" class="c-stage__lede">{{ tournament.summary }}</p>
-        <dl class="c-stage__facts" data-key-facts><div v-if="page.phase === 'upcoming' && tournament.registration_opens_at"><dt>报名开放</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_opens_at) }}</dd></div><div><dt>报名截止</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_closes_at) }}</dd></div><div><dt>活动时间</dt><dd class="font-numeric">{{ eventDateTime(tournament.starts_at) }}</dd></div><div><dt>已报名</dt><dd>{{ page.pool?.total || 0 }} 人</dd></div></dl>
+        <dl class="c-stage__facts" data-key-facts><div v-if="page.phase === 'upcoming' && tournament.registration_opens_at"><dt>报名开放</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_opens_at) }}</dd></div><div><dt>报名截止</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_closes_at) }}</dd></div><div><dt>活动时间</dt><dd class="font-numeric">{{ eventDateTime(tournament.starts_at) }}</dd></div><div><dt>已报名</dt><dd class="font-numeric is-accent">{{ page.pool?.total || 0 }} 人</dd></div></dl>
       </div>
     </header>
     <div class="l-container l-container--narrow l-section">
@@ -52,7 +52,7 @@ async function refresh(): Promise<void> {
       <p v-if="error" class="c-notice c-notice--warn" role="status">{{ error }}</p>
       <div :class="page.articles?.length ? 'l-split' : 'flex flex-col gap-12'"><div class="flex min-w-0 flex-col gap-12">
         <section class="c-panel" aria-label="报名"><TournamentActions :page="page" @changed="refresh" /></section>
-        <section v-if="page.body_html" aria-labelledby="t-rules"><SectionHead title="活动说明" heading-id="t-rules" /><div class="c-prose l-prose" v-html="page.body_html" /></section>
+        <section v-if="page.body_html" aria-labelledby="t-rules"><SectionHead title="活动说明" heading-id="t-rules" /><div class="c-panel"><div class="c-prose l-prose" v-html="page.body_html" /></div></section>
         <section v-if="page.pool" aria-labelledby="t-pool"><SectionHead title="报名名单" heading-id="t-pool" />
           <ul v-if="page.pool.entries.length" class="c-roster mt-4" data-pool><li v-for="entry in page.pool.entries" :key="entry.signup_id" class="c-roster__item"><CAvatar :person="{ id: entry.user_id, nickname: entry.nickname, avatar_image_id: entry.avatar_image_id, default_avatar_url: heroAvatarPlaceholder(entry.user_id) }" size="md" /><span class="min-w-0"><span class="c-roster__name" :title="entry.nickname">{{ entry.nickname }}</span><span class="mt-1.5 block"><CRoleIcon :tank="entry.roles.includes('tank')" :damage="entry.roles.includes('damage')" :support="entry.roles.includes('support')" /></span></span></li></ul><p v-else class="mt-4 text-fg-2">还没有人报名。</p>
         </section>
