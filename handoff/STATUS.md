@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 320 本地完成并推送（首页首屏精确占满一屏 100svh：扣除 65px 吸顶顶栏后 Hero min-height 设为 max(34rem, calc(100svh - 4rem - 1px))，左侧标题按钮区垂直居中、右侧旋转交大齿轮大校徽按满屏舞台自适应放大居中，900p/1080p 视口零像素误差贴合首屏底沿，暂未部署）；正式站当前运行 312-e19ec16。
-round: 320-f-fullscreen-home-hero（已完成并推送，自查通过，未部署）
-next_frontend: 313–320 官网视觉体系升级、功能大减法、全站细节统一与首页精确满屏首屏已完成本地整组、真浏览器与多分辨率视口实图验收；待用户决定何时部署至 BeroHost-DE。
+milestone: 321 本地完成并推送（全站部件升级为《守望先锋》官网级硬朗 HUD 战术几何风格：45° 对角斜切按钮与筛选器、高能守望亮橙主行动按钮与斜向扫光、满高顶栏斜切发光激活横杠、延伸战术基准线区块头、3–4px 硬朗战术卡片/英雄名录外框与 -10deg 斜切角标，保持交大红品牌/校徽/筛选器融合权重与首页 100svh 精确满屏，暂未部署）；正式站当前运行 312-e19ec16。
+round: 321-f-ow-official-tactical-ui（已完成并推送，自查通过，未部署）
+next_frontend: 313–321 官网视觉体系升级、功能大减法、全站细节统一、首页精确满屏与守望官网级硬朗战术部件已完成本地整组、真浏览器与实机预览验收；待用户审阅本地预览并决定何时部署至 BeroHost-DE。
 next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
 updated: 2026-12-13
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**321 本地完成、自查通过（未部署）**。按用户拍板的《守望先锋》官网级硬朗战术 UI 升级方案（全选 4 类部件 +「交大红 × 守望橙融合」权重），先行更新 `docs/design-next.md`，随后重构全站核心部件几何语言：品牌标志、旋转交大齿轮大校徽与 `.c-tabs` 选中态保留交大红（`--color-primary`），核心行动按钮 `.c-btn--primary`（加入社区、查看详情、报名、注册）采用 OW 官网高能守望亮橙渐变（`#f06414 → #cf4308`，底色对白字对比度 `4.68:1`）配悬停斜向扫光；全站按钮、筛选器与主题钮改用 45° 对角斜切几何（`clip-path` + `::before` 均匀 `1px` 六边形战术边框）；顶栏 `.c-nav` 升级为 `4rem` 满高 HUD 导航项与 `-18deg` 斜切 `3px` 守望亮橙发光底横杠；`.c-sectionhead` 升级为双斜切标识、`800` 字重标题与中部延伸 `1px` 战术基准线；新闻/活动/主打活动/Hero 统计舱与成员/战队英雄名录卡统一收紧为 `3–4px` 硬朗微锐角外框、悬停守望橙锁定底边（`inset 0 -3px 0 var(--color-accent)`）、`-10deg` 斜切平行四边形封面/编号角标及 `2px` 锐角职责/琥珀金段位铭牌。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）、`impeccable detect --json --changed`（`[]`）及 `http://127.0.0.1:3000/` 8 视图实机截图（`heroBottom: 900 === innerHeight`、`inlineStyles: 0`、`overflow: false`）全部通过。见 [321 报告](rounds/321-f-ow-official-tactical-ui/report.md)。
 
 **320 本地完成、自查通过（未部署）**。按用户「首页刚好占满一个屏幕」要求，将首页 `.c-hero` 高度升级为扣除 `4rem + 1px` 吸顶顶栏后的精确满屏 `max(34rem, calc(100svh - 4rem - 1px))`，左侧 `.c-hero__body` 设为弹性垂直居中并将主标题字号提升至 `clamp(3.125rem, 4.6vw, 4.25rem)`，右侧大校徽放大至 `min(45rem, 45vw, calc(100svh - 9.5rem))` 居中舒展，底部毛玻璃统计卡底边距按 `svh` 自适应。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）及 `1440×900`（`heroBottom: 900`）、`1920×1080`（`heroBottom: 1080`）首屏视口截图实测零像素误差通过。见 [320 报告](rounds/320-f-fullscreen-home-hero/report.md)。
 

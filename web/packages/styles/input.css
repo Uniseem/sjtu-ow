@@ -65,7 +65,10 @@
   --color-on-primary-soft: #6f201b;
   --color-ok: #2f6f4e;
   --color-ok-soft: #dcece2;
-  /* Overwatch solar orange: crisp display & accessible text tokens. */
+  /* Overwatch solar & high-energy CTA flame orange tokens (321: >= 4.6:1 white contrast on base). */
+  --color-cta: #cf4308;
+  --color-cta-top: #f06414;
+  --color-cta-hover: #e04f0c;
   --color-accent: #e07b18;
   --color-accent-text: #944d06;
   --color-accent-display: #c85a11;
@@ -94,10 +97,10 @@
   --color-on-toast: #eef2f8;
 
   --radius-*: initial;
-  --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 14px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
   --radius-full: 999px;
 
   --shadow-*: initial;
@@ -155,6 +158,9 @@
     --color-on-primary-soft: #fbd1cc;
     --color-ok: #78cc99;
     --color-ok-soft: #172b23;
+    --color-cta: #cf4308;
+    --color-cta-top: #f46b1a;
+    --color-cta-hover: #e2560e;
     --color-accent: #f79e2e;
     --color-accent-text: #f8b458;
     --color-accent-display: #f99e1a;
@@ -775,6 +781,7 @@
   .c-brand__mark {
     width: 2rem;
     height: 2rem;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
   }
 
   .c-nav {
@@ -784,8 +791,9 @@
   @media (min-width: 1024px) {
     .c-nav {
       display: flex;
-      align-items: center;
-      gap: 0.25rem;
+      align-self: stretch;
+      align-items: stretch;
+      gap: 0.125rem;
       margin-inline: auto;
     }
 
@@ -805,27 +813,58 @@
     }
   }
 
+  /* OW official HUD full-height navigation item with slanted bottom energy bar (321). */
   .c-nav a {
     position: relative;
     display: inline-flex;
     align-items: center;
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-sm);
+    padding-inline: 1rem;
     color: var(--color-fg-2);
     font-size: 0.9375rem;
-    font-weight: 500;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-nav a::after {
+    content: "";
+    position: absolute;
+    right: 0.625rem;
+    bottom: 0;
+    left: 0.625rem;
+    height: 3px;
+    background: linear-gradient(90deg, var(--color-cta-top) 0%, var(--color-accent) 100%);
+    transform: skewX(-18deg) scaleX(0);
+    transform-origin: center;
+    opacity: 0;
+    transition:
+      transform var(--duration-standard) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+    pointer-events: none;
   }
 
   .c-nav a:hover {
     color: var(--color-fg);
-    background-color: color-mix(in oklab, var(--color-fg) 6%, transparent);
+    background: linear-gradient(0deg, color-mix(in oklab, var(--color-fg) 7%, transparent) 0%, transparent 72%);
+  }
+
+  .c-nav a:hover::after {
+    opacity: 0.5;
+    transform: skewX(-18deg) scaleX(0.68);
   }
 
   .c-nav a[aria-current="page"] {
-    background-color: var(--color-primary-soft);
-    color: var(--color-on-primary-soft);
-    font-weight: 600;
+    background: linear-gradient(0deg, color-mix(in oklab, var(--color-accent) 17%, transparent) 0%, transparent 74%);
+    color: var(--color-fg);
+    font-weight: 700;
+  }
+
+  .c-nav a[aria-current="page"]::after {
+    opacity: 1;
+    transform: skewX(-18deg) scaleX(1);
+    box-shadow: 0 -2px 12px color-mix(in oklab, var(--color-accent) 68%, transparent);
   }
 
   .c-masthead__end {
@@ -901,6 +940,7 @@
   }
 
   .c-iconbtn {
+    position: relative;
     display: inline-grid;
     place-items: center;
     width: 2.25rem;
@@ -915,14 +955,38 @@
   }
 
   .c-theme .c-iconbtn {
-    border-color: var(--color-line);
+    --icon-cut: 6px;
+    --icon-cut-in: calc(var(--icon-cut) - 0.586px);
+    isolation: isolate;
+    border: 0;
+    border-radius: 0;
+    background-color: color-mix(in oklab, var(--color-fg) 18%, var(--color-line));
+    clip-path: polygon(var(--icon-cut) 0, 100% 0, 100% calc(100% - var(--icon-cut)), calc(100% - var(--icon-cut)) 100%, 0 100%, 0 var(--icon-cut));
+  }
+
+  .c-theme .c-iconbtn::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
     background-color: var(--color-surface);
+    clip-path: polygon(var(--icon-cut-in) 0, 100% 0, 100% calc(100% - var(--icon-cut-in)), calc(100% - var(--icon-cut-in)) 100%, 0 100%, 0 var(--icon-cut-in));
+    transition: background-color var(--duration-fast) var(--ease-standard);
   }
 
   .c-iconbtn:hover {
     background-color: var(--color-surface-2);
     border-color: color-mix(in oklab, var(--color-fg) 18%, transparent);
     color: var(--color-fg);
+  }
+
+  .c-theme .c-iconbtn:hover {
+    background-color: var(--color-accent);
+    color: var(--color-fg);
+  }
+
+  .c-theme .c-iconbtn:hover::before {
+    background-color: var(--color-surface-2);
   }
 
   .c-iconbtn svg {
@@ -935,19 +999,21 @@
   }
 
   .c-account__link {
+    position: relative;
     display: inline-flex;
     align-items: center;
     height: 2.25rem;
     padding-inline: 0.75rem;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     color: var(--color-fg-2);
     font-size: 0.875rem;
     font-weight: 600;
+    letter-spacing: 0.02em;
     transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
 
   .c-account__link:hover {
-    background-color: color-mix(in oklab, var(--color-fg) 6%, transparent);
+    background-color: color-mix(in oklab, var(--color-fg) 7%, transparent);
     color: var(--color-fg);
   }
 
@@ -1474,20 +1540,27 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-full);
-    background-color: rgb(15 20 30 / 0.72);
-    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 2px;
+    background-color: rgb(12 16 24 / 0.82);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    transform: skewX(-10deg);
     color: var(--color-white);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
 
   .c-stage__pill--live {
-    background-color: rgb(245 158 54 / 0.22);
-    border-color: rgb(245 158 54 / 0.48);
-    color: #ffd99e;
+    background-color: rgb(245 158 54 / 0.24);
+    border-color: rgb(245 158 54 / 0.56);
+    color: #ffe0a8;
+  }
+
+  .c-stage__tags .c-tag {
+    border-radius: 2px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    transform: skewX(-10deg);
   }
 
   .c-stage__facts dd.is-accent {
@@ -1507,10 +1580,10 @@
     }
   }
 
-  /* The ridge is the edge now; no rule under it. */
+  /* Crisp flat structural bottom rule on banner stages (318/321). */
   .c-pagehead--picture,
   .c-stage:not(.c-stage--plain) {
-    border-bottom: 0;
+    border-bottom: 1px solid var(--color-line);
   }
 
   .c-pagehead__row {
@@ -1544,56 +1617,91 @@
     gap: 0.75rem;
   }
 
+  /* OW official heavy geometric section header + extending middle HUD baseline (321). */
   .c-sectionhead {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1.25rem;
+    gap: 0.625rem 1.125rem;
+    margin-bottom: 1.375rem;
   }
 
-  /* Tactical dual-slash mark before section titles (313: SJTU crimson + OW solar). */
   .c-sectionhead > h2 {
+    order: 1;
     display: inline-flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
 
   .c-sectionhead > h2::before {
     content: "";
     flex: none;
-    width: 0.6875rem;
-    height: 1.125rem;
-    border-radius: 1.5px;
+    width: 0.75rem;
+    height: 1.1875rem;
+    border-radius: 1px;
     background: linear-gradient(
       90deg,
       var(--color-primary) 0%,
-      var(--color-primary) 56%,
-      transparent 56%,
-      transparent 72%,
-      var(--color-accent) 72%,
+      var(--color-primary) 54%,
+      transparent 54%,
+      transparent 70%,
+      var(--color-cta-top) 70%,
       var(--color-accent) 100%
     );
-    transform: skewX(-14deg);
+    transform: skewX(-16deg);
   }
 
-  /* ---- Buttons (Demo v2 cohesive tactical rounded-rectangle system) ----------- */
+  .c-sectionhead::after {
+    content: "";
+    order: 2;
+    flex: 1 1 3rem;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--color-fg) 20%, var(--color-line)) 0%,
+      var(--color-line) 78%,
+      transparent 100%
+    );
+  }
+
+  .c-sectionhead > :not(h2) {
+    order: 3;
+    flex-shrink: 0;
+  }
+
+  /* ---- Buttons (321: OW official 45deg chamfered tactical plates & flame-orange CTA) */
 
   .c-btn {
+    --btn-cut: 9px;
+    --btn-cut-in: calc(var(--btn-cut) - 0.586px);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.625rem;
-    padding: 0.5rem 1.25rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-md);
+    padding: 0.5rem 1.3125rem;
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(
+      var(--btn-cut) 0,
+      100% 0,
+      100% calc(100% - var(--btn-cut)),
+      calc(100% - var(--btn-cut)) 100%,
+      0 100%,
+      0 var(--btn-cut)
+    );
     background-color: var(--color-surface);
     color: var(--color-fg);
     font-family: var(--font-button);
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
@@ -1601,8 +1709,8 @@
     transition:
       color var(--duration-fast) var(--ease-standard),
       background-color var(--duration-fast) var(--ease-standard),
-      border-color var(--duration-fast) var(--ease-standard),
       box-shadow var(--duration-fast) var(--ease-standard),
+      filter var(--duration-fast) var(--ease-standard),
       transform var(--duration-fast) var(--ease-standard);
   }
 
@@ -1612,36 +1720,96 @@
     transition: transform var(--duration-fast) var(--ease-standard);
   }
 
+  /* Core CTA: Overwatch official flame-orange gradient + specular sweep (--color-cta >= 4.6:1 contrast). */
   .c-btn--primary {
-    background-color: var(--color-primary);
+    background-color: var(--color-cta);
+    background-image: linear-gradient(180deg, var(--color-cta-top) 0%, var(--color-cta) 100%);
     color: var(--color-white);
-    box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--color-primary) 52%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.34),
+      inset 0 -2px 0 rgb(0 0 0 / 0.24);
+  }
+
+  .c-btn--primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      108deg,
+      transparent 18%,
+      rgb(255 255 255 / 0.28) 50%,
+      transparent 82%
+    );
+    transform: translateX(-130%);
+    transition: transform 340ms var(--ease-standard);
+    pointer-events: none;
   }
 
   .c-btn--primary:hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--color-primary-hover);
+    background-color: var(--color-cta-hover);
+    filter: brightness(1.06);
   }
 
+  .c-btn--primary:hover:not(:disabled, [aria-disabled="true"])::after {
+    transform: translateX(130%);
+  }
+
+  .c-btn--primary:hover:not(:disabled, [aria-disabled="true"]) svg {
+    transform: translateX(2px);
+  }
+
+  /* Secondary / tactical HUD plate: continuous 1px 6-sided chamfered rim via ::before. */
   .c-btn--secondary {
-    background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
-    border-color: color-mix(in oklab, var(--color-fg) 16%, transparent);
-    box-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.14);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background-color: color-mix(in oklab, var(--color-fg) 22%, var(--color-line));
+    color: var(--color-fg);
+  }
+
+  .c-btn--secondary::before,
+  .c-btn--danger::before,
+  .c-btn--light::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    clip-path: polygon(
+      var(--btn-cut-in) 0,
+      100% 0,
+      100% calc(100% - var(--btn-cut-in)),
+      calc(100% - var(--btn-cut-in)) 100%,
+      0 100%,
+      0 var(--btn-cut-in)
+    );
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-btn--secondary::before {
+    background-color: color-mix(in oklab, var(--color-surface) 92%, var(--color-bg));
   }
 
   .c-btn--secondary:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--color-accent);
+    color: var(--color-fg);
+  }
+
+  .c-btn--secondary:hover:not(:disabled, [aria-disabled="true"])::before {
     background-color: var(--color-surface-2);
-    border-color: color-mix(in oklab, var(--color-fg) 26%, transparent);
   }
 
   .c-btn--danger {
-    border-color: color-mix(in oklab, var(--color-primary) 36%, transparent);
-    background-color: color-mix(in oklab, var(--color-primary-soft) 45%, var(--color-surface));
+    background-color: color-mix(in oklab, var(--color-primary) 48%, transparent);
     color: var(--color-primary-text);
   }
 
+  .c-btn--danger::before {
+    background-color: color-mix(in oklab, var(--color-primary-soft) 45%, var(--color-surface));
+  }
+
   .c-btn--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--color-primary);
+  }
+
+  .c-btn--danger:hover:not(:disabled, [aria-disabled="true"])::before {
     background-color: var(--color-primary-soft);
   }
 
@@ -1654,42 +1822,48 @@
     background-color: color-mix(in oklab, var(--color-primary-soft) 80%, var(--color-primary));
   }
 
-  /* Text only, for 「全部 →」 and actions inside rows (Demo v2 subtle fg-2 -> fg). */
+  /* Text only, for 「全部 →」 and actions inside rows (OW HUD link accent on hover). */
   .c-btn--quiet {
     min-height: 2rem;
     padding-inline: 0;
+    clip-path: none;
+    overflow: visible;
     background-color: transparent;
     color: var(--color-fg-2);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .c-btn--quiet:hover:not(:disabled, [aria-disabled="true"]) {
-    color: var(--color-fg);
+    color: var(--color-accent-display);
   }
 
   .c-btn--quiet:hover:not(:disabled, [aria-disabled="true"]) svg {
-    transform: translateX(2px);
+    transform: translateX(3px);
   }
 
-  /* White outline, only on a picture's scrim (13.2.5). */
+  /* White outline chamfered plate on a picture's dark scrim (13.2.5). */
   .c-btn--light {
-    border-color: color-mix(in oklab, var(--color-white) 28%, transparent);
-    background-color: rgb(15 20 30 / 0.55);
+    background-color: rgb(255 255 255 / 0.34);
     color: var(--color-white);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+  }
+
+  .c-btn--light::before {
+    background-color: rgb(15 20 30 / 0.68);
   }
 
   .c-btn--light:hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: rgb(15 20 30 / 0.72);
-    border-color: color-mix(in oklab, var(--color-white) 42%, transparent);
+    background-color: var(--color-accent);
+  }
+
+  .c-btn--light:hover:not(:disabled, [aria-disabled="true"])::before {
+    background-color: rgb(15 20 30 / 0.84);
   }
 
   .c-btn--sm {
+    --btn-cut: 7px;
     min-height: 2.25rem;
-    padding: 0.375rem 0.9375rem;
-    border-radius: var(--radius-sm);
+    padding: 0.375rem 1rem;
     font-size: 0.875rem;
   }
 
@@ -1707,6 +1881,7 @@
     color: var(--color-fg-3);
     opacity: 0.7;
     transform: none;
+    filter: none;
   }
 
   .c-btn:active:not(:disabled, [aria-disabled="true"]) {
@@ -1715,7 +1890,9 @@
 
   .c-btn--primary:disabled,
   .c-btn--primary[aria-disabled="true"] {
+    background-image: none;
     background-color: var(--color-surface-2);
+    box-shadow: none;
     color: var(--color-fg-3);
     opacity: 1;
   }
@@ -2248,6 +2425,10 @@
     margin-bottom: 0;
   }
 
+  .c-group__head .c-sectionhead::after {
+    display: none;
+  }
+
   .c-group__about {
     max-width: 44rem;
     margin: 0;
@@ -2456,20 +2637,22 @@
     }
   }
 
+  /* OW Heroes-Roster tactical slanted index plate & sharp industrial card frame (321). */
   .c-mcard__slot {
     position: absolute;
-    top: 0.875rem;
-    right: 0.875rem;
+    top: 0.75rem;
+    right: 0.75rem;
     z-index: 3;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(10 14 22 / 0.58);
-    border: 1px solid rgb(255 255 255 / 0.18);
+    padding: 0.125rem 0.5625rem;
+    border-radius: 2px;
+    background-color: rgb(10 14 22 / 0.76);
+    border: 1px solid rgb(247 158 46 / 0.44);
     color: var(--color-white);
     font-family: var(--font-figure);
     font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.3;
+    transform: skewX(-10deg);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
@@ -2478,12 +2661,12 @@
     position: relative;
     min-width: 0;
     overflow: hidden;
-    border-radius: 1rem;
+    border-radius: var(--radius-md);
     background-color: var(--tone-bg);
     color: var(--color-white);
     box-shadow:
       var(--shadow-card),
-      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 16%, transparent);
+      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 18%, transparent);
     transition:
       --tone-bg 0.32s var(--ease-standard),
       --tone-mid 0.32s var(--ease-standard),
@@ -2495,7 +2678,8 @@
     transform: translateY(-2px);
     box-shadow:
       var(--shadow-card-hover),
-      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 24%, transparent);
+      inset 0 0 0 1px rgb(247 158 46 / 0.68),
+      inset 0 -3px 0 var(--color-accent);
   }
 
   .c-mcard__media {
@@ -2573,9 +2757,9 @@
     display: inline-flex;
     align-items: center;
     padding: 0.125rem 0.5rem;
-    border-radius: 6px;
-    background-color: rgb(255 255 255 / 0.16);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+    border-radius: 2px;
+    background-color: rgb(255 255 255 / 0.15);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
     color: var(--color-white);
     font-size: 0.75rem;
     font-weight: 600;
@@ -2585,8 +2769,8 @@
   }
 
   .c-mcard__tags--heroes .c-mcard__tag {
-    background-color: rgb(0 0 0 / 0.26);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+    background-color: rgb(0 0 0 / 0.3);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
     font-weight: 500;
   }
 
@@ -2596,17 +2780,17 @@
 
   .c-mcard__tag--captain {
     background-color: rgb(245 158 54 / 0.28);
-    box-shadow: inset 0 0 0 1px rgb(245 158 54 / 0.52);
+    box-shadow: inset 0 0 0 1px rgb(245 158 54 / 0.58);
     color: #ffe0a8;
   }
 
-  /* Demo v2 frosted role pills & amber-gold tactical rank badge on member cards. */
+  /* OW Heroes-Roster sharp frosted role plates & amber-gold rank plate. */
   .c-mcard .c-play .c-role {
     height: 1.5rem;
     padding-inline: 0.4375rem 0.5rem;
-    border-radius: 6px;
-    border: 1px solid rgb(255 255 255 / 0.16);
-    background-color: rgb(255 255 255 / 0.15);
+    border-radius: 2px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    background-color: rgb(255 255 255 / 0.14);
     color: var(--color-white);
     font-size: 0.75rem;
     font-weight: 500;
@@ -2623,9 +2807,9 @@
     height: 1.5rem;
     margin-left: 0;
     padding-inline: 0.5rem;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: rgb(245 158 54 / 0.24);
-    border: 1px solid rgb(245 158 54 / 0.48);
+    border: 1px solid rgb(245 158 54 / 0.56);
   }
 
   .c-mcard .c-play__rank .c-rank {
@@ -2641,13 +2825,14 @@
 
   .c-mcard__no {
     position: absolute;
-    top: 0.8125rem;
-    right: 0.875rem;
+    top: 0.75rem;
+    right: 0.75rem;
     z-index: 2;
-    padding: 0.125rem 0.5rem;
-    border-radius: 6px;
-    background-color: rgb(10 14 22 / 0.54);
-    border: 1px solid rgb(255 255 255 / 0.18);
+    padding: 0.125rem 0.5625rem;
+    border-radius: 2px;
+    background-color: rgb(10 14 22 / 0.76);
+    border: 1px solid rgb(247 158 46 / 0.44);
+    transform: skewX(-10deg);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     color: var(--color-white);
@@ -2659,12 +2844,12 @@
   }
 
   /* Poster card (member group sections): 1:1 uncropped square docked top,
-     alpha-masked smoothly into the dominant-color lower text zone (313). */
+     alpha-masked smoothly into the dominant-color lower text zone (313/321). */
   .c-mcard--poster {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    border-radius: 1.125rem;
+    border-radius: var(--radius-md);
     aspect-ratio: 3 / 4.55;
     min-height: 14rem;
   }
@@ -3459,7 +3644,7 @@
     color: var(--color-fg);
   }
 
-  /* Demo v2 pill filter tabs: rounded chip links, primary solid active state. */
+  /* OW official 45deg chamfered filter tabs: SJTU Crimson active + OW Orange active bottom bar (321). */
   .c-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -3469,40 +3654,82 @@
   }
 
   .c-tabs a {
+    --tab-cut: 7px;
+    --tab-cut-in: calc(var(--tab-cut) - 0.586px);
     position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     flex-shrink: 0;
     min-height: 2.25rem;
-    padding: 0.375rem 0.875rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--color-line);
-    background-color: var(--color-surface);
+    padding: 0.375rem 0.9375rem;
+    border: 0;
+    border-radius: 0;
+    clip-path: polygon(
+      var(--tab-cut) 0,
+      100% 0,
+      100% calc(100% - var(--tab-cut)),
+      calc(100% - var(--tab-cut)) 100%,
+      0 100%,
+      0 var(--tab-cut)
+    );
+    background-color: color-mix(in oklab, var(--color-fg) 16%, var(--color-line));
     color: var(--color-fg-2);
     font-family: var(--font-nav);
     font-size: 0.875rem;
     font-weight: 600;
     white-space: nowrap;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-tabs a::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    background-color: var(--color-surface);
+    clip-path: polygon(
+      var(--tab-cut-in) 0,
+      100% 0,
+      100% calc(100% - var(--tab-cut-in)),
+      calc(100% - var(--tab-cut-in)) 100%,
+      0 100%,
+      0 var(--tab-cut-in)
+    );
+    transition:
+      background-color var(--duration-fast) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
   }
 
   .c-tabs a:hover {
     color: var(--color-fg);
-    border-color: color-mix(in oklab, var(--color-fg) 22%, transparent);
+    background-color: var(--color-accent);
+  }
+
+  .c-tabs a:hover::before {
+    background-color: var(--color-surface-2);
   }
 
   .c-tabs a[aria-current="page"],
   .c-tabs a[aria-current="true"] {
     background-color: var(--color-primary);
-    border-color: var(--color-primary);
     color: var(--color-white);
-    font-weight: 600;
+    font-weight: 700;
+    box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+
+  .c-tabs a[aria-current="page"]::before,
+  .c-tabs a[aria-current="true"]::before {
+    opacity: 0;
   }
 
   .c-tabs a[aria-current="page"] .c-tabs__count,
   .c-tabs a[aria-current="true"] .c-tabs__count {
-    color: rgb(255 255 255 / 0.82);
+    color: rgb(255 255 255 / 0.86);
   }
 
   .c-tabs__count {
@@ -4148,15 +4375,27 @@
   }
 
   .c-stats {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: hidden;
-    border-radius: 1rem;
-    background-color: color-mix(in oklab, var(--color-surface) 80%, transparent);
-    border: 1px solid color-mix(in oklab, var(--color-fg) 16%, transparent);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--color-surface) 82%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-fg) 18%, transparent);
     box-shadow: var(--shadow-card);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
+  }
+
+  .c-stats::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 42%, transparent 100%);
+    pointer-events: none;
   }
 
   .c-stats > div {
@@ -4225,13 +4464,13 @@
     }
   }
 
-  /* Demo v2 split horizontal featured event card (left 16:9 tactical cover, right elevated surface). */
+  /* OW official sharp tactical featured event module + lock-on bottom energy rim (321). */
   .c-feature {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
-    border-radius: 16px;
+    border-radius: var(--radius-md);
     background-color: var(--color-surface);
     border: 1px solid var(--color-line);
     box-shadow: var(--shadow-card);
@@ -4241,8 +4480,10 @@
 
   .c-feature:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
-    border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
+    box-shadow:
+      var(--shadow-card-hover),
+      inset 0 -3px 0 var(--color-accent);
+    border-color: color-mix(in oklab, var(--color-accent) 56%, var(--color-line));
   }
 
   @media (min-width: 1024px) {
@@ -4274,25 +4515,27 @@
 
   .c-feature__badge {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
+    top: 0.875rem;
+    left: 0.875rem;
     z-index: 2;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-full);
-    background-color: rgb(15 20 30 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 2px;
+    background-color: rgb(12 16 24 / 0.84);
+    border: 1px solid rgb(255 255 255 / 0.22);
     color: var(--color-white);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    transform: skewX(-10deg);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
 
   .c-feature__badge--live {
-    border-color: rgb(247 158 46 / 0.42);
+    border-color: rgb(247 158 46 / 0.56);
     color: #ffe0a8;
   }
 
@@ -4384,20 +4627,24 @@
     font-size: 0.8125rem;
   }
 
-  /* Demo v2 homepage deep-gradient squad banner card. */
+  /* OW tactical homepage deep-gradient squad banner card (321). */
   .c-squad-banner {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
+    overflow: hidden;
     padding: 1.25rem;
-    border-radius: 1rem;
-    border: 1px solid color-mix(in oklab, var(--color-white) 12%, transparent);
+    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in oklab, var(--color-white) 16%, transparent);
     background: linear-gradient(135deg, #2b181b 0%, #141c2b 100%);
     box-shadow: var(--shadow-card);
     color: var(--color-white);
-    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard);
+    transition:
+      transform var(--duration-standard) var(--ease-standard),
+      box-shadow var(--duration-standard) var(--ease-standard),
+      border-color var(--duration-standard) var(--ease-standard);
   }
 
   .c-squad-banner--alt {
@@ -4406,7 +4653,10 @@
 
   .c-squad-banner:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
+    box-shadow:
+      var(--shadow-card-hover),
+      inset 0 -3px 0 var(--color-accent);
+    border-color: rgb(247 158 46 / 0.58);
   }
 
   .c-squad-banner__left {
@@ -4423,9 +4673,10 @@
     width: 3rem;
     height: 3rem;
     flex-shrink: 0;
-    border-radius: 0.75rem;
+    border-radius: 0;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
     background-color: var(--color-primary);
-    border: 1px solid rgb(255 255 255 / 0.22);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26);
     color: var(--color-white);
     font-family: var(--font-figure);
     font-size: 1.125rem;
@@ -4433,8 +4684,8 @@
   }
 
   .c-squad-banner--alt .c-squad-banner__mono {
-    background-color: rgb(245 158 54 / 0.24);
-    border-color: rgb(245 158 54 / 0.48);
+    background-color: var(--color-cta);
+    background-image: linear-gradient(180deg, var(--color-cta-top) 0%, var(--color-cta) 100%);
   }
 
   .c-squad-banner__title {
@@ -4454,9 +4705,11 @@
 
   .c-squad-banner__badge {
     flex-shrink: 0;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.375rem;
+    padding: 0.25rem 0.6875rem;
+    border-radius: 2px;
     background-color: rgb(255 255 255 / 0.14);
+    border: 1px solid rgb(247 158 46 / 0.44);
+    transform: skewX(-10deg);
     color: #f8fafc;
     font-size: 0.75rem;
     font-weight: 600;
@@ -4589,7 +4842,7 @@
     gap: 2rem 1.5rem;
   }
 
-  /* Demo v2 elevated media card (14px radius, hairline border, soft shadow, hover lift). */
+  /* OW official sharp tactical media card + lock-on bottom energy rim & slanted cover tags (321). */
   .c-media {
     position: relative;
     display: flex;
@@ -4605,8 +4858,10 @@
 
   .c-media:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
-    border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
+    box-shadow:
+      var(--shadow-card-hover),
+      inset 0 -3px 0 var(--color-accent);
+    border-color: color-mix(in oklab, var(--color-accent) 56%, var(--color-line));
   }
 
   .c-media > :not(.c-media__pic) {
@@ -4633,19 +4888,21 @@
   .c-media__pill {
     display: inline-flex;
     align-items: center;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(15 20 30 / 0.76);
-    border: 1px solid rgb(255 255 255 / 0.16);
+    padding: 0.125rem 0.5625rem;
+    border-radius: 2px;
+    background-color: rgb(12 16 24 / 0.82);
+    border: 1px solid rgb(247 158 46 / 0.44);
+    transform: skewX(-10deg);
     color: var(--color-white);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
 
   .c-media__pill--primary {
-    background-color: rgb(162 53 47 / 0.9);
+    background-color: rgb(162 53 47 / 0.94);
+    border-color: rgb(255 255 255 / 0.24);
   }
 
   .c-media__pic img {
@@ -4755,30 +5012,32 @@
 
   .c-media__meta .c-tag {
     min-height: 1.5rem;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(15 20 30 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.16);
+    padding: 0.125rem 0.5625rem;
+    border-radius: 2px;
+    background-color: rgb(12 16 24 / 0.82);
+    border: 1px solid rgb(247 158 46 / 0.42);
+    transform: skewX(-10deg);
     color: var(--color-white);
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
 
   .c-media__meta .c-tag--accent {
-    background-color: rgb(162 53 47 / 0.92);
-    border-color: rgb(255 255 255 / 0.16);
+    background-color: rgb(162 53 47 / 0.94);
+    border-color: rgb(255 255 255 / 0.24);
     color: var(--color-white);
   }
 
   .c-media__meta time {
     margin-left: auto;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(15 20 30 / 0.72);
+    padding: 0.125rem 0.5625rem;
+    border-radius: 2px;
+    background-color: rgb(12 16 24 / 0.78);
     border: 1px solid rgb(255 255 255 / 0.14);
-    color: rgb(255 255 255 / 0.92);
+    transform: skewX(-10deg);
+    color: rgb(255 255 255 / 0.94);
     font-family: var(--font-figure);
     font-size: 0.75rem;
     font-weight: 600;
