@@ -73,7 +73,7 @@ function choose(changes: Partial<ReturnType<typeof profileValues>>): void {
         <CAutosave
           class="contents"
           :state="save.snapshot.value.state"
-          :message="save.snapshot.value.state === 'idle' && !save.dirty.value ? '改了就自动保存' : save.snapshot.value.message"
+          :message="save.snapshot.value.message"
           :dirty="save.dirty.value"
           :pending="save.pending.value"
           :login-required="save.snapshot.value.loginRequired"

@@ -50,7 +50,7 @@ function filter() { void router.push({path:route.path,query:{q:search.value||und
         <td data-label="注册">{{ day(user.created_at) }}</td>
       </tr></tbody>
     </table>
-    <CEmpty v-else-if="!resource.pending.value && !resource.message.value" title="没有这样的用户" message="换个筛选条件试试。" />
+    <CEmpty v-else-if="!resource.pending.value && !resource.message.value" title="没有这样的用户" />
     <ManagementPager v-if="resource.data.value" :total="resource.data.value.total" :page="positive(route.query.page)" :size="50" />
   </AdminPage>
 </template>

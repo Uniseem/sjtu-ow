@@ -38,7 +38,7 @@ function remove(): void { if (confirm("取消报名？")) void cancel.submit({})
         <span v-else class="text-sm text-fg-2">报名已截止。</span>
       </template>
       <template v-else-if="!page.viewer.registration_open"><span class="text-sm text-fg-2">当前不在报名时间内。</span></template>
-      <template v-else-if="page.viewer.individual_problems.length"><div class="c-notice c-notice--warn w-full max-w-2xl"><CIcon name="alert" /><div class="c-notice__body"><p>暂时不能报名：</p><ul class="mt-1 list-[square] pl-5"><li v-for="(problem, index) in page.viewer.individual_problems" :key="index">{{ problem }}</li></ul><CProfileGaps :gaps="viewer.user?.profile_gaps ?? []" /></div></div></template>
+      <template v-else-if="page.viewer.individual_problems.length"><div class="c-notice c-notice--warn w-full max-w-2xl"><CIcon name="alert" /><div class="c-notice__body"><ul class="list-[square] pl-5"><li v-for="(problem, index) in page.viewer.individual_problems" :key="index">{{ problem }}</li></ul><CProfileGaps :gaps="viewer.user?.profile_gaps ?? []" /></div></div></template>
       <template v-else><SLink :to="'/tournaments/' + tournament.id + '/signup/'" class="c-btn c-btn--primary">立即报名</SLink></template>
     </template>
     <p v-if="page.viewer.participant_contact" class="w-full text-sm text-fg-2" data-participant-contact>报名者联系方式：<span class="font-code text-fg">{{ page.viewer.participant_contact }}</span></p>

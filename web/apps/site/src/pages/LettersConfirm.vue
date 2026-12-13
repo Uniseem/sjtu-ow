@@ -70,7 +70,7 @@ useHead({ title: "发信 · SJTU-OW", meta: [{ name: "robots", content: "noindex
   <LettersLayout
     title="发信"
     heading="要不要发信"
-    lede="刚才的操作已经完成。它要发下面这些信：勾上的发出去，不勾的不发。"
+    lede="操作已完成，确认是否发送以下通知邮件："
   >
     <form
       method="post"

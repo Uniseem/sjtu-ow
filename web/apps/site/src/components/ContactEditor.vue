@@ -40,7 +40,6 @@ function changeType(type: string): void {
   >
     <CAutosave
       bare
-      :idle-message="validVersion(contact.version) ? '改了就自动保存' : ''"
       :state="save.snapshot.value.state"
       :message="save.snapshot.value.message"
       :dirty="save.dirty.value"

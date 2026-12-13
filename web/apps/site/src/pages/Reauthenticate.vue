@@ -39,9 +39,9 @@ function reauthenticate() { return submit(async () => { await postApiAuthReauthe
       <input type="hidden" name="next" :value="data.next">
       <button type="submit" class="c-btn c-btn--primary">重新确认第三方登录</button>
     </form>
-    <template v-else><p>为了保护账号，请再次输入密码。</p>
+    <template v-else>
     <form method="post" action="/accounts/reauthenticate/" :aria-busy="pending || undefined" @submit.prevent="reauthenticate">
-      <AuthError :message="message" /><CField label="密码" input-id="id_password" required :errors="fields.password"><input id="id_password" v-model="password" type="password" name="password" placeholder="密码" autocomplete="current-password" required aria-describedby="id_password_helptext"><template #help><a id="id_password_helptext" href="/accounts/password/reset/">忘记密码？</a></template></CField>
+      <AuthError :message="message" /><CField label="密码" input-id="id_password" required :errors="fields.password"><input id="id_password" v-model="password" type="password" name="password" autocomplete="current-password" required aria-describedby="id_password_helptext"><template #help><a id="id_password_helptext" href="/accounts/password/reset/">忘记密码？</a></template></CField>
       <input type="hidden" name="next" :value="data?.next"><button type="submit" class="c-btn c-btn--primary" :disabled="pending">确认</button>
     </form>
     </template>

@@ -42,7 +42,7 @@ usePageMeta(() => ({ title: data?.title ?? "站内搜索", description: "搜索�
       </div>
     </header>
     <div class="l-container l-container--narrow pb-16 lg:pb-24">
-      <CEmpty v-if="data?.searched && total === 0" title="没有找到" :message="`没有找到和「${data.query}」有关的内容。换个词试试。`" />
+      <CEmpty v-if="data?.searched && total === 0" :title="`未找到「${data.query}」相关内容`" />
       <template v-else-if="data?.searched">
         <p class="mb-8 text-fg-2">「{{ data.query }}」共 {{ total }} 条结果</p>
         <div class="grid gap-10">

@@ -22,6 +22,6 @@ defineEmits<{ close: [] }>()
         <tr><td>B 站视频</td><td>把完整视频链接单独放一行</td></tr>
       </tbody>
     </table>
-    <p class="c-field__help">按 Tab 缩进，Shift+Tab 减少缩进。工具栏支持键盘操作。写完先预览，再发布。</p>
+    <p class="c-field__help">Tab 缩进，Shift+Tab 取消缩进。</p>
   </section>
 </template>

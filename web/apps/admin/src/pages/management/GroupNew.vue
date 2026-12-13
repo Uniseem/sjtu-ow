@@ -52,10 +52,6 @@ function value(event: Event) { return (event.target as HTMLInputElement).value }
 
         <div class="b-formbar" hidden><button hidden class="c-btn c-btn--primary" :disabled="save.pending.value">保存</button></div>
       </form>
-      <section class="b-section">
-        <h2 class="b-section__title">组里的成员</h2>
-        <p class="b-section__text">先填上面任意一项，分组建好以后就能在这里加人。</p>
-      </section>
       </div>
     </AdminPage>
 </template>

@@ -76,10 +76,7 @@ onUnmounted(() => reader?.abort())
     <SectionHead title="头像" heading-id="me-avatar" />
     <div class="flex flex-col gap-5">
       <div class="c-faces">
-        <figure>
-          <CAvatar :person="person" size="lg" />
-          <figcaption>{{ profile.avatar_image_id ? '现在的头像' : '现在是默认头像' }}</figcaption>
-        </figure>
+        <CAvatar :person="person" size="lg" />
       </div>
       <p v-if="profile.avatar_turned_down" class="text-sm text-fg-2" role="status">
         上次上传的头像{{ profile.avatar_turned_down.status === 'taken_down' ? '被管理员撤下了' : '没有通过审核' }}，原因：{{ profile.avatar_turned_down.reason_display }}<template v-if="profile.avatar_turned_down.note">（{{ profile.avatar_turned_down.note }}）</template>。可以换一张再传。
@@ -106,13 +103,13 @@ onUnmounted(() => reader?.abort())
             @change="choose"
           >
           <template #help>
-            <span id="id_avatar_file_helptext">JPG、PNG 或 WebP，不超过 5MB，至少 128×128 像素。会从中间裁成正方形，想要别的范围请先自己裁好。选好图片就上传，马上换上。</span>
+            <span id="id_avatar_file_helptext">JPG、PNG 或 WebP，不超过 5 MB（至少 128×128），自动居中裁为正方形。</span>
           </template>
         </CField>
         <div class="c-formbar" :hidden="enhanced">
           <button type="submit" class="c-btn c-btn--primary" data-autosave-button :hidden="enhanced" :disabled="reading || !upload.canStart.value">上传</button>
         </div>
-        <p v-if="reading || upload.pending.value" class="c-autosave" data-autosubmit-status role="status">正在上传，传好就换上…</p>
+        <p v-if="reading || upload.pending.value" class="c-autosave" data-autosubmit-status role="status">正在上传…</p>
         <CMutationError
           :message="upload.message.value"
           :uncertain="upload.uncertain.value"

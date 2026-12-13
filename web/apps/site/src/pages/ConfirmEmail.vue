@@ -69,10 +69,10 @@ function cancel() { return submit(async () => { if (viewer.user) await postApiAu
 </script>
 <template>
   <AuthLayout>
-    <h1>输入邮箱验证码</h1><p>验证码已发送到 <a :href="'mailto:' + email" class="c-link">{{ email }}</a>，有效期较短，请尽快输入。</p>
+    <h1>输入邮箱验证码</h1><p>验证码已发送到 <a :href="'mailto:' + email" class="c-link">{{ email }}</a>。</p>
     <form method="post" action="/accounts/confirm-email/" :aria-busy="pending || undefined" @submit.prevent="verify">
       <AuthError :message="message" />
-      <CField label="验证码" input-id="id_code" required :errors="fields.code"><input id="id_code" v-model="code" type="text" name="code" placeholder="验证码" autocomplete="one-time-code" required></CField>
+      <CField label="验证码" input-id="id_code" required :errors="fields.code"><input id="id_code" v-model="code" type="text" name="code" placeholder="6 位数字" autocomplete="one-time-code" required></CField>
       <input v-if="data?.next" type="hidden" name="next" :value="data.next">
       <button type="submit" class="c-btn c-btn--primary" :disabled="pending">确认</button>
     </form>

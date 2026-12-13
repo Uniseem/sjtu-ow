@@ -76,7 +76,7 @@ watch(() => route.fullPath, () => { action.clear(); void load() }, { immediate: 
     <AdminNotice v-if="error" :message="error" kind="error" />
     <button v-if="error" type="button" class="c-btn c-btn--secondary" @click="load">重新打开</button>
     <section v-if="waiting" class="b-section">
-      <p class="b-section__text">做完事以后没决定发不发的信，等满 7 天作废。</p>
+      <p class="b-section__text">暂存超过 7 天自动作废。</p>
       <ul v-if="waiting.batches.length" class="b-list" data-held-batches>
         <li v-for="item in waiting.batches" :key="item.batch">
           <div><strong>{{ item.subjects.join('；') }}</strong><div class="b-section__text">{{ waitingDate(item.at) }} · {{ item.people }} 人</div></div>
@@ -86,7 +86,7 @@ watch(() => route.fullPath, () => { action.clear(); void load() }, { immediate: 
       <p v-else class="b-section__text">没有等着发的信。</p>
     </section>
     <template v-if="batch && batch.state === 'waiting'">
-      <p class="b-section__text">刚才的操作已经完成。它要发下面这些信：勾上的发出去，不勾的不发。</p>
+      <p class="b-section__text">操作已完成，确认是否发送以下通知邮件：</p>
       <form method="post" class="b-form" data-held-letters :aria-busy="action.pending.value || undefined" @submit.prevent="submit(false)">
         <CMutationError :message="action.message.value" :uncertain="action.uncertain.value" :pending="action.pending.value" @retry="action.retry" />
         <section v-for="(letter,index) in batch.letters" :key="letter.id" class="b-section" :data-held-letter="letter.id">

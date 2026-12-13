@@ -34,16 +34,15 @@ usePageMeta(() => ({ title: "投稿" }))
   <main id="main" class="flex-1">
     <header class="c-pagehead">
       <div class="l-container">
-        <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/news/">资讯</a><span class="c-crumbs__sep">/</span><span>投稿</span></nav>
+        <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/news/">新闻</a><span class="c-crumbs__sep">/</span><span>投稿</span></nav>
         <h1>投稿</h1>
-        <p class="c-pagehead__lede">攻略、战报、心得都可以投。稿件在后台写，写完自己点「发布」就出现在资讯里。</p>
       </div>
     </header>
     <div class="l-container pt-8 pb-16 lg:pb-24">
       <div class="c-notice c-notice--warn max-w-2xl">
         <CIcon name="alert" />
         <div class="c-notice__body">
-          <p class="font-semibold">目前还不能投稿，原因如下：</p>
+          <p class="font-semibold">暂时无法投稿：</p>
           <ul class="mt-2 list-[square] pl-5">
             <li v-for="reason in data?.reasons ?? []" :key="reason">{{ reason }}</li>
           </ul>

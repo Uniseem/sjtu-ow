@@ -203,6 +203,8 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     expect(html).toContain('aria-label="成员分组"')
     expect(html).toContain("c-mgrid c-mgrid--poster")
     expect(html).toContain("c-mcard c-mcard--poster c-tone-hue-")
+    expect(html).not.toContain("按加入先后编号")
+    expect(html).not.toContain("c-pagehead__meta")
 
     const filtered = await renderPath("/members/?role=support", {
       "/api/members?role=support": { banner_image_id: null, sections: [section], members: [card], total: 1, role: "support", filtering: true } satisfies GetApiMembersOut,
@@ -220,7 +222,7 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
       groups: [],
       articles: [],
       game_accounts: [],
-      contacts: [],
+      contacts: [{ type: "qq", type_label: "", value: "742819001" }],
       article_count: 0,
       is_owner: false,
     }
@@ -231,6 +233,19 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     expect(html).toContain('data-tone="md-5"')
     expect(html).toContain("c-stage__img--right")
     expect(html).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
+    expect(html).toContain('<span class="c-tag">QQ</span>')
+    expect(html).toContain("742819001")
+    expect(html).not.toContain("0 篇")
     expect(html).not.toMatch(/\sstyle=/)
+  })
+
+  test("static teams page omits fabricated tactical numbers and placeholder honor tags", async () => {
+    const res = await renderPath("/teams/", {})
+    expect(res.status).toBe(200)
+    const html = mainOf(res.body)
+    expect(html).not.toContain("I-01")
+    expect(html).not.toContain("II-01")
+    expect(html).not.toContain("多位置补位")
+    expect(html).not.toContain("日常训练梯队")
   })
 })

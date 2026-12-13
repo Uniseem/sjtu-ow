@@ -112,7 +112,7 @@ onBeforeUnmount(() => { dialog.value?.close(); priorFocus?.focus() })
     </div>
     <ContentLoad :pending="images.pending.value" :message="images.message.value" :status="images.status.value" @retry="images.load" />
     <ImageGrid v-if="images.data.value" :images="images.data.value.items" :collections="collections.data.value?.collections" choose :disabled="upload.pending.value || upload.uncertain.value" @select="$emit('select', $event)" />
-    <p v-if="images.data.value && !images.data.value.items.length" class="b-section__text">没有能选的图片。<span v-if="canUpload">上传一张吧。</span></p>
+    <p v-if="images.data.value && !images.data.value.items.length" class="b-section__text">没有能选的图片。</p>
     <nav v-if="pages > 1" class="c-pager" aria-label="图片分页">
       <button type="button" class="c-btn c-btn--secondary c-btn--sm" :disabled="page <= 1 || images.pending.value" @click="go(page - 1)">上一页</button>
       <span class="c-pager__pos"><strong>{{ page }}</strong> / {{ pages }}</span>

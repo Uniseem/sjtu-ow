@@ -30,6 +30,11 @@ function slotHeroSrc(member: SquadMember, sIndex: number, mIndex: number): strin
   return heroAvatarPlaceholder(slotId(sIndex, mIndex))
 }
 
+function showRoleBadge(member: SquadMember): boolean {
+  const label = SQUAD_ROLE_LABEL[member.role]
+  return member.name !== label && member.name !== `${label}位`
+}
+
 const slotImgRefs = new Map<string, HTMLImageElement>()
 function bindSlotImg(key: string, el: unknown): void {
   if (el instanceof HTMLImageElement) slotImgRefs.set(key, el)
@@ -63,8 +68,7 @@ onMounted(() => {
           <div class="c-group__head">
             <SectionHead :title="squad.name" :heading-id="'squad-title-' + squad.id" />
             <p class="c-group__about">{{ squad.tagline }}</p>
-            <div class="mt-4 flex flex-wrap gap-1.5">
-              <span class="c-tag c-tag--accent">{{ squad.badge }}</span>
+            <div v-if="squad.honors.length" class="mt-4 flex flex-wrap gap-1.5">
               <span v-for="honor in squad.honors" :key="honor" class="c-tag">{{ honor }}</span>
             </div>
           </div>
@@ -85,14 +89,13 @@ onMounted(() => {
                 >
               </div>
               <div class="c-mcard__wash" aria-hidden="true"></div>
-              <span class="c-mcard__no font-numeric">{{ squad.monogram }}-{{ String(mIndex + 1).padStart(2, "0") }}</span>
               <div class="c-mcard__body">
                 <p class="flex items-center gap-2 min-w-0">
                   <span class="c-mcard__name" :title="member.name">{{ member.name }}</span>
                   <span v-if="member.captain" class="c-mcard__tag">队长</span>
                 </p>
-                <div class="c-play">
-                  <span class="c-role c-role--main">
+                <div v-if="showRoleBadge(member) || member.gameId" class="c-play">
+                  <span v-if="showRoleBadge(member)" class="c-role c-role--main">
                     <CIcon :name="roleIcon(member.role)" />{{ SQUAD_ROLE_LABEL[member.role] }}
                   </span>
                   <span v-if="member.gameId" class="font-code text-sm text-white">{{ member.gameId }}</span>

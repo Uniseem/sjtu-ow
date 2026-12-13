@@ -42,7 +42,6 @@ function submit() {
     <textarea v-else v-model="body" name="body" rows="3" maxlength="500" required :disabled="pending" class="c-input" aria-label="修改评论"></textarea>
     <div class="c-composer__bar">
       <button type="submit" :disabled="pending" class="c-btn c-btn--primary c-btn--sm">{{ editing ? "保存修改" : parentName ? "回复" : "发表评论" }}</button>
-      <span v-if="!editing">发出即显示；违规内容会被内容编辑隐藏。</span>
     </div>
   </form>
 </template>

@@ -217,7 +217,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
       <div class="c-cover__body">
         <nav class="c-crumbs" aria-label="位置">
           <a href="/">首页</a><span class="c-crumbs__sep">/</span>
-          <a href="/news/">资讯</a><span class="c-crumbs__sep">/</span>
+          <a href="/news/">新闻</a><span class="c-crumbs__sep">/</span>
           <a :href="categoryHref">{{ article.category_name }}</a>
         </nav>
         <p><a :href="categoryHref" class="c-tag c-tag--accent">{{ article.category_name }}</a></p>
@@ -276,7 +276,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
               <template v-else>{{ article.author.nickname }}</template>
             </p>
             <p v-if="article.author.motto" class="c-author__motto">“{{ article.author.motto }}”</p>
-            <p class="c-author__meta">在本站发表了 <span class="font-numeric">{{ article.author_article_count ?? 0 }}</span> 篇文章</p>
+            <p v-if="article.author_article_count" class="c-author__meta"><span class="font-numeric">{{ article.author_article_count }}</span> 篇文章</p>
           </div>
         </aside>
 

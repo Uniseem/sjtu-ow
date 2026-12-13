@@ -99,9 +99,6 @@ function fieldChange(name: keyof TournamentValues, value: string | number | bool
         @change="fieldChange"
         @blur="save.flush()"
       />
-      <div v-if="id === null" class="b-formbar">
-        <span class="b-formbar__note">填写后自动保存为草稿。</span>
-      </div>
     </form>
     <aside v-if="id !== null" class="b-aside">
       <section class="b-section">

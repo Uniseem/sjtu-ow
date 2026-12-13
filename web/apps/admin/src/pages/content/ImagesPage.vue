@@ -63,7 +63,7 @@ onMounted(() => { void resource.load(); void collections.load() })
     <ContentLoad :pending="resource.pending.value" :message="resource.message.value" :status="resource.status.value" @retry="resource.load" />
     <template v-if="resource.data.value">
       <ImageGrid v-if="resource.data.value.items.length" :images="resource.data.value.items" :collections="collections.data.value?.collections" />
-      <CEmpty v-else title="没有图片" message="换个筛选条件，或者上传几张。" />
+      <CEmpty v-else title="没有图片" />
       <ContentPager :page="resource.data.value.page" :total="resource.data.value.total" :page-size="resource.data.value.page_size" :pending="resource.pending.value" />
     </template>
   </AdminPage>

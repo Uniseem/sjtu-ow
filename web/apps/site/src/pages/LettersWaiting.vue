@@ -22,7 +22,7 @@ useHead({ title: "还没发的信 · SJTU-OW", meta: [{ name: "robots", content:
 </script>
 
 <template>
-  <LettersLayout title="还没发的信" heading="还没发的信" lede="做完事以后没决定发不发的信。等满 7 天作废。">
+  <LettersLayout title="还没发的信" heading="还没发的信" lede="暂存超过 7 天自动作废。">
     <ul v-if="data.waiting.batches.length" class="flex flex-col gap-4" data-held-batches>
       <li
         v-for="item in data.waiting.batches"
@@ -36,6 +36,6 @@ useHead({ title: "还没发的信 · SJTU-OW", meta: [{ name: "robots", content:
         <a class="c-btn c-btn--secondary" :href="waitingURL(item.batch, item.in_back_office)">看信</a>
       </li>
     </ul>
-    <CEmpty v-else title="没有等着发的信" message="做完事要发的信都处理过了。" />
+    <CEmpty v-else title="没有等着发的信" />
   </LettersLayout>
 </template>

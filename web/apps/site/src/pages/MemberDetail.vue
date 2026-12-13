@@ -41,6 +41,17 @@ function syncTone(): void {
 onMounted(syncTone)
 watch([bannerAvatarSrc, toneKey], syncTone, { flush: "post" })
 
+const CONTACT_TYPE_LABEL: Record<string, string> = {
+  qq: "QQ",
+  wechat: "微信",
+  phone: "电话",
+  other: "其他",
+}
+
+function contactLabel(item: { type?: string; type_label?: string }): string {
+  return item.type_label || (item.type ? CONTACT_TYPE_LABEL[item.type] : "") || "联系方式"
+}
+
 function accountRanks(acc: PublicGameAccount): { code: string; label: string; rank: string }[] {
   const out: { code: string; label: string; rank: string }[] = []
   if (acc.rank_tank && acc.rank_tank !== "未定级") out.push({ code: "tank", label: "坦克", rank: acc.rank_tank })
@@ -85,8 +96,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
             <dl class="c-stage__facts" data-member-facts>
               <div v-if="play.roles.length"><dt>常用位置</dt><dd>{{ play.is_flex ? '全能' : play.roles.map(role => role.label).join('、') }}</dd></div>
               <div v-if="play.main_rank"><dt>{{ play.main_rank.role_label }}段位</dt><dd :class="{ 'is-stale': play.main_rank.stale }">{{ play.main_rank.label }}</dd></div>
-              <div v-if="gameAccounts.length"><dt>游戏 ID</dt><dd>{{ gameAccounts.length }} 个</dd></div>
-              <div><dt>文章</dt><dd>{{ data.page.article_count }} 篇</dd></div>
+              <div v-if="data.page.article_count > 0"><dt>文章</dt><dd>{{ data.page.article_count }} 篇</dd></div>
             </dl>
           </div>
         </div>
@@ -94,9 +104,9 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
     </header>
     <div class="l-container l-container--narrow pt-10 pb-16 lg:pt-14 lg:pb-24">
       <div class="flex flex-col gap-14">
-        <section v-if="data.page.is_owner" class="c-panel flex flex-col gap-3" aria-label="这是你的主页" data-owner-panel>
-          <p class="flex flex-wrap items-center gap-3"><span class="text-sm text-fg-2">这是你的主页，别人看到的就是这样。</span><SLink to="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</SLink></p>
-          <p v-if="!member.motto" class="text-sm text-fg-2" data-owner-hint>还没写个人宣言，<SLink to="/me/" class="c-link">写一句</SLink>（只有你看得到这句提示）。</p>
+        <section v-if="data.page.is_owner" :class="[(!member.motto || !member.roles.length) ? 'c-panel' : '', 'flex flex-wrap items-center gap-4']" aria-label="个人主页管理" data-owner-panel>
+          <SLink to="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</SLink>
+          <p v-if="!member.motto" class="text-sm text-fg-2" data-owner-hint>还没写个人宣言，<SLink to="/me/" class="c-link">写一句</SLink>。</p>
           <p v-if="!member.roles.length" class="text-sm text-fg-2" data-owner-hint>还没选常用位置，<SLink to="/me/" class="c-link">去选</SLink>。</p>
         </section>
 
@@ -120,16 +130,18 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
 
         <section v-if="contacts.length" aria-labelledby="member-contacts" data-member-contacts>
           <SectionHead title="联系方式" heading-id="member-contacts" />
-          <dl class="c-facts c-panel">
-            <template v-for="(item, index) in contacts" :key="index">
-              <dt>{{ item.type_label }}</dt>
-              <dd class="font-code">{{ item.value }}</dd>
-            </template>
-          </dl>
+          <ul class="c-rows">
+            <li v-for="(item, index) in contacts" :key="index" class="c-row c-row--plain">
+              <div class="c-row__main flex flex-wrap items-center gap-3">
+                <span class="c-tag">{{ contactLabel(item) }}</span>
+                <span class="font-code">{{ item.value }}</span>
+              </div>
+            </li>
+          </ul>
         </section>
 
         <section v-if="data.page.articles.length" aria-labelledby="member-articles" data-member-articles>
-          <div class="c-sectionhead"><h2 id="member-articles">发表的文章</h2><span class="text-fg-3">共 <span class="font-numeric">{{ data.page.article_count }}</span> 篇</span></div>
+          <SectionHead title="发表的文章" heading-id="member-articles" />
           <ol class="c-rows">
             <li v-for="article in data.page.articles" :key="article.id" class="c-row">
               <time v-if="article.first_published_at" class="c-date" :datetime="article.first_published_at"><small>{{ owMonthNum(new Date(article.first_published_at)) }}月</small><b>{{ owDay(new Date(article.first_published_at)) }}</b></time>

@@ -151,7 +151,8 @@ test("search results: count, groups in order with the old ids, excerpt, tag, the
 
 test("search: no hits is the empty state; Go's limit is the 429 page; the query is cut to 50", async () => {
   const empty = await page("/search/?q=zz", { "/api/search": { body: { query: "zz", groups: results.groups.map((g) => ({ ...g, hits: [], truncated: false })) } } })
-  expect(empty.body).toContain('<p class="c-empty__title">没有找到</p><p class="c-empty__text">没有找到和「zz」有关的内容。换个词试试。</p>')
+  expect(empty.body).toContain('<p class="c-empty__title">未找到「zz」相关内容</p>')
+  expect(empty.body).not.toContain("换个词试试")
   const limited = await page("/search/?q=zz", { "/api/search": { status: 429, body: { error: { code: "rate_limited", message: "太快了" } } } })
   expect(limited.status).toBe(429)
   const long = "长".repeat(60)
@@ -245,7 +246,7 @@ test("a signed-in member gets the composer; the sort row and comment count follo
   expect(body).toContain('<a href="/news/screens-guide/?sort=new#comments" aria-current="true">最新</a>')
   expect(body).toContain('<a href="/news/screens-guide/?sort=top#comments">最热</a>')
   expect(body).toContain('<textarea name="body" rows="3" maxlength="500" required class="c-input" placeholder="说点什么…（最多 500 字）">')
-  expect(body).toContain("发出即显示；违规内容会被内容编辑隐藏。")
+  expect(body).not.toContain("发出即显示；违规内容会被内容编辑隐藏。")
   expect(body).toContain(">发表评论</button>")
   expect(body).toContain('id="comment-3" class="c-comment is-pinned"')
   expect(body).toContain('<span class="c-tag c-tag--accent">置顶</span>')
@@ -314,7 +315,8 @@ test("the news list without the column data (BE-5 pending) still lists; an empty
   const bare = await page("/news/", { "/api/page/news": { body: { total: 0, page: 1, page_size: 12, items: [] } } })
   expect(bare.body).toContain('aria-current="page">全部</a>')
   expect(bare.body).not.toContain("c-pagehead__lede")
-  expect(bare.body).toContain('<p class="c-empty__title">暂无文章</p><p class="c-empty__text">这个分类还没有已发布的文章。</p>')
+  expect(bare.body).toContain('<p class="c-empty__title">暂无文章</p>')
+  expect(bare.body).not.toContain("这个分类还没有已发布的文章。")
   expect(bare.body).not.toContain("c-pager")
 })
 

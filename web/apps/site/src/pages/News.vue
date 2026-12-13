@@ -45,10 +45,13 @@ const intro = computed(() => (list.value.intro_html ?? "").trim())
     </header>
 
     <div class="l-container pt-10 pb-16 lg:pt-14 lg:pb-24">
-      <div v-if="articles.length" class="c-media-grid c-media-grid--3">
-        <PostCard v-for="article in articles" :key="article.id" :article="article" :summary="true" />
-      </div>
-      <CEmpty v-else title="暂无文章" message="这个分类还没有已发布的文章。" />
+      <template v-if="articles.length">
+        <h2 class="sr-only">文章列表</h2>
+        <div class="c-media-grid c-media-grid--3">
+          <PostCard v-for="article in articles" :key="article.id" :article="article" :summary="true" />
+        </div>
+      </template>
+      <CEmpty v-else title="暂无文章" />
       <CPager v-if="articles.length" :page="list.page" :pages="Math.max(1, Math.ceil(list.total / Math.max(1, list.page_size)))" :extra-query="extraQuery" />
     </div>
   </main>

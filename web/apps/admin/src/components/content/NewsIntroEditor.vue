@@ -37,11 +37,11 @@ const save = draft.save
 <template>
   <div class="b-split">
     <form class="b-form" novalidate @submit.prevent="save.save">
-      <SaveStatus idle-message="改了就自动存成草稿，点「发布」才上线" :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
+      <SaveStatus :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
       <p v-if="draft.notice.value" class="c-notice c-notice--info" role="status">{{ draft.notice.value }}</p>
       <ContentActionMessage :message="draft.publication.message.value" :pending="draft.publication.pending.value" :uncertain="draft.publication.uncertain.value" @retry="draft.publication.retry" />
       <fieldset class="b-fieldset" :disabled="!permission.managePages.value || draft.blocked.value">
-        <ContentField name="intro" label="栏目介绍" hint="显示在资讯栏目顶部。点「发布」后生效。" :errors="save.fields.value.intro_md">
+        <ContentField name="intro" label="栏目介绍" :errors="save.fields.value.intro_md">
           <template #default="field"><MarkdownEditor ref="editor" name="intro" :id="field.id" label="栏目介绍" :model-value="save.values.value.intro_md" :describedby="field.describedby" :invalid="Boolean(save.fields.value.intro_md?.length)" :disabled="!permission.managePages.value || draft.blocked.value" @update:model-value="save.set('intro_md', $event)" /></template>
         </ContentField>
       </fieldset>
@@ -52,7 +52,7 @@ const save = draft.save
       <DraftPublication v-if="draft.confirmation.value" title="栏目介绍" :pending="draft.publication.pending.value" @confirm="draft.publish" @cancel="draft.confirmation.value = false" />
     </form>
     <aside class="b-aside" aria-label="状态">
-      <section class="b-section"><h2 class="b-section__title">状态</h2><dl class="b-kv"><dt>状态</dt><dd data-draft-status><CStatus :label="publicationState.live ? draft.unpublished.value || save.dirty.value ? '已发布·有改动' : '已发布' : '草稿'" :kind="publicationState.live ? draft.unpublished.value || save.dirty.value ? 'warn' : 'ok' : 'done'" /></dd><template v-if="publicationState.last_published_at"><dt>最后发布</dt><dd>{{ formatContentTime(publicationState.last_published_at) }}</dd></template></dl><p class="b-section__text">「有改动」是说草稿里有还没发布的改动；网站上还是上次发布的样子。</p></section>
+      <section class="b-section"><h2 class="b-section__title">状态</h2><dl class="b-kv"><dt>状态</dt><dd data-draft-status><CStatus :label="publicationState.live ? draft.unpublished.value || save.dirty.value ? '已发布·有改动' : '已发布' : '草稿'" :kind="publicationState.live ? draft.unpublished.value || save.dirty.value ? 'warn' : 'ok' : 'done'" /></dd><template v-if="publicationState.last_published_at"><dt>最后发布</dt><dd>{{ formatContentTime(publicationState.last_published_at) }}</dd></template></dl></section>
     </aside>
   </div>
 </template>

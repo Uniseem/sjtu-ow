@@ -52,7 +52,7 @@ function text(name: "title" | "body_md" | "seo_title" | "search_description", ev
 <template>
   <div class="b-split">
     <form class="b-form" novalidate @submit.prevent="save.save">
-      <SaveStatus idle-message="改了就自动存成草稿，点「发布」才上线" :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
+      <SaveStatus :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
       <p v-if="draft.notice.value" class="c-notice c-notice--info" role="status">{{ draft.notice.value }}</p>
       <ContentActionMessage :message="draft.publication.message.value" :pending="draft.publication.pending.value" :uncertain="draft.publication.uncertain.value" @retry="draft.publication.retry" />
       <fieldset class="b-fieldset" :disabled="!permission.managePages.value || draft.blocked.value">

@@ -60,8 +60,7 @@ onUnmounted(() => {
       </button>
     </div>
   </details>
-  <div v-else ref="root" class="sm:hidden" hidden>
-    <p class="c-eyebrow mt-8">颜色模式</p>
+  <div v-else ref="root" class="mt-6 border-t border-line pt-4 sm:hidden" hidden>
     <div class="c-drawer__theme" role="group" aria-label="颜色模式">
       <button
         v-for="choice in choices"

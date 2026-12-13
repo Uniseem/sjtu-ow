@@ -41,7 +41,7 @@ async function change() {
   <AuthLayout><AuthBack here="修改密码" /><h1>修改密码</h1>
     <form method="post" action="/accounts/password/change/" :aria-busy="pending || undefined" @submit.prevent="change">
       <AuthError :message="message" />
-      <CField label="当前密码" input-id="id_oldpassword" required :errors="fields.old_password"><input id="id_oldpassword" v-model="oldPassword" type="password" name="oldpassword" placeholder="当前密码" autocomplete="current-password" required aria-describedby="id_oldpassword_helptext"><template #help><a id="id_oldpassword_helptext" href="/accounts/password/reset/">忘记密码？</a></template></CField>
+      <CField label="当前密码" input-id="id_oldpassword" required :errors="fields.old_password"><input id="id_oldpassword" v-model="oldPassword" type="password" name="oldpassword" autocomplete="current-password" required aria-describedby="id_oldpassword_helptext"><template #help><a id="id_oldpassword_helptext" href="/accounts/password/reset/">忘记密码？</a></template></CField>
       <AuthNewPasswords v-model:password="password" v-model:confirmation="confirmation" :errors="fields" />
       <button type="submit" class="c-btn c-btn--primary" :disabled="pending">保存</button>
     </form>

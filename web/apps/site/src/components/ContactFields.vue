@@ -27,7 +27,7 @@ defineEmits<{
       :disabled="disabled"
       @change="$emit('type', ($event.target as HTMLSelectElement).value)"
     >
-      <option value="" :selected="!values.type">---------</option>
+      <option v-if="!values.type" value="" disabled selected>请选择类型</option>
       <option v-for="type in CONTACT_TYPES" :key="type.value" :value="type.value" :selected="values.type === type.value">{{ type.label }}</option>
     </select>
   </CField>

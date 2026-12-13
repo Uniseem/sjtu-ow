@@ -175,7 +175,7 @@ async function openPreview(): Promise<void> {
 <template>
   <div :class="article ? 'b-split' : 'b-single'">
     <form class="b-form" novalidate @submit.prevent="save.save">
-      <SaveStatus idle-message="改了就自动存成草稿，点「发布」才上线" :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
+      <SaveStatus :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
       <p v-if="notice" class="c-notice c-notice--ok" role="status">{{ notice }}</p>
       <ContentActionMessage :message="publish.message.value" :pending="publish.pending.value" :uncertain="publish.uncertain.value" @retry="publish.retry" />
       <ContentActionMessage :message="destroy.message.value" :pending="destroy.pending.value" :uncertain="destroy.uncertain.value" @retry="destroy.retry" />
@@ -194,8 +194,8 @@ async function openPreview(): Promise<void> {
         <ContentField name="body_md" label="正文" :errors="fields.body_md">
           <template #default="field"><MarkdownEditor ref="editor" :id="field.id" :model-value="values.body_md" :disabled="!editable || actionBlocked" :describedby="field.describedby" :invalid="Boolean(fields.body_md?.length)" @update:model-value="save.set('body_md', $event)" /></template>
         </ContentField>
-        <ContentField name="related_tournament_id" label="关联赛事" :errors="fields.related_tournament_id">
-          <template #default="field"><select :id="field.id" name="tournament" class="c-input" :value="values.related_tournament_id ?? ''" :aria-describedby="field.describedby" @change="input('related_tournament_id', $event)"><option value="">不关联赛事</option><option v-for="item in props.detail?.tournaments ?? []" :key="item.id" :value="item.id">{{ item.title }}</option></select></template>
+        <ContentField name="related_tournament_id" label="关联活动" :errors="fields.related_tournament_id">
+          <template #default="field"><select :id="field.id" name="tournament" class="c-input" :value="values.related_tournament_id ?? ''" :aria-describedby="field.describedby" @change="input('related_tournament_id', $event)"><option value="">不关联活动</option><option v-for="item in props.detail?.tournaments ?? []" :key="item.id" :value="item.id">{{ item.title }}</option></select></template>
         </ContentField>
       </fieldset>
       <fieldset v-if="props.detail && (props.detail.capabilities.edit_author || props.detail.capabilities.edit_comments)" class="b-fieldset" :disabled="!editable || actionBlocked">

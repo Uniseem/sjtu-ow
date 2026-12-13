@@ -41,7 +41,7 @@ function signup() {
     <h1>注册</h1><p>已经有账号？<a :href="'/accounts/login/' + (next !== '/me/' ? '?next=' + encodeURIComponent(next) : '')" class="c-link">登录</a></p>
     <form method="post" action="/accounts/signup/" :aria-busy="pending || undefined" @submit.prevent="signup">
       <AuthError :message="message" />
-      <CField label="邮箱" input-id="id_email" required :errors="fields.email"><input id="id_email" v-model="email" type="email" name="email" autocomplete="email" placeholder="邮箱" maxlength="320" required></CField>
+      <CField label="邮箱" input-id="id_email" required :errors="fields.email"><input id="id_email" v-model="email" type="email" name="email" autocomplete="email" maxlength="320" required></CField>
       <CField label="昵称" input-id="id_nickname" required :errors="fields.nickname"><input id="id_nickname" v-model="nickname" type="text" name="nickname" autocomplete="nickname" maxlength="16" minlength="2" required></CField>
       <AuthNewPasswords v-model:password="password" v-model:confirmation="confirmation" fresh :errors="fields" />
       <CField label="是否来自上海交通大学" kind="group" required :errors="fields.is_sjtu">

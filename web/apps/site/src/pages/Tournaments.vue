@@ -61,8 +61,8 @@ useHead({ title: "活动 · SJTU-OW" })
         <div v-if="group.key !== 'past'" class="c-media-grid c-media-grid--3">
           <article v-for="event in group.events" :key="eventHref(event)" class="c-media" data-event-card>
             <div class="c-media__pic"><img :src="event.image ? imageUrl(event.image, 'fill-960x540') : coverPlaceholder(event.id, 'tournament')" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
-            <p class="c-media__meta">
-              <span class="c-status" :class="{ 'c-status--live': event.phase === 'open', 'c-status--info': event.phase === 'upcoming' }">{{ phaseLabels[event.phase] }}</span>
+            <p v-if="group.key !== 'open'" class="c-media__meta">
+              <span class="c-status" :class="{ 'c-status--info': event.phase === 'upcoming' }">{{ phaseLabels[event.phase] }}</span>
               <span v-if="event.sjtuOnly">仅限交大</span>
             </p>
             <h3 class="c-media__title"><SLink :to="eventHref(event)" class="c-stretch">{{ event.title }}</SLink></h3>
@@ -70,6 +70,7 @@ useHead({ title: "活动 · SJTU-OW" })
               <div><dt>活动时间</dt><dd>{{ eventDateTime(event.start, true) }}</dd></div>
               <div v-if="event.phase === 'open'"><dt>报名截止</dt><dd>{{ eventDateTime(event.deadline) }}</dd></div>
               <div v-else-if="event.phase === 'upcoming'"><dt>报名开放</dt><dd>{{ eventDateTime(event.opens) }}</dd></div>
+              <div v-if="group.key === 'open' && event.sjtuOnly"><dt>参加条件</dt><dd>仅限交大</dd></div>
             </dl>
           </article>
         </div>

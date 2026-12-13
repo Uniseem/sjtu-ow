@@ -30,7 +30,7 @@ onMounted(() => { void resource.load() })
       </section>
       <section class="b-section" data-site-part="intro">
         <div class="c-panel__head">
-          <h2 class="b-section__title">资讯栏目的介绍 <span v-if="resource.data.value.news.has_unpublished_changes" class="b-sub" data-unpublished>有改动还没发布</span></h2>
+          <h2 class="b-section__title">新闻栏目介绍 <span v-if="resource.data.value.news.has_unpublished_changes" class="b-sub" data-unpublished>有改动还没发布</span></h2>
           <RouterLink class="c-btn c-btn--secondary c-btn--sm" to="/admin/pages/intro/">改介绍</RouterLink>
         </div>
         <p class="b-section__text">{{ truncateIntro(resource.data.value.news.intro_md) || '还没写介绍。' }}</p>

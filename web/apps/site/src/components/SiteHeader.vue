@@ -46,8 +46,7 @@ const current = () => sectionOf(route.path)
               <button type="submit" class="c-btn c-btn--secondary">搜索</button>
             </form>
             <ThemeMenu variant="drawer" />
-            <p class="c-eyebrow mt-8">更多</p>
-            <nav class="mt-3 grid grid-cols-2 gap-x-6 font-nav" aria-label="更多">
+            <nav class="mt-6 grid grid-cols-2 gap-x-6 border-t border-line pt-4 font-nav" aria-label="更多">
               <a href="/submit/" class="flex min-h-11 items-center text-fg-2">我要投稿</a>
               <a href="/me/" class="flex min-h-11 items-center text-fg-2">个人中心</a>
               <a href="/about/" class="flex min-h-11 items-center text-fg-2">关于我们</a>

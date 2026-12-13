@@ -36,9 +36,9 @@ function submit():void{if(form.value.can_submit&&account.value)void signup.submi
 </script>
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead"><div class="l-container l-container--narrow"><nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/tournaments/">活动</a><span class="c-crumbs__sep">/</span><a :href="'/tournaments/' + tournament.id + '/'">{{ tournament.title }}</a><span class="c-crumbs__sep">/</span><span>活动报名</span></nav><h1>活动报名</h1><p class="c-pagehead__lede"><a :href="'/tournaments/'+tournament.id+'/'" class="c-link">{{ tournament.title }}</a></p></div></header>
+    <header class="c-pagehead"><div class="l-container l-container--narrow"><nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/tournaments/">活动</a><span class="c-crumbs__sep">/</span><a :href="'/tournaments/' + tournament.id + '/'">{{ tournament.title }}</a><span class="c-crumbs__sep">/</span><span>活动报名</span></nav><h1>活动报名</h1></div></header>
     <div class="l-container l-container--narrow pt-8 pb-16 lg:pb-24"><div class="flex max-w-2xl flex-col gap-8">
-      <div v-if="form.problems.length" class="c-notice c-notice--error" role="alert"><CIcon name="x-circle" /><div class="c-notice__body"><p class="font-semibold">下面的问题需要先解决：</p><ul class="mt-1 list-[square] pl-5"><li v-for="(problem,index) in form.problems" :key="index">{{ problem }}</li></ul><CProfileGaps :gaps="viewer.user?.profile_gaps ?? []" /></div></div>
+      <div v-if="form.problems.length" class="c-notice c-notice--error" role="alert"><CIcon name="x-circle" /><div class="c-notice__body"><ul class="list-[square] pl-5"><li v-for="(problem,index) in form.problems" :key="index">{{ problem }}</li></ul><CProfileGaps :gaps="viewer.user?.profile_gaps ?? []" /></div></div>
       <div v-if="!form.game_accounts.length" class="c-notice c-notice--info"><CIcon name="info" /><p class="c-notice__body">需要先绑定游戏 ID，<a href="/me/game-accounts/">去添加</a>。</p></div>
       <form v-else method="post" class="c-form" :aria-busy="signup.pending.value||undefined" @submit.prevent="submit">
         <CMutationError :message="signup.message.value" :uncertain="signup.uncertain.value" :pending="signup.pending.value" @retry="signup.retry" />

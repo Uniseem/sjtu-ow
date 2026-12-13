@@ -43,7 +43,7 @@ function confirmCode() {
 <template>
   <AuthLayout><h1>输入找回密码验证码</h1><p>验证码已发送到 <a :href="'mailto:' + email" class="c-link">{{ email }}</a>。</p>
     <form method="post" action="/accounts/password/reset/confirm/" :aria-busy="pending || undefined" @submit.prevent="confirmCode">
-      <AuthError :message="message" /><CField label="验证码" input-id="id_code" required :errors="fields.code"><input id="id_code" v-model="code" type="text" name="code" placeholder="验证码" autocomplete="one-time-code" required></CField>
+      <AuthError :message="message" /><CField label="验证码" input-id="id_code" required :errors="fields.code"><input id="id_code" v-model="code" type="text" name="code" placeholder="6 位数字" autocomplete="one-time-code" required></CField>
       <button type="submit" class="c-btn c-btn--primary" :disabled="pending">确认</button>
     </form>
   </AuthLayout>

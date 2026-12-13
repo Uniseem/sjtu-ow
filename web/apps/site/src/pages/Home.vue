@@ -37,7 +37,6 @@ function featureCover(): string {
       <div class="l-container c-hero__body">
         <div class="c-hero__copy">
           <h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>
-          <p class="c-hero__lede">交大玩家自己的守望先锋社区。在这里认识同好、看新闻、报名活动。</p>
           <div class="c-hero__actions">
             <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区</a>
             <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动</a>
@@ -49,7 +48,6 @@ function featureCover(): string {
       <div class="l-container c-hero__foot">
         <dl class="c-stats" aria-label="社区数字">
           <div><dt>注册成员</dt><dd>{{ stats?.member_count ?? 0 }}</dd></div>
-          <div><dt>战队</dt><dd>{{ SQUADS.length }}</dd></div>
           <div v-if="stats?.age" data-figure="age">
             <dt>社区已成立</dt>
             <dd><template v-if="stats.age.years">{{ stats.age.years }} 年 </template>{{ stats.age.days }} 天</dd>

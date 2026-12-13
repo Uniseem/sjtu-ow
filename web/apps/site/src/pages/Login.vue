@@ -62,9 +62,9 @@ function login() {
     <template v-else><p>还没有账号？<a :href="'/accounts/signup/' + (next !== '/' ? '?next=' + encodeURIComponent(next) : '')" class="c-link">注册</a></p>
     <form method="post" action="/accounts/login/" :aria-busy="pending || undefined" @submit.prevent="login">
       <AuthError :message="message" />
-      <CField label="邮箱" input-id="id_login" required :errors="fields.email"><input id="id_login" v-model="email" type="email" name="login" autocomplete="email" placeholder="邮箱" maxlength="320" required></CField>
+      <CField label="邮箱" input-id="id_login" required :errors="fields.email"><input id="id_login" v-model="email" type="email" name="login" autocomplete="email" maxlength="320" required></CField>
       <CField label="密码" input-id="id_password" required :errors="fields.password">
-        <input id="id_password" v-model="password" type="password" name="password" placeholder="密码" autocomplete="current-password" required>
+        <input id="id_password" v-model="password" type="password" name="password" autocomplete="current-password" required>
       </CField>
       <input v-if="next !== '/'" type="hidden" name="next" :value="next">
       <div><button type="submit" class="c-btn c-btn--primary c-btn--block" :disabled="pending">登录</button></div>

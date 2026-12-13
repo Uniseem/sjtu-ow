@@ -71,6 +71,10 @@ for (const [i, fixture] of fixtures.entries()) {
         expected = expected.replace(/\/static\/img\/placeholders\/cover-\d+\.svg/, coverPlaceholder(tournament.id, "tournament"))
       }
     }
+    // 314: superfluous moderation sub-caption removed from comment composers.
+    if (["CCommentComposer", "CComments", "CCommentItem", "CCommentReply"].includes(fixture.component)) {
+      expected = expected.replaceAll("<span>发出即显示；违规内容会被内容编辑隐藏。</span>", "")
+    }
     expect(canonical(await paint(components[fixture.component], fixture.props, fixture))).toBe(canonical(expected))
   })
 }

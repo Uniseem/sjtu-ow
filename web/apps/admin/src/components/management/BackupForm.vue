@@ -27,7 +27,7 @@ const fields: { key: keyof Values; label: string; type: string; help?: string; m
   { key: 'bucket', label: '存储桶', type: 'text', maxlength: 64 },
   { key: 'region', label: '区域', type: 'text', help: 'R2 填 auto。', maxlength: 32 },
   { key: 'access_key_id', label: '访问密钥 ID（Access Key ID）', type: 'text', maxlength: 128 },
-  { key: 'prefix', label: '路径前缀', type: 'text', help: '存到桶里的哪个目录下。', maxlength: 128 },
+  { key: 'prefix', label: '路径前缀', type: 'text', maxlength: 128 },
   { key: 'retention_days', label: '备份保留天数', type: 'number', help: '本地与对象存储备份均按此天数清理；关闭上传仍会清理本地备份。' },
 ]
 function fieldName(key: keyof Values) { return key === 'enabled' ? 'backup_s3_enabled' : key === 'retention_days' ? 'backup_retention_days' : `backup_s3_${key}` }
@@ -43,7 +43,7 @@ async function test() { if (!(await save.flush())) return; if (secret.value && !
   <component :is="embedded ? 'div' : 'form'" :class="embedded ? 'contents' : 'b-form'" @submit.prevent="save.save">
       <SaveStatus v-if="!embedded || save.dirty.value || save.pending.value || save.snapshot.value.state === 'failed' || save.snapshot.value.state === 'partial'" :idle-message="embedded ? '' : undefined" :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
     <div class="c-field"><label class="c-check">
-      <input name="backup_s3_enabled" type="checkbox" :checked="save.values.value.enabled" @change="save.set('enabled', ($event.target as HTMLInputElement).checked, 'choice')" /><span>备份上传到对象存储</span></label><p class="c-field__help">开启后，每次备份完会加密并上传一份。需要先设好下面几项。</p></div>
+      <input name="backup_s3_enabled" type="checkbox" :checked="save.values.value.enabled" @change="save.set('enabled', ($event.target as HTMLInputElement).checked, 'choice')" /><span>备份上传到对象存储</span></label><p class="c-field__help">每次备份后自动加密上传。</p></div>
       <template v-for="field in fields" :key="field.key"><div class="c-field" :class="{ 'is-invalid': save.fields.value[field.key]?.length }">
         <label class="c-field__label" :for="`backup-${field.key}`">{{ field.label }}</label>
         <input :id="`backup-${field.key}`" :name="fieldName(field.key)" class="c-input" :type="field.type" :maxlength="field.maxlength" :min="field.key === 'retention_days' ? 1 : undefined" :max="field.key === 'retention_days' ? 365 : undefined" :value="save.values.value[field.key]" @input="update(field.key, $event)" @blur="save.flush" />

@@ -111,7 +111,7 @@ function toggleRole(role: string, event: Event): void {
         <span>{{ role.label }}</span>
       </label>
     </div>
-    <template v-if="isAllRoles" #help>已选全部位置，对外显示为「全能」。</template>
+    <template v-if="isAllRoles" #help>对外展示为「全能」。</template>
   </CField>
   <CField
     label="公开展示我的段位"

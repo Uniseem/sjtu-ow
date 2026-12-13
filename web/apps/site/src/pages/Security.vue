@@ -69,7 +69,6 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
         <li v-if="!data.social" class="c-row c-row--plain">
           <div class="c-row__main">
             <h3 class="c-row__title">密码</h3>
-            <p class="c-row__text">登录时用的密码。</p>
           </div>
           <a href="/accounts/password/change/" class="c-btn c-btn--secondary">修改密码</a>
         </li>
@@ -83,7 +82,6 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
         <li class="c-row c-row--plain">
           <div class="c-row__main">
             <h3 class="c-row__title">退出登录</h3>
-            <p class="c-row__text">在这台设备上退出。</p>
           </div>
           <form method="post" action="/accounts/logout/" @submit.prevent="logout.submit({})">
             <button type="submit" class="c-btn c-btn--secondary" :disabled="!logout.canStart.value">退出登录</button>
@@ -103,7 +101,7 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
         <li class="c-row c-row--plain">
           <div class="c-row__main">
             <h3 class="c-row__title">活动通知：{{ accepts ? '开着' : '关着' }}</h3>
-            <p class="c-row__text">发布新赛事时，管理员可以给全体成员发信。报名、战队、审核结果这些和你本人有关的邮件不受影响。</p>
+            <p class="c-row__text">新活动发布时发送邮件通知；与你本人操作相关的邮件不受影响。</p>
           </div>
           <form method="post" action="/me/notifications/" @submit.prevent="toggle">
             <input type="hidden" name="accepts_announcements" :value="accepts ? '0' : '1'">
@@ -126,8 +124,7 @@ useHead({ title: "账号安全 · SJTU-OW", meta: [{ name: "robots", content: "n
       <ul class="c-rows max-w-3xl">
         <li class="c-row c-row--plain">
           <div class="c-row__main">
-            <h3 class="c-row__title">导出</h3>
-            <p class="c-row__text">下载本站保存的你的全部个人信息（JSON 文件）。</p>
+            <h3 class="c-row__title">导出个人数据（JSON）</h3>
           </div>
           <a href="/me/export/" class="c-btn c-btn--secondary" data-no-loading :aria-disabled="exporting.pending.value || undefined" @click.prevent="exportAccount">
             <CIcon name="download" />导出我的个人信息

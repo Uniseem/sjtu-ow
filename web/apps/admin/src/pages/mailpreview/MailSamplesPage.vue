@@ -39,7 +39,7 @@ onMounted(() => { void resource.load() })
 </script>
 <template>
   <AdminPage title="邮件样张" section="settings">
-    <p class="b-section__text">网站发出的每一种邮件，用固定假数据渲染。样张只用于检查排版，不会发送邮件。主题前面实际还会加上后台设置的前缀。</p>
+    <p class="b-section__text">使用固定示例数据检查邮件排版（不会发送邮件）；实际发送时主题会加上站点前缀。</p>
     <form class="b-filters" role="search" @submit.prevent="filter">
       <input v-model="query" name="q" type="search" class="c-input" maxlength="50" placeholder="搜索邮件样张" aria-label="搜索邮件样张">
       <select v-model="group" name="group" class="c-input" aria-label="邮件分类" @change="filter">
@@ -59,8 +59,7 @@ onMounted(() => { void resource.load() })
           <MailSampleCard v-for="sample in group.items" :key="sample.key" :sample="sample" />
         </section>
       </div>
-      <section v-if="!resource.data.value.items.length" class="c-empty"><h2 class="c-empty__title">没有邮件样张</h2><p>换个搜索词或分类试试。</p></section>
-      <p class="b-sub">共 {{ resource.data.value.total }} 种样张；全部使用虚构身份、固定日期和示例地址。</p>
+      <section v-if="!resource.data.value.items.length" class="c-empty"><h2 class="c-empty__title">没有邮件样张</h2></section>
     </template>
   </AdminPage>
 </template>

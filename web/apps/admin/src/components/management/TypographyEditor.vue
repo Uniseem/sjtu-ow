@@ -49,7 +49,7 @@ const numericFields = [{ key: 'size_rem', label: '字号（rem）', step: '0.001
   <p v-else class="b-section__text">还没有生成字体样式表，全站使用系统字体。</p>
   <div class="typography-layout">
     <form id="typography-form" class="b-form" novalidate @submit.prevent="save.save">
-      <SaveStatus idle-message="改了就自动保存，并重新生成字体样式表" :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
+      <SaveStatus :snapshot="save.snapshot.value" :dirty="save.dirty.value" :pending="save.pending.value" @retry="save.save" />
       <div class="b-fieldset">
         <div v-for="(row, index) in rows" :key="row.region" class="typography-row" :data-region="row.region">
           <h2 class="b-section__title">{{ label(row.region) }}</h2><p v-if="data.regions.find(region=>region.region===row.region)?.slices" class="b-sub">当前字重：{{ data.regions.find(region=>region.region===row.region)?.slices }} 个分片，合计 {{ bytes(data.regions.find(region=>region.region===row.region)?.bytes ?? 0) }}</p>
@@ -93,7 +93,7 @@ const numericFields = [{ key: 'size_rem', label: '字号（rem）', step: '0.001
       <p v-if="preview.pending.value" class="b-sub" role="status">正在生成预览…</p>
       <p v-if="preview.message.value" class="c-field__error" role="alert">{{ preview.message.value }}</p>
       <div id="typography-preview">
-        <div class="p-nav"><span>首页</span><span>资讯</span><span>赛事</span><span>成员</span></div>
+        <div class="p-nav"><span>首页</span><span>活动</span><span>新闻</span><span>战队</span><span>成员</span></div>
         <h1 class="p-h1">SJTU-OW 上海交通大学守望先锋 2026 钻石 3 · Genji#51234</h1>
         <h2 class="p-h2">赛事公告：2026 春季赛报名开启</h2>
         <p >正文示例：本次比赛面向全体交大学生与校友，报名时请填写一个游戏 ID 与一种联系方式。守望先锋，启动。</p>

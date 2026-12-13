@@ -66,7 +66,7 @@ function body(status: ErrorStatus, requestId: string | null): Body {
       <p>内容可能已经下线，或者网址有误。</p>
       <div class="actions">
         <a href="/">回到首页</a>
-        <a class="secondary" href="/tournaments/">查看赛事</a>
+        <a class="secondary" href="/tournaments/">查看活动</a>
         <a class="secondary" href="/teams/">浏览战队</a>
       </div>`,
       }

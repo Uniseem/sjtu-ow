@@ -50,7 +50,7 @@ export const SQUADS: Squad[] = [
     name: "SJTU 校队一队",
     badge: "校队主力",
     tagline: "代表上海交通大学出征全国高校守望先锋赛事与沪上高校联赛。",
-    honors: ["高校联赛代表队", "沪上高校邀请赛"],
+    honors: [],
     roster: [
       { name: "主坦位", role: "tank", captain: true, heroes: ["温斯顿", "D.Va", "拉玛刹"] },
       { name: "机动输出", role: "damage", heroes: ["猎空", "源氏", "回声"] },
@@ -65,12 +65,12 @@ export const SQUADS: Squad[] = [
     name: "SJTU 校队二队",
     badge: "校队青训",
     tagline: "面向校内玩家的进阶训练梯队，日常参与约训、校内赛与高校交流赛。",
-    honors: ["日常训练梯队", "常驻选拔"],
+    honors: [],
     roster: [
       { name: "坦克位", role: "tank", heroes: ["西格玛", "莱因哈特"] },
       { name: "输出位", role: "damage", heroes: ["士兵：76", "美", "法老之鹰"] },
       { name: "支援位", role: "support", heroes: ["巴蒂斯特", "伊拉锐", "禅雅塔"] },
-      { name: "全能位", role: "flex", heroes: ["多位置补位"] },
+      { name: "全能位", role: "flex" },
     ],
   },
 ]

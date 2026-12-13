@@ -29,7 +29,6 @@ onMounted(() => {
       <CPagehead section="members" :image-id="data.roster.banner_image_id" />
       <div class="l-container">
         <h1>成员展示</h1>
-        <p class="c-pagehead__meta"><span>共 <span class="font-numeric">{{ data.roster.total }}</span> 位成员</span></p>
       </div>
     </header>
     <div class="l-container pt-10 pb-16 lg:pt-14 lg:pb-24">
@@ -53,10 +52,8 @@ onMounted(() => {
         <section id="all-members" class="c-group scroll-mt-24" aria-labelledby="all-members-title">
           <div class="c-group__head">
             <div class="c-sectionhead"><h2 id="all-members-title">全部成员</h2></div>
-            <p class="c-group__about">
-              <template v-if="data.roster.filtering">筛出 <span class="font-numeric">{{ data.roster.members.length }}</span> 位（共 <span class="font-numeric">{{ data.roster.total }}</span> 位），</template>
-              <template v-else><span class="font-numeric">{{ data.roster.total }}</span> 位成员，</template>按加入先后编号
-            </p>
+            <p v-if="data.roster.filtering" class="c-group__about">共 <span class="font-numeric">{{ data.roster.members.length }}</span> 位</p>
+            <p v-else-if="!data.roster.sections.length" class="c-group__about">共 <span class="font-numeric">{{ data.roster.total }}</span> 位</p>
           </div>
           <div class="min-w-0">
             <nav ref="filterStrip" class="c-tabs mb-6" aria-label="按常用位置筛选" data-member-filter>

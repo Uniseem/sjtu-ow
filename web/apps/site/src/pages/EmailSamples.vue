@@ -27,7 +27,7 @@ useHead({ title: "邮件样张 · SJTU-OW", meta: [{ name: "robots", content: "n
   <main id="main" class="flex-1">
     <header class="c-pagehead"><div class="l-container l-container--narrow">
       <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/_styleguide/">样张</a><span class="c-crumbs__sep">/</span><span>邮件</span></nav>
-      <h1>邮件样张</h1><p class="c-pagehead__lede">网站发出的每一种邮件，用假数据渲染。主题前面实际还会加上后台设置的前缀。</p>
+      <h1>邮件样张</h1><p class="c-pagehead__lede">使用示例数据预览排版；实际发送时主题会加上站点前缀。</p>
     </div></header>
     <div class="l-container l-container--narrow pt-10 pb-16 lg:pb-24">
       <nav class="mb-12 flex flex-wrap gap-x-6 gap-y-2" aria-label="邮件分类"><a v-for="(group,index) in groups" :key="group.name" :href="'#mail-' + (index + 1)" class="text-primary-text">{{ group.name }}（{{ group.items.length }}）</a></nav>

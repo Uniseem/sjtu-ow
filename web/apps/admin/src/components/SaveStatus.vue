@@ -8,7 +8,7 @@ withDefaults(defineProps<{
   dirty: boolean
   pending: boolean
   idleMessage?: string
-}>(), { idleMessage: "改了就自动保存" })
+}>(), { idleMessage: "" })
 defineEmits<{ retry: [] }>()
 const route = useRoute()
 </script>

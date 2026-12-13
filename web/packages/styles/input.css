@@ -849,6 +849,11 @@
     outline-offset: -2px;
   }
 
+  .c-masthead__search input::placeholder {
+    color: var(--color-fg-3);
+    opacity: 1;
+  }
+
   .c-masthead__search button {
     display: grid;
     place-items: center;
@@ -2428,8 +2433,8 @@
     align-items: center;
     padding: 0.125rem 0.5rem;
     border-radius: var(--radius-xs);
-    background-color: color-mix(in oklab, var(--color-white) 16%, transparent);
-    backdrop-filter: blur(6px);
+    background-color: color-mix(in oklab, var(--color-black) 24%, var(--tone-bg));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-white) 20%, transparent);
     color: var(--color-white);
     font-size: 0.75rem;
     font-weight: 600;
@@ -2518,6 +2523,25 @@
     padding: 0.875rem 1rem 1rem;
   }
 
+  @media (max-width: 29.99rem) {
+    .c-mcard--poster {
+      aspect-ratio: 3 / 4.25;
+      min-height: 12.75rem;
+    }
+
+    .c-mcard--poster .c-mcard__body {
+      padding: 0.75rem 0.8125rem 0.875rem;
+    }
+
+    .c-mcard--poster .c-mcard__name {
+      font-size: 1rem;
+    }
+
+    .c-mcard--poster .c-mcard__motto {
+      display: none;
+    }
+  }
+
   @media (min-width: 640px) {
     .c-mcard--poster .c-mcard__body {
       padding: 1rem 1.125rem 1.125rem;
@@ -2594,7 +2618,8 @@
   }
 
   .c-mcard .c-role--main {
-    background-color: color-mix(in oklab, var(--color-white) 24%, transparent);
+    border-color: color-mix(in oklab, var(--color-white) 32%, transparent);
+    background-color: color-mix(in oklab, var(--color-black) 26%, var(--tone-bg));
     color: var(--color-white);
   }
 
@@ -3606,11 +3631,18 @@
 
   /* Pinned: a tonal wash; the 「置顶」 tag says what it is. */
   .c-comment.is-pinned {
-    margin-inline: -0.75rem;
-    padding-inline: 0.75rem;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
     border-radius: var(--radius-sm);
     border-bottom-color: transparent;
     background-color: var(--color-bg);
+  }
+
+  @media (min-width: 640px) {
+    .c-comment.is-pinned {
+      margin-inline: -0.75rem;
+      padding-inline: 0.75rem;
+    }
   }
 
   .c-comment__placeholder {
@@ -3694,7 +3726,7 @@
   }
 
   .c-act[aria-pressed="true"] {
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     font-weight: 600;
   }
 
@@ -3930,19 +3962,19 @@
   }
 
   .c-stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2.5rem;
     padding-block: 1.25rem 1.75rem;
   }
 
   @media (min-width: 768px) {
     .c-stats {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.25rem 3.5rem;
     }
 
     .c-stats dd {
-      font-size: 2rem;
+      font-size: 1.875rem;
     }
   }
 
@@ -3950,14 +3982,6 @@
     display: flex;
     flex-direction: column-reverse;
     gap: 0.125rem;
-  }
-
-  /* Four across: each figure centred in its quarter (v5.2). */
-  @media (min-width: 768px) {
-    .c-stats > div {
-      align-items: center;
-      text-align: center;
-    }
   }
 
   .c-stats dt {
@@ -4890,7 +4914,13 @@
 
   .c-article .c-prose {
     margin-top: 2.5rem;
-    text-align: justify;
+  }
+
+  @media (min-width: 640px) {
+    .c-article .c-prose {
+      text-align: justify;
+      hyphens: auto;
+    }
   }
 
   @media (min-width: 1024px) {
@@ -5092,6 +5122,8 @@
   /* Member profile banner (312–313): uncropped 1:1 square portrait docked right,
      alpha-masked into the auto-sampled dominant-color banner without seams. */
   .c-stage.c-stage--member:not(.c-stage--plain) {
+    --color-fg-2: color-mix(in oklab, var(--color-white) 78%, var(--tone-mid, var(--tone-bg, var(--color-night))));
+    --color-fg-3: color-mix(in oklab, var(--color-white) 70%, var(--tone-mid, var(--tone-bg, var(--color-night))));
     background-color: var(--tone-bg, var(--color-night));
     transition:
       --tone-bg 0.32s var(--ease-standard),
@@ -5678,10 +5710,12 @@
       background: var(--color-surface-2);
     }
 
+    .b-nav__link[aria-current="page"] {
+      font-weight: 600;
+    }
+
     .b-nav__link[aria-current="page"]::after {
-      inset: 0.7rem auto 0.7rem 0;
-      width: 3px;
-      height: auto;
+      content: none;
     }
 
     .b-account {
@@ -5722,7 +5756,6 @@
     padding: 1rem 1rem 0;
   }
 
-  .b-head__kicker,
   .b-head__back {
     color: var(--color-fg-2);
     font-size: 0.875rem;
