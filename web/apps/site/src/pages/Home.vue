@@ -46,8 +46,8 @@ function featureCover(): string {
           <h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>
           <p class="c-hero__lede">交大玩家自己的守望先锋社区。在这里认识同好、看新闻、报名活动。</p>
           <div class="c-hero__actions">
-            <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区</a>
-            <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动</a>
+            <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区<CIcon name="arrow-right" /></a>
+            <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动<CIcon name="arrow-right" /></a>
             <a href="/members/" class="c-btn c-btn--secondary">成员名录</a>
             <a v-if="stats?.qq_group_url" :href="stats.qq_group_url" class="c-btn c-btn--secondary" rel="noopener" data-quick="qq">加入 QQ 群</a>
           </div>

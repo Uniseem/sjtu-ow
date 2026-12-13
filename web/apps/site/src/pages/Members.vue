@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from "vue"
 import { useHead } from "@unhead/vue"
+import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import MemberCard from "../components/MemberCard.vue"
@@ -21,6 +22,12 @@ onMounted(() => {
   // screens. The browser clamps the position to the actual content width.
   strip.scrollLeft += current.getBoundingClientRect().left - strip.getBoundingClientRect().left
 })
+function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | "shield" {
+  if (code === "tank") return "role-tank"
+  if (code === "damage") return "role-damage"
+  if (code === "support") return "role-support"
+  return "shield"
+}
 </script>
 
 <template>
@@ -31,11 +38,7 @@ onMounted(() => {
         <h1>成员展示</h1>
       </div>
     </header>
-    <div class="l-container pt-10 pb-16 lg:pt-14 lg:pb-24">
-      <nav v-if="data.roster.sections.length && !data.roster.filtering" class="c-tabs mb-10" aria-label="成员分组">
-        <a v-for="section in data.roster.sections" :key="section.id" :href="'#group-' + section.id">{{ section.name }}<span class="c-tabs__count">{{ section.entries.length }}</span></a>
-        <a href="#all-members">全部成员<span class="c-tabs__count">{{ data.roster.total }}</span></a>
-      </nav>
+    <div class="l-container pt-8 pb-16 lg:pt-10 lg:pb-24">
       <div class="flex flex-col gap-14">
         <template v-if="!data.roster.filtering">
           <section v-for="section in data.roster.sections" :id="'group-' + section.id" :key="section.id" class="c-group scroll-mt-24" data-member-group :aria-labelledby="'group-title-' + section.id">
@@ -60,8 +63,8 @@ onMounted(() => {
             </div>
             <nav ref="filterStrip" class="c-tabs" aria-label="按常用位置筛选" data-member-filter>
               <SLink :to="memberFilter('')" :current="!data.roster.role">全部位置</SLink>
-              <SLink v-for="role in TEAM_ROLES" :key="role.code" :to="memberFilter(role.code)" :current="data.roster.role === role.code">{{ role.label }}</SLink>
-              <SLink :to="memberFilter('flex')" :current="data.roster.role === 'flex'">全能</SLink>
+              <SLink v-for="role in TEAM_ROLES" :key="role.code" :to="memberFilter(role.code)" :current="data.roster.role === role.code"><CIcon :name="roleIcon(role.code)" class="size-3.5" />{{ role.label }}</SLink>
+              <SLink :to="memberFilter('flex')" :current="data.roster.role === 'flex'"><CIcon name="shield" class="size-3.5" />全能</SLink>
             </nav>
           </div>
           <div class="min-w-0">

@@ -1388,11 +1388,13 @@
   .c-pagehead--picture {
     position: relative;
     overflow: hidden;
+    padding-block: 2.5rem 2.25rem;
+    border-bottom: 1px solid var(--color-line);
   }
 
   @media (min-width: 1024px) {
     .c-pagehead--picture {
-      padding-block: 5.5rem 3rem;
+      padding-block: 3.25rem 2.75rem;
     }
   }
 
@@ -1427,7 +1429,6 @@
      inside a night band, where --color-bg means the band's. Each ridge is its
      own tiling mask and they drift at different speeds, the near one twice as
      fast (「可以改成动态的」); the site's reduced-motion rule stills them. */
-  .c-pagehead--picture::before,
   .c-stage:not(.c-stage--plain)::before {
     content: "";
     position: absolute;
@@ -1448,7 +1449,6 @@
   }
 
   @media (min-width: 1024px) {
-    .c-pagehead--picture::before,
     .c-stage:not(.c-stage--plain)::before {
       height: 4rem;
     }
@@ -2385,7 +2385,7 @@
 
   @media (min-width: 1024px) {
     .c-mgrid--poster {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .c-mgrid--wide-3 {
@@ -2513,6 +2513,12 @@
     color: color-mix(in oklab, var(--color-white) 82%, transparent);
   }
 
+  .c-mcard__tag--captain {
+    background-color: rgb(245 158 54 / 0.28);
+    box-shadow: inset 0 0 0 1px rgb(245 158 54 / 0.52);
+    color: #ffe0a8;
+  }
+
   .c-mcard__no {
     position: absolute;
     top: 0.625rem;
@@ -2621,7 +2627,11 @@
   .c-mcard--wide {
     display: flex;
     align-items: stretch;
-    min-height: 9.25rem;
+    min-height: 10.5rem;
+  }
+
+  .c-mcard--wide .c-mcard__body {
+    justify-content: space-between;
   }
 
   .c-mcard--wide .c-mcard__media {
@@ -3866,7 +3876,6 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: clamp(27rem, 58svh, 36rem);
     overflow: hidden;
     border-bottom: 1px solid var(--color-line);
   }
@@ -3919,40 +3928,43 @@
     position: relative;
     z-index: 1;
     display: grid;
-    flex: 1;
     align-content: center;
     align-items: center;
-    gap: 2.5rem;
-    padding-block: 3rem;
+    gap: 2rem;
+    padding-block: 2.5rem 2rem;
   }
 
   @media (min-width: 1024px) {
     .c-hero__body {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      display: block;
+      padding-block: 3.75rem 3rem;
     }
 
     .c-hero__copy {
-      justify-self: start;
+      position: relative;
+      z-index: 2;
+      max-width: 36rem;
     }
   }
 
-  /* The emblem: large and see-through, so it reads as part of the picture
-     rather than a badge on it; in the text colour, its gear ring SJTU red and
-     turning slowly, both drawn as masks of the two layer files
-     (core/emblem.py), so the colours are tokens. 「减少动态效果」 stops the turn
-     (the reduced-motion rule above). */
+  /* The emblem: large cropped background watermark on the right (Demo v2). */
   .c-hero__emblem {
     position: relative;
     order: -1;
     justify-self: center;
-    width: min(19rem, 72vw);
+    width: min(17rem, 68vw);
     aspect-ratio: 1;
+    pointer-events: none;
   }
 
   @media (min-width: 1024px) {
     .c-hero__emblem {
+      position: absolute;
+      top: -2.5rem;
+      right: 1rem;
+      z-index: 1;
       order: 0;
-      width: min(37rem, 42vw);
+      width: min(35rem, 42vw);
     }
   }
 
@@ -4617,20 +4629,63 @@
   }
 
   .c-media__meta {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.875rem;
-    color: var(--color-fg-3);
-    font-size: 0.875rem;
+    gap: 0.375rem;
+    margin-top: 0;
+    padding-inline: 0 !important;
+    color: var(--color-white);
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .c-media__meta .c-tag {
+    min-height: 1.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: rgb(15 20 30 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .c-media__meta .c-tag--accent {
+    background-color: rgb(162 53 47 / 0.92);
+    border-color: rgb(255 255 255 / 0.16);
+    color: var(--color-white);
+  }
+
+  .c-media__meta time {
+    margin-left: auto;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: rgb(15 20 30 / 0.72);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    color: rgb(255 255 255 / 0.92);
+    font-family: var(--font-figure);
+    font-size: 0.75rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 
   .c-media__title {
     display: -webkit-box;
-    margin-top: 0.375rem;
+    margin-top: 1.125rem;
     overflow: hidden;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     transition: color var(--duration-fast) var(--ease-standard);
@@ -5521,10 +5576,11 @@
     }
   }
 
-  /* The author and reading time at the foot of an article card (6.1). */
+  /* The author and reading time at the foot of an article card (Demo v2). */
   .c-media__byline {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 0.5rem;
     margin-top: auto;
     margin-inline: 1.25rem;
@@ -5532,7 +5588,36 @@
     padding-top: 0.75rem;
     border-top: 1px solid var(--color-line);
     color: var(--color-fg-3);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
+  }
+
+  .c-media__byline .c-avatar,
+  .c-media__byline > span[aria-hidden="true"] {
+    display: none;
+  }
+
+  .c-media__byline > span:last-child {
+    margin-left: auto;
+    font-family: var(--font-figure);
+  }
+
+  .c-event-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    margin-inline: 1.25rem;
+    padding-inline: 0 !important;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-fg-3);
+    font-size: 0.75rem;
+  }
+
+  .c-event-foot__time {
+    font-family: var(--font-figure);
+    font-variant-numeric: tabular-nums;
   }
 
   .c-media__summary + .c-media__byline,

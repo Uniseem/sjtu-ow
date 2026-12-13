@@ -200,7 +200,7 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
       "/api/members": { banner_image_id: null, sections: [section], members: [card], total: 1, role: "", filtering: false } satisfies GetApiMembersOut,
     })
     const html = mainOf(unfiltered.body)
-    expect(html).toContain('aria-label="成员分组"')
+    expect(html).not.toContain('aria-label="成员分组"')
     expect(html).toContain("c-mgrid c-mgrid--poster")
     expect(html).toContain("c-mcard c-mcard--poster c-tone-hue-")
     expect(html).not.toContain("按加入先后编号")
