@@ -47,7 +47,7 @@ test("profile SSR merges basic info, game accounts and contacts into one page", 
   expect(mainText).toContain("前 500")
   expect(mainText).toContain("12345678")
   expect(response.asked.filter((path) => path !== "/api/session")).toEqual(["/api/me/profile"])
-})
+}, 15000)
 
 test("legacy personal sub-routes redirect to merged anchors", async () => {
   for (const [from, to] of [

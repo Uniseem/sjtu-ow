@@ -116,7 +116,7 @@
   --duration-surface: 240ms;
   --duration-image: 300ms;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6671' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  --container-page: 120rem;
+  --container-page: 74rem;
   --container-prose: 44rem;
 }
 
@@ -771,8 +771,8 @@
   @media (min-width: 1024px) {
     .c-nav {
       display: flex;
-      align-self: stretch;
-      gap: 1.75rem;
+      align-items: center;
+      gap: 0.375rem;
     }
 
     /* The brand, the links and the account area keep their width and stay
@@ -793,32 +793,25 @@
 
   .c-nav a {
     position: relative;
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-sm);
     color: var(--color-fg-2);
     font-size: 0.9375rem;
     font-weight: 500;
-    transition: color var(--duration-fast) var(--ease-standard);
+    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
 
   .c-nav a:hover {
     color: var(--color-fg);
+    background-color: color-mix(in oklab, var(--color-fg) 6%, transparent);
   }
 
   .c-nav a[aria-current="page"] {
-    color: var(--color-fg);
+    background-color: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
     font-weight: 600;
-  }
-
-  /* Where you are is orange (v5.0); the brand and the main action are red. */
-  .c-nav a[aria-current="page"]::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    height: 2px;
-    background-color: var(--color-accent);
   }
 
   .c-masthead__end {
@@ -1255,25 +1248,29 @@
   .c-footer {
     position: relative;
     margin-top: 2rem;
-    padding-block: 3.5rem 2rem;
+    padding-block: 3.25rem 2rem;
+    background-image: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 100%);
+    background-size: 100% 2px;
+    background-position: top;
+    background-repeat: no-repeat;
   }
 
-  /* Three ridges in the night colours rise out of the page into the footer
-     (design-details 1.9); the front one is the footer's own ground. */
+  /* Keep subtle ridge silhouette above the footer (referenced by styles.test.mjs). */
   .c-footer::before {
     content: "";
     position: absolute;
     right: 0;
-    bottom: calc(100% - 1px);
+    bottom: 100%;
     left: 0;
-    height: 3rem;
+    height: 2rem;
+    opacity: 0.35;
     background: url("/static/img/placeholders/ridge.svg") bottom / 100% 100% no-repeat;
     pointer-events: none;
   }
 
   @media (min-width: 1024px) {
     .c-footer::before {
-      height: 5.5rem;
+      height: 2.75rem;
     }
   }
 
@@ -2149,31 +2146,57 @@
     }
   }
 
-  /* A group on the member page (v5.2): from 1024px its name and description
-     in a column on the left, the cards beside them, so a group of three
-     does not leave the row half empty. */
-  .c-group__about {
-    max-width: 42rem;
-    margin: -0.5rem 0 1.5rem;
-    color: var(--color-fg-2);
+  /* Demo v2 full-width section group: horizontal header with hairline divider above full-width grid. */
+  .c-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
   }
 
-  @media (min-width: 1024px) {
-    .c-group {
-      display: grid;
-      grid-template-columns: 15rem minmax(0, 1fr);
-      align-items: start;
-      gap: 2.5rem;
-    }
+  .c-group__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
 
-    .c-group__head {
-      position: sticky;
-      top: 6rem;
-    }
+  .c-group__lead {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
 
-    .c-group__about {
-      margin: 0;
-    }
+  .c-group__titlebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .c-group__titlebar .c-sectionhead {
+    margin-bottom: 0;
+  }
+
+  .c-group__head > .c-sectionhead {
+    margin-bottom: 0;
+  }
+
+  .c-group__about {
+    max-width: 44rem;
+    margin: 0;
+    color: var(--color-fg-2);
+    font-size: 0.9375rem;
+  }
+
+  .c-group__aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   /* A member in a group (design-details 4.2): picture first, a square of the
@@ -2350,13 +2373,42 @@
 
   @media (min-width: 640px) {
     .c-mgrid--poster {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
     }
 
     .c-mgrid--wide {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 20.5rem), 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
     }
+  }
+
+  @media (min-width: 1024px) {
+    .c-mgrid--poster {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .c-mgrid--wide-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .c-mcard__slot {
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+    z-index: 3;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: rgb(10 14 22 / 0.58);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    color: var(--color-white);
+    font-family: var(--font-figure);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.3;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
 
   .c-mcard {
@@ -3273,11 +3325,11 @@
     color: var(--color-fg);
   }
 
-  /* Filter (13.2.6): a row of links; the current one is underlined in red.
-     Links, not a script switcher; scrolls sideways on phones. */
+  /* Demo v2 pill filter tabs: rounded chip links, primary solid active state. */
   .c-tabs {
     display: flex;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -3288,34 +3340,35 @@
     align-items: center;
     gap: 0.375rem;
     flex-shrink: 0;
-    min-height: 2.75rem;
+    min-height: 2.25rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-line);
+    background-color: var(--color-surface);
     color: var(--color-fg-2);
     font-family: var(--font-nav);
-    font-size: 0.9375rem;
-    font-weight: 500;
+    font-size: 0.875rem;
+    font-weight: 600;
     white-space: nowrap;
-    transition: color var(--duration-fast) var(--ease-standard);
+    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
   }
 
   .c-tabs a:hover {
     color: var(--color-fg);
+    border-color: color-mix(in oklab, var(--color-fg) 22%, transparent);
   }
 
   .c-tabs a[aria-current="page"],
   .c-tabs a[aria-current="true"] {
-    color: var(--color-fg);
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-white);
     font-weight: 600;
   }
 
-  .c-tabs a[aria-current="page"]::after,
-  .c-tabs a[aria-current="true"]::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    height: 2px;
-    background-color: var(--color-accent);
+  .c-tabs a[aria-current="page"] .c-tabs__count,
+  .c-tabs a[aria-current="true"] .c-tabs__count {
+    color: rgb(255 255 255 / 0.82);
   }
 
   .c-tabs__count {
@@ -3875,13 +3928,11 @@
 
   @media (min-width: 1024px) {
     .c-hero__body {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     }
 
-    /* On a wide screen the words sit in the middle of the left half, as the
-       emblem does in the right (v5.2), not against the edge. */
     .c-hero__copy {
-      justify-self: center;
+      justify-self: start;
     }
   }
 
@@ -3971,62 +4022,68 @@
     margin-top: 2rem;
   }
 
-  /* Demo v2 frosted-glass stats strip anchored to the hero bottom edge. */
+  /* Demo v2 frosted-glass 3-column stats card nested inside the hero bottom. */
   .c-hero__foot {
     position: relative;
     z-index: 1;
-    width: 100%;
-    max-width: none;
-    padding-inline: 0;
-    background-color: color-mix(in oklab, var(--color-surface) 80%, transparent);
-    border-top: 1px solid var(--color-line);
+    padding-bottom: 1.5rem;
+  }
+
+  .c-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+    border-radius: 1rem;
+    background-color: color-mix(in oklab, var(--color-surface) 78%, transparent);
+    border: 1px solid color-mix(in oklab, var(--color-fg) 12%, transparent);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
 
-  .c-stats {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: 80rem;
-    margin-inline: auto;
-    padding-inline: 1rem;
-    gap: 1rem 2.75rem;
-    padding-block: 1rem 1.125rem;
-  }
-
   @media (min-width: 640px) {
     .c-stats {
-      padding-inline: 1.5rem;
-    }
-  }
-
-  @media (min-width: 768px) {
-    .c-stats {
-      gap: 1.25rem 3.5rem;
-    }
-
-    .c-stats dd {
-      font-size: 1.625rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   .c-stats > div {
     display: flex;
-    flex-direction: column-reverse;
-    gap: 0.125rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem 1.25rem;
+  }
+
+  .c-stats > div + div {
+    border-left: 1px solid color-mix(in oklab, var(--color-fg) 10%, transparent);
   }
 
   .c-stats dt {
-    color: var(--color-fg-2);
+    color: var(--color-fg-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
   }
 
   .c-stats dd {
-    color: var(--color-accent-display);
+    color: var(--color-fg);
     font-family: var(--font-figure);
     font-size: 1.5rem;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     line-height: 1.2;
+  }
+
+  .c-stats > div[data-figure="age"] dd {
+    color: var(--color-accent-display);
+  }
+
+  @media (min-width: 768px) {
+    .c-stats > div {
+      padding: 1.125rem 1.5rem;
+    }
+
+    .c-stats dd {
+      font-size: 1.625rem;
+    }
   }
 
   /* 近期: the open tournament beside this week's scrims. */
@@ -4081,6 +4138,12 @@
     }
   }
 
+  .c-feature__media {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-surface-2);
+  }
+
   .c-feature__img {
     display: block;
     width: 100%;
@@ -4096,24 +4159,58 @@
     scale: 1.03;
   }
 
+  .c-feature__badge {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--radius-full);
+    background-color: rgb(15 20 30 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  .c-feature__badge--live {
+    border-color: rgb(247 158 46 / 0.42);
+    color: #ffe0a8;
+  }
+
+  .c-live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    background-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgb(247 158 46 / 0.24);
+  }
+
   .c-feature__body {
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: space-between;
+    gap: 1.25rem;
     padding: 1.5rem;
   }
 
   @media (min-width: 768px) {
     .c-feature__body {
-      padding: 2rem 2.25rem;
+      padding: 1.75rem 2rem;
     }
   }
 
   .c-feature__title {
-    margin-top: 0.75rem;
-    font-size: 1.5rem;
+    margin-top: 0;
+    font-size: 1.375rem;
+    font-weight: 700;
     line-height: 1.3;
     transition: color var(--duration-fast) var(--ease-standard);
   }
@@ -4125,8 +4222,127 @@
   .c-feature__facts {
     margin-top: 0.5rem;
     color: var(--color-fg-2);
-    font-family: var(--font-numeric);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .c-feature__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .c-feature__metrics dt {
+    color: var(--color-fg-3);
+    font-size: 0.75rem;
+  }
+
+  .c-feature__metrics dd {
+    margin-top: 0.25rem;
+    color: var(--color-fg);
+    font-family: var(--font-figure);
+    font-size: 0.9375rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+
+  .c-feature__metrics dd.is-accent {
+    color: var(--color-accent-display);
+  }
+
+  .c-feature__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .c-feature__note {
+    color: var(--color-fg-3);
+    font-size: 0.8125rem;
+  }
+
+  /* Demo v2 homepage deep-gradient squad banner card. */
+  .c-squad-banner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    border: 1px solid color-mix(in oklab, var(--color-white) 12%, transparent);
+    background: linear-gradient(135deg, #2b181b 0%, #141c2b 100%);
+    box-shadow: var(--shadow-card);
+    color: var(--color-white);
+    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard);
+  }
+
+  .c-squad-banner--alt {
+    background: linear-gradient(135deg, #271e15 0%, #141c2b 100%);
+  }
+
+  .c-squad-banner:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .c-squad-banner__left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .c-squad-banner__mono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    background-color: var(--color-primary);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    color: var(--color-white);
+    font-family: var(--font-figure);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .c-squad-banner--alt .c-squad-banner__mono {
+    background-color: rgb(245 158 54 / 0.24);
+    border-color: rgb(245 158 54 / 0.48);
+  }
+
+  .c-squad-banner__title {
+    color: var(--color-white);
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .c-squad-banner__meta {
+    margin-top: 0.25rem;
+    color: #c2cde0;
+    font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .c-squad-banner__badge {
+    flex-shrink: 0;
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.375rem;
+    background-color: rgb(255 255 255 / 0.14);
+    color: #f8fafc;
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
   @media (min-width: 640px) {
@@ -4279,9 +4495,38 @@
   }
 
   .c-media__pic {
+    position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background-color: var(--color-surface-2);
+  }
+
+  .c-media__badges {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .c-media__pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.375rem;
+    background-color: rgb(15 20 30 / 0.76);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    font-weight: 600;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .c-media__pill--primary {
+    background-color: rgb(162 53 47 / 0.9);
   }
 
   .c-media__pic img {
@@ -4398,9 +4643,11 @@
   .c-media__summary {
     display: -webkit-box;
     margin-top: 0.375rem;
+    margin-bottom: 0.875rem;
     overflow: hidden;
     color: var(--color-fg-2);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
@@ -5279,9 +5526,18 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin-top: auto;
+    margin-inline: 1.25rem;
+    padding-inline: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-line);
     color: var(--color-fg-3);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  .c-media__summary + .c-media__byline,
+  .c-media__title + .c-media__byline {
+    margin-top: auto;
   }
 
   .c-media__author {

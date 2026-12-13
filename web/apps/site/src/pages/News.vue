@@ -32,15 +32,15 @@ const intro = computed(() => (list.value.intro_html ?? "").trim())
             <div v-if="intro" class="c-pagehead__lede" v-html="intro"></div>
           </div>
         </div>
-        <!-- Category filter: links, so the list stays a plain GET page (13.7). -->
-        <nav class="c-tabs mt-8" aria-label="文章分类">
-          <a href="/news/" :aria-current="!data?.category ? 'page' : undefined">全部</a>
-          <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined">{{ cat.name }}</a>
-        </nav>
       </div>
     </header>
 
-    <div class="l-container pt-10 pb-16 lg:pt-14 lg:pb-24">
+    <div class="l-container pt-8 pb-16 lg:pt-10 lg:pb-24">
+      <!-- Category filter: links, so the list stays a plain GET page (13.7). -->
+      <nav class="c-tabs mb-8" aria-label="文章分类">
+        <a href="/news/" :aria-current="!data?.category ? 'page' : undefined">全部</a>
+        <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined">{{ cat.name }}</a>
+      </nav>
       <template v-if="articles.length">
         <h2 class="sr-only">文章列表</h2>
         <div class="c-media-grid c-media-grid--3">

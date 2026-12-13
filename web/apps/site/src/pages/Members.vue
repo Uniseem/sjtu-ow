@@ -32,16 +32,18 @@ onMounted(() => {
       </div>
     </header>
     <div class="l-container pt-10 pb-16 lg:pt-14 lg:pb-24">
-      <nav v-if="data.roster.sections.length && !data.roster.filtering" class="c-tabs mb-12" aria-label="成员分组">
+      <nav v-if="data.roster.sections.length && !data.roster.filtering" class="c-tabs mb-10" aria-label="成员分组">
         <a v-for="section in data.roster.sections" :key="section.id" :href="'#group-' + section.id">{{ section.name }}<span class="c-tabs__count">{{ section.entries.length }}</span></a>
         <a href="#all-members">全部成员<span class="c-tabs__count">{{ data.roster.total }}</span></a>
       </nav>
-      <div class="flex flex-col gap-16">
+      <div class="flex flex-col gap-14">
         <template v-if="!data.roster.filtering">
           <section v-for="section in data.roster.sections" :id="'group-' + section.id" :key="section.id" class="c-group scroll-mt-24" data-member-group :aria-labelledby="'group-title-' + section.id">
             <div class="c-group__head">
-              <SectionHead :title="section.name" :heading-id="'group-title-' + section.id" />
-              <p v-if="section.description" class="c-group__about">{{ section.description }}</p>
+              <div class="c-group__lead">
+                <SectionHead :title="section.name" :heading-id="'group-title-' + section.id" />
+                <p v-if="section.description" class="c-group__about">{{ section.description }}</p>
+              </div>
             </div>
             <ul v-if="section.entries.length" class="c-mgrid c-mgrid--poster">
               <MemberCard v-for="entry in section.entries" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" />
@@ -51,16 +53,18 @@ onMounted(() => {
         </template>
         <section id="all-members" class="c-group scroll-mt-24" aria-labelledby="all-members-title">
           <div class="c-group__head">
-            <div class="c-sectionhead"><h2 id="all-members-title">全部成员</h2></div>
-            <p v-if="data.roster.filtering" class="c-group__about">共 <span class="font-numeric">{{ data.roster.members.length }}</span> 位</p>
-            <p v-else-if="!data.roster.sections.length" class="c-group__about">共 <span class="font-numeric">{{ data.roster.total }}</span> 位</p>
-          </div>
-          <div class="min-w-0">
-            <nav ref="filterStrip" class="c-tabs mb-6" aria-label="按常用位置筛选" data-member-filter>
+            <div class="c-group__lead">
+              <div class="c-sectionhead mb-0"><h2 id="all-members-title">全部成员</h2></div>
+              <p v-if="data.roster.filtering" class="c-group__about">共 <span class="font-numeric">{{ data.roster.members.length }}</span> 位</p>
+              <p v-else class="c-group__about">共 <span class="font-numeric">{{ data.roster.total }}</span> 位注册成员</p>
+            </div>
+            <nav ref="filterStrip" class="c-tabs" aria-label="按常用位置筛选" data-member-filter>
               <SLink :to="memberFilter('')" :current="!data.roster.role">全部位置</SLink>
               <SLink v-for="role in TEAM_ROLES" :key="role.code" :to="memberFilter(role.code)" :current="data.roster.role === role.code">{{ role.label }}</SLink>
               <SLink :to="memberFilter('flex')" :current="data.roster.role === 'flex'">全能</SLink>
             </nav>
+          </div>
+          <div class="min-w-0">
             <ol v-if="data.roster.members.length" class="c-mgrid c-mgrid--wide">
               <MemberWideCard v-for="member in data.roster.members" :key="member.user_id" :member="member" />
             </ol>

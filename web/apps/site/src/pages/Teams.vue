@@ -66,19 +66,25 @@ onMounted(() => {
           :aria-labelledby="'squad-title-' + squad.id"
         >
           <div class="c-group__head">
-            <SectionHead :title="squad.name" :heading-id="'squad-title-' + squad.id" />
-            <p class="c-group__about">{{ squad.tagline }}</p>
-            <div v-if="squad.honors.length" class="mt-4 flex flex-wrap gap-1.5">
+            <div class="c-group__lead">
+              <div class="c-group__titlebar">
+                <SectionHead :title="squad.name" :heading-id="'squad-title-' + squad.id" />
+                <span class="c-tag c-tag--accent">{{ squad.badge }}</span>
+              </div>
+              <p class="c-group__about">{{ squad.tagline }}</p>
+            </div>
+            <div v-if="squad.honors.length" class="c-group__aside">
               <span v-for="honor in squad.honors" :key="honor" class="c-tag">{{ honor }}</span>
             </div>
           </div>
-          <ul class="c-mgrid c-mgrid--wide">
+          <ul class="c-mgrid c-mgrid--wide c-mgrid--wide-3">
             <li
               v-for="(member, mIndex) in squad.roster"
               :key="member.name + mIndex"
               :class="['c-mcard', 'c-mcard--wide', `c-tone-hue-${hue(slotId(sIndex, mIndex))}`]"
               :data-tone="toneAttr('sq', slotId(sIndex, mIndex))"
             >
+              <span class="c-mcard__slot" aria-hidden="true">#{{ mIndex + 1 }}</span>
               <div class="c-mcard__media" aria-hidden="true">
                 <img
                   :ref="(el) => bindSlotImg(toneAttr('sq', slotId(sIndex, mIndex)), el)"

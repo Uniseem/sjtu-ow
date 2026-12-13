@@ -8,7 +8,7 @@ import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
 import { SQUADS } from "../data/teams"
 import { imageUrl } from "../media"
-import { owMonthNum, owDay, owTime, owWeekday } from "@sjtu-ow/shared/time"
+import { owMonthNum, owDay, owMd, owTime, owWeekday } from "@sjtu-ow/shared/time"
 import { usePageMeta } from "../meta"
 import { VIEWER } from "../viewer"
 
@@ -19,8 +19,15 @@ usePageMeta(() => ({ title: data?.title ?? "首页" }))
 const home = computed(() => data?.home)
 const stats = computed(() => home.value?.stats)
 const feature = computed(() => home.value?.feature_tournament)
-const news = computed(() => (home.value?.news ?? []).filter((item): item is NonNullable<typeof item> => item !== null))
+const news = computed(() => (home.value?.news ?? []).filter((item): item is NonNullable<typeof item> => item !== null).slice(0, 3))
 const agenda = computed(() => data?.agenda ?? [])
+
+function shortDateTime(iso?: string | null): string {
+  if (!iso) return "待定"
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return "待定"
+  return `${owMd(d)} ${owTime(d)}`
+}
 
 function featureCover(): string {
   const t = feature.value
@@ -37,6 +44,7 @@ function featureCover(): string {
       <div class="l-container c-hero__body">
         <div class="c-hero__copy">
           <h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>
+          <p class="c-hero__lede">交大玩家自己的守望先锋社区。在这里认识同好、看新闻、报名活动。</p>
           <div class="c-hero__actions">
             <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区</a>
             <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动</a>
@@ -49,6 +57,7 @@ function featureCover(): string {
       <div class="l-container c-hero__foot">
         <dl class="c-stats" aria-label="社区数字">
           <div><dt>注册成员</dt><dd>{{ stats?.member_count ?? 0 }}</dd></div>
+          <div><dt>战队</dt><dd>{{ SQUADS.length }}</dd></div>
           <div v-if="stats?.age" data-figure="age">
             <dt>社区已成立</dt>
             <dd><template v-if="stats.age.years">{{ stats.age.years }} 年 </template>{{ stats.age.days }} 天</dd>
@@ -79,14 +88,31 @@ function featureCover(): string {
       </div>
       <div v-if="feature" class="c-upcoming">
         <article class="c-feature" data-next-up="tournament" :data-phase="feature.phase">
-          <img :src="featureCover()" class="c-feature__img" :class="!feature.cover_image_id && feature.default_cover_image_id ? `c-drift c-drift--${feature.id % 4 + 1}` : undefined" alt="" width="1280" height="720">
+          <div class="c-feature__media">
+            <img :src="featureCover()" class="c-feature__img" :class="!feature.cover_image_id && feature.default_cover_image_id ? `c-drift c-drift--${feature.id % 4 + 1}` : undefined" alt="" width="1280" height="720">
+            <span class="c-feature__badge" :class="{ 'c-feature__badge--live': feature.phase === 'open' }">
+              <span v-if="feature.phase === 'open'" class="c-live-dot" aria-hidden="true"></span>
+              <template v-if="feature.phase === 'open'">报名中</template>
+              <template v-else-if="feature.phase === 'upcoming'">即将开始报名</template>
+              <template v-else-if="feature.phase === 'finished'">已结束</template>
+              <template v-else>报名已截止</template>
+            </span>
+          </div>
           <div class="c-feature__body">
-            <span v-if="feature.phase === 'open'" class="c-status c-status--live">报名中</span>
-            <span v-else-if="feature.phase === 'upcoming'" class="c-status c-status--info">即将开始报名</span>
-            <span v-else-if="feature.phase === 'finished'" class="c-status">已结束</span>
-            <span v-else class="c-status">报名已截止</span>
-            <h3 class="c-feature__title"><a :href="`/tournaments/${feature.id}/`" class="c-stretch">{{ feature.title }}</a></h3>
-            <p class="c-feature__facts">{{ feature.facts }}</p>
+            <div>
+              <h3 class="c-feature__title"><a :href="`/tournaments/${feature.id}/`" class="c-stretch">{{ feature.title }}</a></h3>
+              <p class="c-feature__facts">{{ feature.facts }}</p>
+            </div>
+            <dl class="c-feature__metrics">
+              <div><dt>活动时间</dt><dd>{{ shortDateTime(feature.starts_at) }}</dd></div>
+              <div v-if="feature.phase === 'upcoming'"><dt>报名开放</dt><dd>{{ shortDateTime(feature.registration_opens_at) }}</dd></div>
+              <div v-else><dt>报名截止</dt><dd>{{ shortDateTime(feature.registration_closes_at) }}</dd></div>
+              <div><dt>已报人数</dt><dd class="is-accent">{{ feature.signup_count }} 人</dd></div>
+            </dl>
+            <div class="c-feature__foot">
+              <span class="c-feature__note">{{ feature.phase_label || "个人报名" }}</span>
+              <span class="c-btn c-btn--primary c-btn--sm" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
+            </div>
           </div>
         </article>
       </div>
@@ -108,13 +134,15 @@ function featureCover(): string {
         <a href="/teams/" class="c-btn c-btn--quiet">全部战队<CIcon name="arrow-right" /></a>
       </div>
       <ol class="grid gap-4 md:grid-cols-2">
-        <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-row rounded-lg border border-line shadow-1">
-          <span :class="['c-avatar', 'c-avatar--md', 'c-hue-' + ((index % 5) + 1)]" aria-hidden="true">{{ squad.monogram || initial(squad.name) }}</span>
-          <div class="c-row__main">
-            <h3 class="c-row__title"><a :href="'/teams/#' + squad.id" class="c-stretch">{{ squad.name }}</a></h3>
-            <p class="c-row__meta">{{ squad.tagline }}</p>
+        <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-squad-banner" :class="{ 'c-squad-banner--alt': index % 2 === 1 }">
+          <div class="c-squad-banner__left">
+            <span class="c-squad-banner__mono" aria-hidden="true">{{ squad.monogram || initial(squad.name) }}</span>
+            <div class="min-w-0">
+              <h3 class="c-squad-banner__title"><a :href="'/teams/#' + squad.id" class="c-stretch">{{ squad.name }}</a></h3>
+              <p class="c-squad-banner__meta">{{ squad.tagline }}</p>
+            </div>
           </div>
-          <span class="c-tag">{{ squad.badge }}</span>
+          <span class="c-squad-banner__badge">{{ squad.badge }}</span>
         </li>
       </ol>
     </section>
