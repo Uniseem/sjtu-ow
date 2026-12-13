@@ -90,16 +90,18 @@ function featureCover(): string {
         <article class="c-feature" data-next-up="tournament" :data-phase="feature.phase">
           <div class="c-feature__media">
             <img :src="featureCover()" class="c-feature__img" :class="!feature.cover_image_id && feature.default_cover_image_id ? `c-drift c-drift--${feature.id % 4 + 1}` : undefined" alt="" width="1280" height="720">
-            <span class="c-feature__badge" :class="{ 'c-feature__badge--live': feature.phase === 'open' }">
-              <span v-if="feature.phase === 'open'" class="c-live-dot" aria-hidden="true"></span>
-              <template v-if="feature.phase === 'open'">报名中</template>
-              <template v-else-if="feature.phase === 'upcoming'">即将开始报名</template>
-              <template v-else-if="feature.phase === 'finished'">已结束</template>
-              <template v-else>报名已截止</template>
-            </span>
           </div>
           <div class="c-feature__body">
             <div>
+              <p class="c-feature__status">
+                <span class="c-feature__badge" :class="{ 'c-feature__badge--live': feature.phase === 'open' }">
+                  <span v-if="feature.phase === 'open'" class="c-live-dot" aria-hidden="true"></span>
+                  <template v-if="feature.phase === 'open'">报名中</template>
+                  <template v-else-if="feature.phase === 'upcoming'">即将开始报名</template>
+                  <template v-else-if="feature.phase === 'finished'">已结束</template>
+                  <template v-else>报名已截止</template>
+                </span>
+              </p>
               <h3 class="c-feature__title"><a :href="`/tournaments/${feature.id}/`" class="c-stretch">{{ feature.title }}</a></h3>
               <p class="c-feature__facts">{{ feature.facts }}</p>
             </div>
@@ -111,7 +113,7 @@ function featureCover(): string {
             </dl>
             <div class="c-feature__foot">
               <span class="c-feature__note">{{ feature.phase_label || "个人报名" }}</span>
-              <span class="c-btn c-btn--primary c-btn--sm" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
+              <span class="c-btn c-btn--quiet" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
             </div>
           </div>
         </article>
@@ -134,7 +136,7 @@ function featureCover(): string {
         <a href="/teams/" class="c-btn c-btn--quiet">全部战队<CIcon name="arrow-right" /></a>
       </div>
       <ol class="grid gap-4 md:grid-cols-2">
-        <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-squad-banner" :class="{ 'c-squad-banner--alt': index % 2 === 1 }">
+        <li v-for="squad in SQUADS" :key="squad.id" class="c-squad-banner">
           <div class="c-squad-banner__left">
             <span class="c-squad-banner__mono" aria-hidden="true">{{ squad.monogram || initial(squad.name) }}</span>
             <div class="min-w-0">

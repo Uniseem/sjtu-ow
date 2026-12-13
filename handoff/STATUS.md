@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 321 本地完成并推送（全站部件升级为《守望先锋》官网级硬朗 HUD 战术几何风格：45° 对角斜切按钮与筛选器、高能守望亮橙主行动按钮与斜向扫光、满高顶栏斜切发光激活横杠、延伸战术基准线区块头、3–4px 硬朗战术卡片/英雄名录外框与 -10deg 斜切角标，保持交大红品牌/校徽/筛选器融合权重与首页 100svh 精确满屏，暂未部署）；正式站当前运行 312-e19ec16。
-round: 321-f-ow-official-tactical-ui（已完成并推送，自查通过，未部署）
-next_frontend: 313–321 官网视觉体系升级、功能大减法、全站细节统一、首页精确满屏与守望官网级硬朗战术部件已完成本地整组、真浏览器与实机预览验收；待用户审阅本地预览并决定何时部署至 BeroHost-DE。
+milestone: 322 本地完成并推送（按 impeccable 双代理严格隔离去 AI 流程彻底清除全站装饰性彩色横竖条、霓虹发光阴影、卡片浮动投影与悬停上跳、首屏毛玻璃悬浮框、封面斜切胶囊与英雄额头编号贴纸；收敛为沉稳交大红单一主行动色与 3–4px 平直微锐角建筑感界面，亮暗双模式低对比度与发光告警全部清零，保持首页 100svh 精确满屏，暂未部署）；正式站当前运行 312-e19ec16。
+round: 322-f-de-ai-quieter-distill（已完成并推送，自查通过，未部署）
+next_frontend: 313–322 官网视觉体系、功能大减法、首页精确满屏与严格去 AI 克制化收敛已完成本地整组、真浏览器、实时 CDP 检测与实机预览验收；待用户审阅本地预览并决定何时部署至 BeroHost-DE。
 next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
 updated: 2026-12-13
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**322 本地完成、自查通过（未部署）**。按用户指示严格运行 `impeccable` 双代理隔离去 AI 评审（Assessment A 独立视觉审计 + Assessment B 248 文件静态扫描与 36 组多视口/亮暗双主题 `detect --cdp` 实时扫描），先行更新 `docs/design-next.md` 后一次性落地 `quieter` + `distill` + `polish` 收敛：彻底删除顶栏底红橙渐隐条、导航激活态 `dark-glow` 斜切发光条、页脚顶 `4px` 三段彩条、统计框顶渐变条、区块头红橙双色 `//` 斜杠与中部延伸渐变线、正文 `.c-prose h2` 左侧 `4px` 亮橙竖条及活动详情说明多余 `.c-panel` 套盒；页面级卡片/面板取消常驻投影（`--shadow-card: none`）、`translateY(-2px)` 悬停上跳与悬停橙底条，首屏底部 `.c-stats` 去框去毛玻璃改为贴合首屏底部的平直 `1px` 顶细线数据列（保持首屏 `900 === 900` 精确满一屏），`.c-media__meta` 与 `.c-feature__badge` 移出封面恢复平直静态流，删除成员/战队卡右上角英雄额头 `#001/#01` 贴纸并静止 `.c-drift`；主行动按钮与 `.c-tabs` 选中态回归纯平实心交大红（白字对比度 `5.1:1–6.8:1`），Hero 第二行与统计数字回归前景色，移除全站文字 `skewX(-10deg)` 与 `clip-path` 伪边框，首页 `.c-squad-banner` 改为跟随浅/暗主题卡片，活动详情横幅补齐左侧水平遮罩，`/news/` 分类切换接入客户端路由。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）、`impeccable detect --json --changed`（`[]`）、实时 `detect --cdp` 对比度/发光清零复验与 `http://127.0.0.1:3000/` 暗浅全套实机截图全部通过。见 [322 报告](rounds/322-f-de-ai-quieter-distill/report.md)。
 
 **321 本地完成、自查通过（未部署）**。按用户拍板的《守望先锋》官网级硬朗战术 UI 升级方案（全选 4 类部件 +「交大红 × 守望橙融合」权重），先行更新 `docs/design-next.md`，随后重构全站核心部件几何语言：品牌标志、旋转交大齿轮大校徽与 `.c-tabs` 选中态保留交大红（`--color-primary`），核心行动按钮 `.c-btn--primary`（加入社区、查看详情、报名、注册）采用 OW 官网高能守望亮橙渐变（`#f06414 → #cf4308`，底色对白字对比度 `4.68:1`）配悬停斜向扫光；全站按钮、筛选器与主题钮改用 45° 对角斜切几何（`clip-path` + `::before` 均匀 `1px` 六边形战术边框）；顶栏 `.c-nav` 升级为 `4rem` 满高 HUD 导航项与 `-18deg` 斜切 `3px` 守望亮橙发光底横杠；`.c-sectionhead` 升级为双斜切标识、`800` 字重标题与中部延伸 `1px` 战术基准线；新闻/活动/主打活动/Hero 统计舱与成员/战队英雄名录卡统一收紧为 `3–4px` 硬朗微锐角外框、悬停守望橙锁定底边（`inset 0 -3px 0 var(--color-accent)`）、`-10deg` 斜切平行四边形封面/编号角标及 `2px` 锐角职责/琥珀金段位铭牌。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）、`impeccable detect --json --changed`（`[]`）及 `http://127.0.0.1:3000/` 8 视图实机截图（`heroBottom: 900 === innerHeight`、`inlineStyles: 0`、`overflow: false`）全部通过。见 [321 报告](rounds/321-f-ow-official-tactical-ui/report.md)。
 
