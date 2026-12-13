@@ -26,7 +26,7 @@ function darkBlock(text) {
 test("only our palette exists", () => {
   assert.ok(css.includes("--color-*: initial;"));
   assert.equal(compiled.includes("--color-orange-500"), false);
-  assert.ok(compiled.replaceAll(" ", "").includes("--color-primary:#9b3a33"));
+  assert.ok(compiled.replaceAll(" ", "").includes("--color-primary:#a2352f"));
 });
 
 test("every palette colour has a dark value", () => {
@@ -41,7 +41,7 @@ test("dark values follow the visitor or the system, not a raw media query", () =
   assert.equal(css.split("prefers-color-scheme").length - 1, 1);
   assert.ok(css.indexOf("@custom-variant dark {") < css.indexOf("prefers-color-scheme"));
   const flat = compiled.replace(/[\s"]/g, "");
-  const darkBg = "{color-scheme:dark;--color-bg:#141a24;";
+  const darkBg = "{color-scheme:dark;--color-bg:#0c1018;";
   const system = "(?::root|&):not\\(\\[data-theme=light\\],\\[data-theme=light\\]\\*\\)";
   const chosen = "(?::root|&):is\\(\\[data-theme=dark\\],\\[data-theme=dark\\]\\*\\)";
   assert.match(flat, new RegExp("@media\\(prefers-color-scheme:dark\\)\\{" + system + darkBg));

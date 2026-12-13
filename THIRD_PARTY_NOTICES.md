@@ -13,6 +13,7 @@
 | 同上 | [codemirror-spell-checker](https://github.com/sparksuite/codemirror-spell-checker) | 1.1.2 | MIT |
 | 同上 | [Typo.js](https://github.com/cfinke/Typo.js)（拼写检查用，本站关掉了拼写检查） | 1.x | BSD-3-Clause（发行包的 README 写明「Modified BSD License」，包里没有单独的许可证文本） |
 | `server/internal/platform/auth/common-passwords.txt.gz` | [Django](https://github.com/django/django) 自带的常见密码表（`django/contrib/auth/common-passwords.txt.gz`，225 轮嵌进新栈的密码校验） | 6.0 | BSD-3-Clause |
+| `web/apps/site/public/assets/fonts/chakra-petch-{600,700}.woff2` | [Chakra Petch](https://github.com/cadsondemak/chakra-petch)（拉丁/数字子集，316 轮用于品牌与数字展示） | 1.0 | SIL OFL 1.1 |
 
 通过 `uv` 安装的 Python 依赖不在仓库里，许可证见各自的发行包。
 

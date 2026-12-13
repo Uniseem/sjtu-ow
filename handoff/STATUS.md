@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 315 本地完成并推送（全站功能大减法：移除字体库/排版、站内发信/邮件样张、ICS 日历/退订、自动审核/头像队列、全站搜索、评论、投稿入口、文章修订/图片集合、后台数据/日志/手册、旧 301 与公开样式指南，个人中心合并为两页，净删 9,500+ 行代码，暂未部署）；正式站当前运行 312-e19ec16。
-round: 315-f-feature-trim（已完成并推送，自查通过，未部署）
-next_frontend: 313–315 视觉素材库、去 AI 精简与全站功能大减法已完成本地整组与 STRICT_CSP=1 浏览器验收；待用户决定何时部署至 BeroHost-DE。
+milestone: 316 本地完成并推送（全面拉齐 Demo v2 完整视觉底座：内置同源 Chakra Petch 战术数字字体、浅暖纸白/深冷蓝黑语义色板、毛玻璃吸顶顶栏、全局 14px 浮卡阴影与悬停微浮、首页 Hero 黄金比例与毛玻璃数据条、左右分栏主打活动大卡及两列校队卡，暂未部署）；正式站当前运行 312-e19ec16。
+round: 316-f-demo-v2-visual-parity（已完成并推送，自查通过，未部署）
+next_frontend: 313–316 官网视觉体系升级与全站功能大减法已完成本地整组、真浏览器与实图验收；待用户决定何时部署至 BeroHost-DE。
 next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
 updated: 2026-12-13
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**316 本地完成、自查通过（未部署）**。按用户要求将真实站点全面拉齐至 Demo v2 完整视觉底座：内置同源 `Chakra Petch`（600/700，SIL OFL 1.1，仅拉丁/数字子集）用于品牌与数字展示；升级浅色暖纸白（`#f5f4f0`/`#ffffff`）与深色冷蓝黑（`#0c1018`/`#141b27`/`#1c2535`）双套语义色板及毛玻璃吸顶顶栏；将新闻卡、活动卡、主打活动大卡、面板与首页战队卡统一升级为 `14px` 浮卡（细腻边框 + 多层阴影 + 悬停微浮）；优化首页 Hero 黄金比例、主次双按钮与底部毛玻璃数据条，并修复浅色主打活动状态标签对比度。全 Web `pnpm test`、前台 `browser-check.mjs` 与真实 Go+SSR 生产态亮暗实图目视核对均通过。见 [316 报告](rounds/316-f-demo-v2-visual-parity/report.md)。
 
 **315 本地完成、自查通过（未部署）**。按用户拍板的 A/B/C 清单完成全站前后端功能大减法（净删 9,500+ 行代码，SQLite 现有迁移与生产表只读兼容不删表）：移除后台字体库与在线排版微调（整包删除 `server/internal/fonts`）、站内发信流与两套邮件样张（整包删除 `server/internal/notify`）、个人 ICS 日历订阅与退订链路、自动化内容审核流水线与独立头像审核队列、全站搜索与顶栏搜索框、文章评论系统、前台「我要投稿」独立入口、文章历史修订对比、图片集合增改删层级、后台数据报表/操作日志/内置手册、历史废弃 301 重定向及线上 `/_styleguide/*`（显式 404 拦截）；将个人中心合并简化为「个人资料」（`/me/` 一屏集成头像、基本资料、游戏 ID/段位、联系方式）与「我的报名与账号」（`/me/registrations/` 集成活动报名与账号安全/注销）两页；后台导航收束为内容、活动、成员、设置 4 大类。Go 全套门禁、`apigen`、全 Web `pnpm test`（`vue-tsc` + `site` 201/201 + 根 19/19 + `admin` 全绿 + 生产构建预算）、前台 `browser-check.mjs`、后台 `browser-check.mjs`（33/33）、3 项变异测试及 `STRICT_CSP=1` 生产态 4 视图截图审计全部通过。见 [315 报告](rounds/315-f-feature-trim/report.md)。
 
@@ -225,14 +227,14 @@ blocked_on: 公网真实账号第三方授权未代做
 
 ## 最近轮次
 
+**316（2026-12-13，已完成未部署）**：全面拉齐 Demo v2 完整视觉底座——内置同源 `Chakra Petch` 战术数字字体、浅暖纸白/深冷蓝黑语义色板与毛玻璃吸顶顶栏、全局 `14px` 浮卡边框阴影与悬停微浮、首页 Hero 黄金比例与毛玻璃数据条、左右分栏战术主打活动大卡及两列校队大卡，全 Web 测试、真浏览器与亮暗实图核对均通过。见 [316 报告](rounds/316-f-demo-v2-visual-parity/report.md)。
+
 **315（2026-12-13，已完成未部署）**：按用户拍板完成全站功能大减法（移除字体库/排版、站内发信与邮件样张、ICS 日历与退订、自动审核与头像队列、全站搜索与顶栏搜索框、评论系统、投稿独立页、文章修订与图片集合、后台数据/日志/手册、旧 301 与公开样式指南；将个人中心合并为「个人资料」与「我的报名与账号」两页，净删 9,500+ 行代码，保持 SQLite 迁移兼容不删表），前后端整组、真浏览器、3 项变异与生产态截图验收全绿。见 [315 报告](rounds/315-f-feature-trim/report.md)。
 
 **314（2026-12-13，已完成未部署）**：执行 `impeccable` 去 AI 评审与落地修改，全面清空前后台冗余解释性小字、空闲自动保存常驻提示、重复人数、抽屉眉标与静态校队伪荣誉/伪编号，统一「活动 / 新闻」术语并清理已退役战队措辞，清零 80 组实时 DOM 检测出的 `web/` 53 处对比度、色彩调和、标题层级与窄屏版式问题，整组与前后台真浏览器验收通过。见 [314 报告](rounds/314-f-de-ai-and-copy-distill/report.md)。
-
-**313（2026-12-13，已完成未部署）**：内置全量 55 位官网英雄头像、24 张官方无字海报与 20 款战术矢量活动封面回退库，将成员页、个人主页与静态校队卡升级为 `1:1` 方形头像端置 + 主色提取 `mask-image` 零接缝方转长卡片，升级齿轮裂环标志与双斜切标题标识，整组与 `STRICT_CSP=1` 亮暗/375px 验收通过。见 [313 报告](rounds/313-f-visual-craft-and-ow-assets/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 [313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。

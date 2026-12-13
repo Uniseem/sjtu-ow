@@ -25,74 +25,87 @@
 
 /* ---- Tokens ------------------------------------------------------------------ */
 
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/fonts/chakra-petch-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/chakra-petch-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
 @theme {
   /* Only our own palette: bg-orange-500 and friends do not exist here. */
   --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* The v4.0 palette, light values (13.2.2). Dark values: the block below. */
-  --color-bg: #f5f6f8;
+  /* Demo v2 palette, light values (316). Dark values: the block below. */
+  --color-bg: #f5f4f0;
   --color-surface: #ffffff;
-  --color-surface-2: #eef0f3;
-  --color-line: #e1e4e8;
-  --color-control: #767d88;
-  --color-fg: #111318;
-  --color-fg-2: #4a505b;
-  --color-fg-3: #5f6671;
-  --color-primary: #9b3a33;
-  --color-primary-hover: #80302a;
-  --color-primary-text: #963830;
-  --color-primary-soft: #f1e0da;
-  --color-on-primary-soft: #73291f;
-  --color-ok: #3b6d4f;
-  --color-ok-soft: #dfe9e0;
-  /* Overwatch orange (v5.0): fills as is; words on the light grounds a
-     deeper orange so they read (4.5:1). */
-  --color-accent: #cf9152;
-  --color-accent-text: #8d5219;
-  /* Display-size orange (v5.1): the hero's second line and the figures. At
-     that size 3:1 is enough, so brighter than accent-text. */
-  --color-accent-display: #a86c30;
-  --color-accent-soft: #f3e3cd;
-  --color-on-accent-soft: #6b3d12;
+  --color-surface-2: #ebe9e3;
+  --color-line: #e4e2dc;
+  --color-control: #6e7785;
+  --color-fg: #141821;
+  --color-fg-2: #3e4654;
+  --color-fg-3: #596373;
+  --color-primary: #a2352f;
+  --color-primary-hover: #872b26;
+  --color-primary-text: #962f29;
+  --color-primary-soft: #f5e2de;
+  --color-on-primary-soft: #6f201b;
+  --color-ok: #2f6f4e;
+  --color-ok-soft: #dcece2;
+  /* Overwatch solar orange: crisp display & accessible text tokens. */
+  --color-accent: #e07b18;
+  --color-accent-text: #944d06;
+  --color-accent-display: #c85a11;
+  --color-accent-soft: #f8e8d3;
+  --color-on-accent-soft: #6a3605;
   --color-warn: #685513;
   --color-warn-soft: #efe7c7;
   --color-info: #3a5f82;
   --color-info-soft: #e0e8ef;
-  --color-toast: #1c1f25;
-  /* The night bands stay dark in both modes (v5.0): these are the values the
-     semantic tokens take inside them (the dark mode's own values). */
-  --color-night: #141a24;
-  --color-night-2: #222a37;
-  --color-night-accent: #a8463d;
-  --color-night-surface: #1a2130;
-  --color-night-line: #2d3646;
+  --color-toast: #141b27;
+  /* Night bands stay deep cold slate in both modes. */
+  --color-night: #0c1018;
+  --color-night-2: #1c2535;
+  --color-night-accent: #be443c;
+  --color-night-surface: #141b27;
+  --color-night-line: #1f293b;
   --color-night-control: #6e7889;
-  --color-night-fg: #e8eaee;
-  --color-night-fg-2: #b6bcc7;
-  --color-night-fg-3: #959cab;
-  --color-night-primary-text: #ee9a90;
-  --color-night-primary-soft: #3a2226;
-  --color-night-on-primary-soft: #f5c3bc;
-  --color-night-accent-soft: #3a2d1c;
-  --color-night-on-accent-soft: #f0cb98;
-  --color-on-toast: #f2f3f5;
+  --color-night-fg: #eef2f8;
+  --color-night-fg-2: #b9c4d6;
+  --color-night-fg-3: #8e9cb2;
+  --color-night-primary-text: #f39e95;
+  --color-night-primary-soft: #391f23;
+  --color-night-on-primary-soft: #fbd1cc;
+  --color-night-accent-soft: #362817;
+  --color-night-on-accent-soft: #fcd9a8;
+  --color-on-toast: #eef2f8;
 
   --radius-*: initial;
   --radius-xs: 4px;
   --radius-sm: 8px;
-  /* v6.0: surfaces are told apart by tone, not by a line, and round
-     off like Material 3's containers. */
   --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-lg: 14px;
   --radius-full: 999px;
 
-  /* Only floating things cast a shadow (13.2.4). */
   --shadow-*: initial;
-  --shadow-float: 0 8px 24px -6px color-mix(in oklab, var(--color-night) 26%, transparent);
-  --shadow-1: var(--shadow-float);
-  --shadow-2: var(--shadow-float);
+  --shadow-card: 0 10px 26px -14px rgba(15, 23, 42, 0.11), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+  --shadow-card-hover: 0 18px 38px -14px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.07);
+  --shadow-float: 0 12px 30px -10px color-mix(in oklab, var(--color-night) 28%, transparent);
+  --shadow-1: var(--shadow-card);
+  --shadow-2: var(--shadow-card-hover);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
@@ -127,27 +140,29 @@
 :root {
   @variant dark {
     color-scheme: dark;
-    --color-bg: #141a24;
-    --color-surface: #1a2130;
-    --color-surface-2: #222a37;
-    --color-line: #2d3646;
+    --color-bg: #0c1018;
+    --color-surface: #141b27;
+    --color-surface-2: #1c2535;
+    --color-line: #1f293b;
     --color-control: #6e7889;
-    --color-fg: #e8eaee;
-    --color-fg-2: #b6bcc7;
-    --color-fg-3: #959cab;
-    --color-primary: #a8463d;
-    --color-primary-hover: #bb5449;
-    --color-primary-text: #ee9a90;
-    --color-primary-soft: #3a2226;
-    --color-on-primary-soft: #f5c3bc;
-    --color-ok: #86c49c;
-    --color-ok-soft: #1c2c25;
-    --color-accent: #d9a264;
-    --color-accent-text: #d9a264;
-    --color-accent-display: #d9a264;
-    --color-accent-soft: #3a2d1c;
-    --color-on-accent-soft: #f0cb98;
+    --color-fg: #eef2f8;
+    --color-fg-2: #b9c4d6;
+    --color-fg-3: #8e9cb2;
+    --color-primary: #be443c;
+    --color-primary-hover: #d3534a;
+    --color-primary-text: #f39e95;
+    --color-primary-soft: #391f23;
+    --color-on-primary-soft: #fbd1cc;
+    --color-ok: #78cc99;
+    --color-ok-soft: #172b23;
+    --color-accent: #f79e2e;
+    --color-accent-text: #f8b458;
+    --color-accent-display: #f99e1a;
+    --color-accent-soft: #362817;
+    --color-on-accent-soft: #fcd9a8;
     --color-warn: #e0cb74;
+    --shadow-card: 0 14px 34px -14px rgba(0, 0, 0, 0.58);
+    --shadow-card-hover: 0 22px 44px -12px rgba(0, 0, 0, 0.76);
     --color-warn-soft: #2e2a18;
     --color-info: #94b6d8;
     --color-info-soft: #1d2a3b;
@@ -217,10 +232,10 @@
   --font-h4-letter-spacing: normal;
   --font-nav: var(--font-body);
   --font-button: var(--font-body);
-  --font-numeric: var(--font-body);
+  --font-numeric: "Chakra Petch", var(--font-body);
   --font-code: var(--font-mono-fallback);
-  /* Display figures (13.2.3): the 「数字与数据」 face, bold and tabular. */
-  --font-figure: var(--font-numeric);
+  /* Display figures (13.2.3): tactical Chakra Petch numerals + CJK fallback. */
+  --font-figure: "Chakra Petch", var(--font-body);
   /* Headings shrink to 85% on phones (design 13.12.3). */
   --font-heading-mobile-scale: 0.85;
 }
@@ -634,7 +649,10 @@
     position: sticky;
     top: 0;
     z-index: 40;
-    background-color: var(--color-surface);
+    background-color: color-mix(in oklab, var(--color-bg) 86%, transparent);
+    border-bottom: 1px solid var(--color-line);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
     /* Its own layer when the page changes, so it does not fade (v6.4). */
     view-transition-name: masthead;
   }
@@ -734,8 +752,10 @@
     align-items: center;
     gap: 0.625rem;
     color: var(--color-fg);
+    font-family: var(--font-figure);
     font-size: 1.0625rem;
     font-weight: 700;
+    letter-spacing: 0.03em;
     white-space: nowrap;
   }
 
@@ -1767,10 +1787,8 @@
     color: var(--color-primary-text);
   }
 
-  /* On a picture (a banner, a feature card) the word is light; the mark keeps
-     the colour. */
-  .c-stage:not(.c-stage--plain) .c-status,
-  .c-feature .c-status {
+  /* On a picture banner the word is light; the mark keeps the colour. */
+  .c-stage:not(.c-stage--plain) .c-status {
     color: var(--color-night-fg);
   }
 
@@ -3794,9 +3812,10 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - 4rem);
-    min-height: calc(100svh - 4rem);
+    justify-content: space-between;
+    min-height: clamp(27rem, 58svh, 36rem);
     overflow: hidden;
+    border-bottom: 1px solid var(--color-line);
   }
 
   .c-hero__img {
@@ -3882,7 +3901,7 @@
   @media (min-width: 1024px) {
     .c-hero__emblem {
       order: 0;
-      width: min(48rem, 44vw, calc(100svh - 16rem));
+      width: min(37rem, 42vw);
     }
   }
 
@@ -3926,7 +3945,7 @@
 
   @media (min-width: 1024px) {
     .c-hero__title {
-      font-size: clamp(4.25rem, 5.2vw, 6.25rem);
+      font-size: clamp(3rem, 4.4vw, 4.5rem);
       line-height: 1.12;
     }
   }
@@ -3952,18 +3971,33 @@
     margin-top: 2rem;
   }
 
-  /* The figures close the first screen (v5.1): on the same veil, over a
-     hairline, in orange like the second line of the title. */
+  /* Demo v2 frosted-glass stats strip anchored to the hero bottom edge. */
   .c-hero__foot {
     position: relative;
     z-index: 1;
+    width: 100%;
+    max-width: none;
+    padding-inline: 0;
+    background-color: color-mix(in oklab, var(--color-surface) 80%, transparent);
+    border-top: 1px solid var(--color-line);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
 
   .c-stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem 2.5rem;
-    padding-block: 1.25rem 1.75rem;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+    gap: 1rem 2.75rem;
+    padding-block: 1rem 1.125rem;
+  }
+
+  @media (min-width: 640px) {
+    .c-stats {
+      padding-inline: 1.5rem;
+    }
   }
 
   @media (min-width: 768px) {
@@ -3972,7 +4006,7 @@
     }
 
     .c-stats dd {
-      font-size: 1.875rem;
+      font-size: 1.625rem;
     }
   }
 
@@ -4021,49 +4055,59 @@
     }
   }
 
-  /* A picture with the words on its scrim (13.2.6 c-feature). */
+  /* Demo v2 split horizontal featured event card (left 16:9 tactical cover, right elevated surface). */
   .c-feature {
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    aspect-ratio: 16 / 9;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
-    border-radius: var(--radius-lg);
-    background-color: var(--color-night-2);
-    color: var(--color-white);
+    border-radius: 16px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-card);
+    color: var(--color-fg);
+    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), border-color var(--duration-standard) var(--ease-standard);
+  }
+
+  .c-feature:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
+  }
+
+  @media (min-width: 768px) {
+    .c-feature {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
   }
 
   .c-feature__img {
-    position: absolute;
-    inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
+    background-color: var(--color-surface-2);
     scale: 1;
     transition: scale var(--duration-image) var(--ease-standard);
   }
 
-
-  .c-feature::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--color-black) 0%, transparent) 40%,
-      color-mix(in oklab, var(--color-black) 70%, transparent) 100%
-    );
+  .c-feature:hover .c-feature__img {
+    scale: 1.03;
   }
 
   .c-feature__body {
     position: relative;
     z-index: 1;
-    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1.5rem;
   }
 
   @media (min-width: 768px) {
     .c-feature__body {
-      padding: 1.75rem;
+      padding: 2rem 2.25rem;
     }
   }
 
@@ -4071,11 +4115,17 @@
     margin-top: 0.75rem;
     font-size: 1.5rem;
     line-height: 1.3;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-feature:hover .c-feature__title {
+    color: var(--color-primary-text);
   }
 
   .c-feature__facts {
-    margin-top: 0.375rem;
-    color: color-mix(in oklab, var(--color-white) 86%, transparent);
+    margin-top: 0.5rem;
+    color: var(--color-fg-2);
+    font-family: var(--font-numeric);
     font-variant-numeric: tabular-nums;
   }
 
@@ -4127,6 +4177,8 @@
     align-items: center;
     gap: 1rem;
     padding: 1rem 1.25rem;
+    background-color: var(--color-surface);
+    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), border-color var(--duration-standard) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
 
   .c-row + .c-row {
@@ -4202,15 +4254,33 @@
     gap: 2rem 1.5rem;
   }
 
-  /* A picture card (13.2.6 c-media): picture, tags and date, title. */
+  /* Demo v2 elevated media card (14px radius, hairline border, soft shadow, hover lift). */
   .c-media {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-card);
+    padding-bottom: 1.25rem;
+    transition: transform var(--duration-standard) var(--ease-standard), box-shadow var(--duration-standard) var(--ease-standard), border-color var(--duration-standard) var(--ease-standard);
+  }
+
+  .c-media:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+    border-color: color-mix(in oklab, var(--color-fg) 20%, transparent);
+  }
+
+  .c-media > :not(.c-media__pic) {
+    padding-inline: 1.25rem;
   }
 
   .c-media__pic {
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: var(--radius-lg);
     background-color: var(--color-surface-2);
   }
 
@@ -4220,6 +4290,10 @@
     object-fit: cover;
     scale: 1;
     transition: scale var(--duration-image) var(--ease-standard);
+  }
+
+  .c-media:hover .c-media__pic img {
+    scale: 1.03;
   }
 
 

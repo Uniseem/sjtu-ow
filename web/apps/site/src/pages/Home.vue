@@ -40,6 +40,7 @@ function featureCover(): string {
           <div class="c-hero__actions">
             <a v-if="!viewer.user" href="/accounts/signup/" class="c-btn c-btn--primary">加入社区</a>
             <a v-else href="/tournaments/" class="c-btn c-btn--primary">查看活动</a>
+            <a href="/members/" class="c-btn c-btn--secondary">成员名录</a>
             <a v-if="stats?.qq_group_url" :href="stats.qq_group_url" class="c-btn c-btn--secondary" rel="noopener" data-quick="qq">加入 QQ 群</a>
           </div>
         </div>
@@ -96,8 +97,8 @@ function featureCover(): string {
         <h2 id="home-news">新闻</h2>
         <a href="/news/" class="c-btn c-btn--quiet">全部新闻<CIcon name="arrow-right" /></a>
       </div>
-      <div class="c-media-grid">
-        <PostCard v-for="article in news" :key="article.id" :article="article" />
+      <div class="c-media-grid c-media-grid--3">
+        <PostCard v-for="article in news" :key="article.id" :article="article" :summary="true" />
       </div>
     </section>
 
@@ -106,8 +107,8 @@ function featureCover(): string {
         <h2 id="home-teams">战队</h2>
         <a href="/teams/" class="c-btn c-btn--quiet">全部战队<CIcon name="arrow-right" /></a>
       </div>
-      <ol class="c-rows">
-        <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-row">
+      <ol class="grid gap-4 md:grid-cols-2">
+        <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-row rounded-lg border border-line shadow-1">
           <span :class="['c-avatar', 'c-avatar--md', 'c-hue-' + ((index % 5) + 1)]" aria-hidden="true">{{ squad.monogram || initial(squad.name) }}</span>
           <div class="c-row__main">
             <h3 class="c-row__title"><a :href="'/teams/#' + squad.id" class="c-stretch">{{ squad.name }}</a></h3>
