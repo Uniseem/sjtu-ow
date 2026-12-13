@@ -5,7 +5,6 @@ const digits = ":id(\\d{1,18})"
 const edit = () => import("./ActivityEdit.vue")
 const list = () => import("./ActivityList.vue")
 const confirm = () => import("./ActivityConfirm.vue")
-const notice = () => import("./ActivityNotice.vue")
 
 function actionRoute(action: ActivityAction): RouteRecordRaw {
   const path = action === "delete"
@@ -34,13 +33,4 @@ export const activitiesRoutes: RouteRecordRaw[] = [
     component: () => import("./ActivitySignups.vue"),
     meta: { section: "activities", cap: "tournaments.manage" },
   },
-  { path: `/admin/tournaments/${digits}/teams/`, redirect: (to) => `/admin/tournaments/${to.params.id}/signups/` },
-  {
-    path: `/admin/announce/tournament/${digits}/`,
-    name: "admin-tournament-notice",
-    component: notice,
-    meta: { section: "activities", tab: "tournaments" },
-  },
-  { path: "/admin/scrims/", redirect: "/admin/tournaments/" },
-  { path: "/admin/scrims/:pathMatch(.*)*", redirect: "/admin/tournaments/" },
 ]

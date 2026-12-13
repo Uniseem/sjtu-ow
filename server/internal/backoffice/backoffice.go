@@ -202,15 +202,7 @@ var (
 		{"activities", "活动", "tournaments", "活动", "/admin/tournaments/", []string{"tournaments/list", "tournaments/edit", "tournaments/new", "tournaments/board"}},
 		{"members", "成员", "users", "用户与权限", "/admin/users/", []string{"users/list", "users/edit", "users/roles"}},
 		{"members", "成员", "groups", "成员分组", "/admin/member-groups/", []string{"member-groups/list", "members/groups"}},
-		{"review", "审核", "moderation", "内容", "/admin/moderation/", []string{"moderation/list", "moderation/detail"}},
-		{"review", "审核", "avatars", "头像", "/admin/avatars/", []string{"users/avatars", "avatars/list"}},
-		{"review", "审核", "comments", "评论", "/admin/comments/", []string{"comments/list", "comments/edit"}},
-		{"data", "数据", "activity", "活动数据", "/admin/activity/", []string{"activity/list", "data/activity"}},
 		{"settings", "设置", "site", "全站设置", "/admin/settings/", []string{"settings/site"}},
-		{"settings", "设置", "fonts", "字体库", "/admin/settings/fonts/", []string{"settings/fonts"}},
-		{"settings", "设置", "typography", "排版设置", "/admin/settings/typography/", []string{"settings/typography"}},
-		{"settings", "设置", "log", "操作记录", "/admin/log/", []string{"audit/list", "settings/log"}},
-		{"manual", "手册", "manual", "手册", "/admin/manual/", []string{"manual/index", "manual/list"}},
 	}
 )
 
@@ -284,14 +276,6 @@ func (s *Service) home(ctx *app.Ctx, _ struct{}) (HomeOut, error) {
 	}
 	out.Actions = append(out.Actions, HomeAction{Label: "打开网站", URL: "/"})
 	q, now := s.d.ReadPool(), ctx.Now().UTC()
-	var letters int
-	db.Assign(&err, &letters, func() (int, error) {
-		return db.Count(ctx.Context, q, `SELECT COUNT(DISTINCT batch) FROM held_letters WHERE actor_id=? AND state='waiting' AND created_at>=?`, v.ID, db.FormatUTC(now.Add(-7*24*time.Hour)))
-	})
-	if letters > 0 {
-		out.HasDuties = true
-		addTodo(&out, letters, fmt.Sprintf("有 %d 件事的信还没决定发不发", letters), "/admin/letters/")
-	}
 	if v.HasCap(accounts.CapTournamentsManage) {
 		var titles []string
 		db.Assign(&err, &titles, func() ([]string, error) {
@@ -960,37 +944,12 @@ func MailCatalogue() []MailSample {
 		{"smtp", "后台", "SMTP 测试邮件", "操作的管理员", "管理员", "server/internal/settings/settings.go", mail.Letter{Subject: "SMTP 测试邮件", Lead: "这是一封来自网站后台的测试邮件。你能读到它，说明 SMTP 配置可用。", Paragraphs: []string{"正式的通知邮件也是这个样子：先说结论，再列要点，最后落款。"}}},
 	}
 }
-func describeMailSample(s MailSample) MailSampleOut {
-	return MailSampleOut{Key: s.Key, Group: s.Group, Title: s.Title, To: s.To, Subject: strings.TrimSpace(s.Letter.Subject), DeliveredSubject: mail.PrefixSubject(s.Letter.Subject, mail.DefaultPrefix), Text: s.Letter.Text(s.Name, sampleRoot, specimenDate), PreviewURL: "/api/admin/mail-samples/" + s.Key + "/preview", TextURL: "/api/admin/mail-samples/" + s.Key + "/text", Source: s.Source, Fictional: true, Date: mail.Dated(specimenDate)}
-}
 func BrowserHTML(letter mail.Letter, name string) (string, error) {
 	body, err := letter.HTML(name, sampleRoot, specimenDate)
 	for k, raw := range mail.Art() {
 		body = strings.ReplaceAll(body, "cid:"+k, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(raw))
 	}
 	return body, err
-}
-func (m *Module) serveMailRaw(w http.ResponseWriter, r *http.Request, ct string, html bool) {
-	api.SetHeaders(w, "Content-Type", ct, "Cache-Control", "no-store, private", "Pragma", "no-cache", "X-Content-Type-Options", "nosniff", "X-Frame-Options", "SAMEORIGIN", "Referrer-Policy", "no-referrer", "Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox")
-	if m.resolve == nil {
-		http.Error(w, "邮件样张暂时不可用", http.StatusServiceUnavailable)
-		return
-	}
-	v, s, ok := m.resolve(r), MailSample{}, false
-	if v != nil && !v.Disabled && v.ID > 0 && v.HasCap("admin.enter") {
-		s, ok = m.byKey[r.PathValue("key")]
-	}
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-	if !html {
-		_, _ = fmt.Fprint(w, s.Letter.Text(s.Name, sampleRoot, specimenDate))
-	} else if body, err := BrowserHTML(s.Letter, s.Name); err != nil {
-		http.Error(w, "邮件样张暂时无法渲染", http.StatusInternalServerError)
-	} else {
-		_, _ = fmt.Fprint(w, body)
-	}
 }
 func DatesToPeriod(preset, startStr, endStr string, now time.Time) (ActivityPeriod, string) {
 	today := now.In(shLoc)
@@ -1060,91 +1019,7 @@ func GenerateCSV(events []ActivityEvent) ([]byte, error) {
 	w.Flush()
 	return buf.Bytes(), w.Error()
 }
-func (m *Module) resolveViewer(r *http.Request) *app.Viewer {
-	if m.resolve == nil {
-		return nil
-	}
-	return m.resolve(r)
-}
-func (m *Module) exportCSV(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "private, no-store")
-	v := m.resolveViewer(r)
-	if v == nil || v.Disabled || v.ID <= 0 || !v.HasCap(accounts.CapActivityView) {
-		http.Error(w, api.If(v == nil || v.Disabled || v.ID <= 0, "要先登录", "没有权限"), api.If(v == nil || v.Disabled || v.ID <= 0, http.StatusUnauthorized, http.StatusForbidden))
-		return
-	}
-	q := r.URL.Query()
-	period, _ := DatesToPeriod(q.Get("preset"), q.Get("start"), q.Get("end"), time.Now())
-	events, err := m.svc.QueryEvents(r.Context(), period)
-	var data []byte
-	db.Assign(&err, &data, func() ([]byte, error) { return GenerateCSV(events) })
-	if err != nil {
-		http.Error(w, "暂时无法导出。", http.StatusInternalServerError)
-		return
-	}
-	api.SetHeaders(w, "Content-Type", "text/csv; charset=utf-8", "Content-Disposition", fmt.Sprintf("attachment; filename=\"activity-%s-%s.csv\"", period.Start.Format("2006-01-02"), period.End.Format("2006-01-02")))
-	_, _ = w.Write(data)
-}
 func (m *Module) registerExtras(r *api.Registry) {
-	api.Get(r, "/api/admin/manual", api.Member, func(ctx *app.Ctx, _ struct{}) (GetManualOut, error) {
-		parts := ManualPartsFor(ctx.Viewer)
-		return GetManualOut{Parts: parts}, api.If[error](len(parts) == 0, api.Forbidden(), nil)
-	}, api.Nav("manual", "manual"))
-	api.Get(r, "/api/admin/mail-samples", api.Cap("admin.enter"), func(_ *app.Ctx, in MailListIn) (MailListOut, error) {
-		out, counts, order := MailListOut{Items: []MailSampleOut{}, Groups: []MailSampleGroup{}, RootURL: sampleRoot, Prefix: mail.DefaultPrefix}, map[string]int{}, []string{}
-		q := strings.ToLower(strings.TrimSpace(in.Q))
-		if utf8.RuneCountInString(q) > 50 {
-			return out, api.FieldErr("q", "搜索不超过50字")
-		}
-		for _, s := range m.samples {
-			out.Total++
-			if counts[s.Group] == 0 {
-				order = append(order, s.Group)
-			}
-			counts[s.Group]++
-			if (in.Group == "" || s.Group == in.Group) && (q == "" || strings.Contains(strings.ToLower(s.Title+" "+s.Letter.Subject+" "+s.Key), q)) {
-				out.Items = append(out.Items, describeMailSample(s))
-			}
-		}
-		for _, g := range order {
-			out.Groups = append(out.Groups, MailSampleGroup{Name: g, Count: counts[g]})
-		}
-		return out, nil
-	})
-	api.Get(r, "/api/admin/mail-samples/{key}", api.Cap("admin.enter"), func(_ *app.Ctx, in MailSampleIn) (MailSampleOut, error) {
-		s, ok := m.byKey[in.Key]
-		if !ok {
-			return MailSampleOut{}, api.NotFound("邮件样张不存在")
-		}
-		out := describeMailSample(s)
-		var err error
-		out.HTML, err = BrowserHTML(s.Letter, s.Name)
-		return out, err
-	})
-	api.Raw(r, http.MethodGet, "/api/admin/mail-samples/{key}/preview", nil, func(w http.ResponseWriter, r *http.Request) { m.serveMailRaw(w, r, "text/html; charset=utf-8", true) })
-	api.Raw(r, http.MethodGet, "/api/admin/mail-samples/{key}/text", nil, func(w http.ResponseWriter, r *http.Request) { m.serveMailRaw(w, r, "text/plain; charset=utf-8", false) })
-	api.Get(r, "/api/admin/activity", api.Cap(accounts.CapActivityView), func(ctx *app.Ctx, in GetActivityIn) (GetActivityOut, error) {
-		period, notice := DatesToPeriod(in.Preset, in.Start, in.End, ctx.Now())
-		events, err := m.svc.QueryEvents(ctx.Context, period)
-		var totals ActivityTotals
-		db.Assign(&err, &totals, func() (ActivityTotals, error) { return m.svc.QueryTotals(ctx.Context, period, events) })
-		return GetActivityOut{ExportURL: "/admin/activity/?" + url.Values{"format": {"csv"}, "start": {period.Start.Format("2006-01-02")}, "end": {period.End.Format("2006-01-02")}}.Encode(), Period: period, Notice: notice, Totals: totals, Events: events, Presets: []string{"this_year", "last_year", "recent_30"}}, err
-	}, api.Nav("data", "activity"))
-	api.Raw(r, http.MethodGet, "/api/admin/activity/export", nil, m.exportCSV)
-	api.Raw(r, http.MethodGet, "/admin/activity/{$}", nil, func(w http.ResponseWriter, r *http.Request) {
-		api.SetHeaders(w, "Cache-Control", "private, no-store", "Vary", "Cookie")
-		if r.URL.Query().Get("format") != "csv" {
-			api.LegacyErrorPage(w, http.StatusNotFound)
-			return
-		}
-		if v := m.resolveViewer(r); v == nil || v.Disabled || v.ID <= 0 {
-			http.Redirect(w, r, "/accounts/login/?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusFound)
-		} else if !v.HasCap(accounts.CapActivityView) {
-			api.LegacyErrorPage(w, http.StatusForbidden)
-		} else {
-			m.exportCSV(w, r)
-		}
-	})
 	m.registerSettingsAndModeration(r)
 }
 
@@ -1936,34 +1811,7 @@ func (s *Service) StorageConfig(ctx context.Context) (crypto.StorageConfig, bool
 	return crypto.StorageConfig{Endpoint: page.Values.Endpoint, Region: page.Values.Region, Bucket: page.Values.Bucket, Prefix: page.Values.Prefix, AccessKeyID: page.Values.AccessKeyID, SecretAccessKey: secret}, page.Values.Enabled, page.Values.RetentionDays, nil
 }
 func (m *Module) registerSettingsAndModeration(r *api.Registry) {
-	modGate, modNav, setNav := api.Cap(accounts.CapModerationReview), api.Nav("review", "moderation"), api.Nav("settings", "site")
-	api.Get(r, "/api/admin/moderation", modGate, func(ctx *app.Ctx, in struct {
-		All        bool   `query:"all"`
-		Status     string `query:"status"`
-		Risk       string `query:"risk"`
-		TargetType string `query:"target_type"`
-		Since      int    `query:"since"`
-		Page       int    `query:"page"`
-	}) (*ModListResult, error) {
-		return m.svc.ListModeration(ctx, ModListInput{All: in.All, Status: in.Status, Risk: in.Risk, TargetType: in.TargetType, SinceDays: in.Since, Page: in.Page})
-	}, modNav)
-	api.Get(r, "/api/admin/moderation/{id}", modGate, func(ctx *app.Ctx, in api.IDIn) (*ModDetail, error) { return m.svc.GetModeration(ctx, int64(in.ID)) }, modNav)
-	api.Post(r, "/api/admin/moderation/{id}/handle", modGate, func(ctx *app.Ctx, in struct {
-		ClearMotto bool   `json:"clear_motto,omitempty"`
-		ID         api.ID `path:"id"`
-		Action     string `json:"action"`
-		Note       string `json:"note"`
-	}) (ModItemOut, error) {
-		i, err := m.svc.handleModeration(ctx, int64(in.ID), in.Action, in.Note, in.ClearMotto)
-		return ModItemOut{Item: i}, err
-	}, modNav, api.NoLimit("后台，有能力的门"))
-	api.Post(r, "/api/admin/moderation/{id}/ask-author", modGate, func(ctx *app.Ctx, in struct {
-		ID      api.ID `path:"id"`
-		Message string `json:"message"`
-	}) (ModItemOut, error) {
-		i, err := m.svc.AskModerationAuthor(ctx, int64(in.ID), in.Message)
-		return ModItemOut{Item: i}, err
-	}, modNav, api.NoLimit("后台，有能力的门"))
+	setNav := api.Nav("settings", "site")
 	api.Get(r, "/api/admin/settings/backup", api.Superuser, func(ctx *app.Ctx, _ struct{}) (*BackupPage, error) {
 		p, _, err := m.svc.getBackupWith(ctx.Context, m.svc.d.ReadPool())
 		return p, err

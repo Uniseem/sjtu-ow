@@ -47,7 +47,6 @@ onMounted(() => { void resource.load(); void collections.load() })
 <template>
   <AdminPage title="图片" section="content">
     <template #actions>
-      <RouterLink v-if="user?.superuser" class="c-btn c-btn--secondary c-btn--sm" to="/admin/images/collections/">集合</RouterLink>
       <RouterLink v-if="canUpload" class="c-btn c-btn--primary c-btn--sm" to="/admin/images/upload/"><CIcon name="plus" />上传图片</RouterLink>
     </template>
     <form class="b-filters" role="search" @submit.prevent="filter">

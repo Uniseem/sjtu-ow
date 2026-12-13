@@ -1,4 +1,3 @@
-import { syncFontCSS } from "@sjtu-ow/shared/font-css"
 import { computed, inject, shallowRef, type InjectionKey, type Ref } from "vue"
 import { getApiSession, type GetApiSessionOut, type Requester } from "@sjtu-ow/api"
 import { getAdminNavigation, type AdminSection } from "./api"
@@ -31,7 +30,6 @@ export function createAdminSession(api: Requester): AdminSession {
       getAdminNavigation(api, { unauthorized: "throw" }).catch(() => null),
     ])
     if (current !== generation) return
-    syncFontCSS((result as typeof result & { font_css_path?: string }).font_css_path)
     const enters = Boolean(result.user && (result.user.superuser || result.user.caps.includes("admin.enter")))
     nav.value = enters && navResult ? navResult.sections : []
     user.value = result.user

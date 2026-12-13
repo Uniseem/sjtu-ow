@@ -16,11 +16,8 @@ import type { SaveCurrent } from "@sjtu-ow/shared/autosave"
 import { validatePersonalProfile } from "./personal-schema"
 
 export const PERSONAL_NAV = [
-  { href: "/me/", label: "基本资料", available: true, icon: "user" },
-  { href: "/me/game-accounts/", label: "游戏 ID 与段位", available: true, icon: "id" },
-  { href: "/me/contacts/", label: "联系方式", available: true, icon: "phone" },
-  { href: "/me/registrations/", label: "我的活动报名", available: true, icon: "trophy" },
-  { href: "/me/security/", label: "账号安全", available: true, icon: "lock" },
+  { href: "/me/", label: "个人资料", available: true, icon: "user" },
+  { href: "/me/registrations/", label: "我的报名与账号", available: true, icon: "trophy" },
 ]
 
 export const PLAY_ROLES = [

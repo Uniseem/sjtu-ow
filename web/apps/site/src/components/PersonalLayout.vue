@@ -19,12 +19,12 @@ const gaps = computed(() => {
   const result: { label: string; href: string; hint: string }[] = []
   if (!props.profile.game_accounts.length) result.push({
     label: "游戏 ID",
-    href: "/me/game-accounts/",
+    href: "/me/#game-accounts",
     hint: "至少绑定 1 个游戏 ID",
   })
   if (!props.profile.contacts.length) result.push({
     label: "联系方式",
-    href: "/me/contacts/",
+    href: "/me/#contacts",
     hint: "至少填写 1 种联系方式",
   })
   return result
@@ -38,7 +38,6 @@ const gaps = computed(() => {
     :user="user"
     :nav="PERSONAL_NAV"
     :gaps="gaps"
-    :waiting="profile.waiting_letters ?? 0"
   >
     <template #actions><slot name="actions" /></template>
     <slot />

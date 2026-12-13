@@ -420,12 +420,6 @@ async function main() {
     if (accountMessages.length) fail("账号入口报错/CSP 违规", accountMessages)
   }
 
-  if (!given && !failures.length) {
-    const comments = spawn(process.execPath, ["comments-browser-check.mjs", chrome], { stdio: "inherit" })
-    children.push(comments)
-    const code = await new Promise((resolve) => comments.on("exit", resolve))
-    if (code !== 0) fail("评论真实浏览器回归", { code })
-  }
   console.log(failures.length ? `\n${failures.length} 项没过` : "\nBROWSER-CHECK-OK")
 }
 

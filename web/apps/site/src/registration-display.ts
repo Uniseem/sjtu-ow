@@ -1,5 +1,3 @@
-import type { GetApiMeCalendarOut } from "@sjtu-ow/api"
-
 export type PersonalSignup = {
   id: number
   tournament_id: number
@@ -16,7 +14,6 @@ export type PersonalSignup = {
 
 export type PersonalRegistrations = {
   individual_signups?: PersonalSignup[]
-  calendar?: GetApiMeCalendarOut | null
 }
 
 export function signupStatus(signup: PersonalSignup): { kind: string; label: string } {

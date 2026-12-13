@@ -19,8 +19,6 @@ import AdminNotice from "../../components/AdminNotice.vue"
 import ActivityField from "../../components/activities/ActivityField.vue"
 import { actionLabel, activityHref, numericId, statusLabel, timestamp } from "./domain"
 import type { ActivityAction } from "./domain"
-import { getPublishNoticePreview, noticePreview, publishWithNotice } from "./pending"
-import type { ActivityNoticePreview } from "./pending"
 
 const props = defineProps<{ action: ActivityAction }>()
 const api = useAdminApi()
@@ -31,9 +29,6 @@ const tournament = shallowRef<GetApiAdminTournamentsIdOut | null>(null)
 const loading = shallowRef(true)
 const loadError = shallowRef("")
 const reason = shallowRef("")
-const announce = shallowRef(false)
-const publishPreview = shallowRef<ActivityNoticePreview | null>(null)
-const publishPreviewError = shallowRef("")
 const name = computed(() => tournament.value?.tournament?.title)
 const status = computed(() => tournament.value?.tournament?.status)
 const missing = computed(() => tournament.value?.missing ?? [])
@@ -44,11 +39,8 @@ const unavailable = computed(() => {
   if (props.action === "finish") return status.value !== "published"
   return status.value === "cancelled" || (status.value === "draft" && missing.value.length > 0)
 })
-const mutation = useAdminAction<{ reason: string; announce: boolean; preview_version: string }, unknown>(async (body, extras) => {
+const mutation = useAdminAction<{ reason: string }, unknown>(async (body, extras) => {
   if (unavailable.value) throw new ApiError(409, "state_changed", "当前状态不能执行这个操作，请重新打开页面。")
-  if (props.action === "publish" && body.announce) {
-    return publishWithNotice(api, id, { announce: true, preview_version: body.preview_version }, extras)
-  }
   if (props.action === "publish") return postApiAdminTournamentsIdPublish(api, id, extras)
   if (props.action === "finish") return postApiAdminTournamentsIdFinish(api, id, extras)
   if (props.action === "cancel") return postApiAdminTournamentsIdCancel(api, id, { reason: body.reason }, extras)
@@ -61,9 +53,6 @@ const { pending, message, fields, uncertain } = mutation
 async function load(): Promise<void> {
   loading.value = true
   loadError.value = ""
-  publishPreviewError.value = ""
-  publishPreview.value = null
-  announce.value = false
   try {
     if (!id) throw new ApiError(404, "not_found", "找不到这个页面")
     tournament.value = await getApiAdminTournamentsId(api, id)
@@ -78,15 +67,6 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
-  if (props.action === "publish" && !loadError.value && !unavailable.value) {
-    try {
-      const response = await getPublishNoticePreview(api, id)
-      publishPreview.value = noticePreview(response)
-      if (!publishPreview.value) publishPreviewError.value = "暂时无法预览发布通知。"
-    } catch (error) {
-      publishPreviewError.value = error instanceof Error ? error.message : "暂时无法预览发布通知。"
-    }
-  }
 }
 
 onMounted(load)
@@ -96,7 +76,7 @@ onMounted(load)
   <AdminPage :title="`${actionLabel(action)}：${name ?? ''}`" section="activities" :back-href="activityHref()">
     <p v-if="loading" role="status">正在加载…</p>
     <AdminNotice v-else-if="loadError" :message="loadError" kind="error" />
-    <form v-else class="b-form" @submit.prevent="mutation.submit({ reason, announce, preview_version: publishPreview?.preview_version ?? '' })">
+    <form v-else class="b-form" @submit.prevent="mutation.submit({ reason })">
       <section class="b-section">
         <dl class="b-kv">
           <dt>活动</dt><dd>{{ name }}</dd>
@@ -105,10 +85,10 @@ onMounted(load)
           <dd>{{ timestamp(tournament?.tournament?.registration_opens_at) }} 至 {{ timestamp(tournament?.tournament?.registration_closes_at) }}</dd>
         </dl>
         <p v-if="action === 'cancel'" class="b-section__text">
-          取消后活动从列表中消失，详情页仍可访问并显示「已取消」。取消后可以给已报名的成员发信。
+          取消后活动从列表中消失，详情页仍可访问并显示「已取消」。
         </p>
         <p v-if="action === 'delete'" class="b-section__text">删除后无法恢复。</p>
-        <ActivityField v-if="action === 'cancel'" id="reason" label="说明（发信的话会写进信里）" :errors="fields.reason" v-slot="field">
+        <ActivityField v-if="action === 'cancel'" id="reason" label="取消说明" :errors="fields.reason" v-slot="field">
           <input
             id="reason"
             v-model="reason"
@@ -124,18 +104,6 @@ onMounted(load)
       </section>
       <div v-if="action === 'publish' && missing.length" class="c-notice c-notice--warn" data-publish-missing><CIcon name="alert" /><div class="c-notice__body">还没填好：{{ missing.join('、') }}。<RouterLink class="c-link" :to="activityHref(id)">去填</RouterLink>，填好再发布。</div></div>
       <AdminNotice v-else-if="unavailable" message="当前状态不能执行这个操作，请重新打开页面。" kind="warn" />
-      <fieldset v-if="action === 'publish' && publishPreview" class="b-fieldset">
-        <legend class="b-fieldset__legend">活动通知</legend>
-        <AdminNotice v-if="publishPreview.problem" :message="`发布后不能马上通知全体成员：${publishPreview.problem}`" kind="warn" />
-        <div v-else class="c-field">
-          <label class="c-check">
-            <input v-model="announce" type="checkbox" name="announce" value="1" :disabled="pending || uncertain || !publishPreview.recipients">
-            <span>发布后同时通知全体成员（{{ publishPreview.recipients }} 人）</span>
-          </label>
-          <div class="c-field__help">发给开着「活动通知」的成员。不勾也可以之后在列表的「更多」里发，发之前能看到信的样子；以后有修改还可以再发。</div>
-        </div>
-      </fieldset>
-      <AdminNotice v-if="action === 'publish' && publishPreviewError" :message="publishPreviewError" kind="warn" />
       <AdminNotice v-if="message" :message="message" kind="error" />
       <div class="b-actions">
         <button

@@ -151,13 +151,6 @@ func parseTime(raw string) time.Time {
 	}
 	return t
 }
-func collectionName(value string) (string, error) {
-	name := strings.TrimSpace(value)
-	if name == "" || utf8.RuneCountInString(name) > 255 {
-		return "", api.FieldErr("name", "名称不能为空，且不超过255字")
-	}
-	return name, nil
-}
 func hasImageCap(v *app.Viewer) bool {
 	return v != nil && !v.Disabled && (v.HasCap("images.manage") || v.HasCap("images.contribute"))
 }
@@ -507,9 +500,6 @@ func SpecsTS() string {
 func (m *Module) Routes(r *api.Registry) {
 	imgNav := api.Nav("content", "images")
 	api.Patch(r, "/api/admin/images/{id}", api.Cap("admin.enter"), m.editImage, imgNav, api.NoLimit("图片元信息自动保存由客户端防抖"))
-	api.Post(r, "/api/admin/image-collections", api.Superuser, m.createCollection, imgNav, api.NoLimit("超级管理员创建集合"))
-	api.Patch(r, "/api/admin/image-collections/{id}", api.Superuser, m.renameCollection, imgNav, api.NoLimit("集合名称自动保存由客户端防抖"))
-	api.Delete(r, "/api/admin/image-collections/{id}", api.Superuser, m.deleteCollection, imgNav, api.NoLimit("超级管理员删除空集合"))
 	api.Get(r, "/api/images/{id}", api.Public, func(ctx *app.Ctx, in api.IDIn) (*Image, error) {
 		image, err := m.svc.GetImageByID(ctx.Context, int64(in.ID))
 		if err == nil && image.UploaderID != nil && ctx.Viewer != nil && ctx.Viewer.HasCap("images.manage") {
@@ -644,88 +634,6 @@ func (m *Module) editImage(ctx *app.Ctx, in api.PatchIn) (api.PatchOut[EditImage
 		out.Version++
 		return api.Audit(c, tx, ctx.Viewer.ID, "image.update", "image", int64(in.ID), map[string]any{"saved": out.Saved}, ctx.Now())
 	})
-}
-func (m *Module) createCollection(ctx *app.Ctx, in struct {
-	Name     string `json:"name"`
-	ParentID api.ID `json:"parent_id"`
-}) (out struct {
-	Collection *Collection `json:"collection"`
-}, err error) {
-	name, err := collectionName(in.Name)
-	if err != nil {
-		return out, err
-	}
-	pid := int64(in.ParentID)
-	node := &Collection{Name: name, ParentID: &pid, Version: 1, CanAdd: true, CanChange: true, CanDelete: true, CreatedAt: ctx.Now().UTC()}
-	err = m.svc.db.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
-		var parent int64
-		if err := tx.QueryRowContext(c, "SELECT id FROM image_collections WHERE id=?", pid).Scan(&parent); err != nil {
-			return api.If[error](errors.Is(err, sql.ErrNoRows), api.FieldErr("parent_id", "上级集合不存在"), err)
-		}
-		if dup, err := db.Count(c, tx, "SELECT COUNT(*) FROM image_collections WHERE parent_id=? AND name=?", parent, name); err != nil || dup > 0 {
-			return api.ErrOr(err, api.FieldErr("name", "同一级已经有这个名称的集合"))
-		}
-		st := tx.Step(c)
-		st.Scan("SELECT COALESCE(MAX(id),0)+1 FROM image_collections", nil, &node.ID)
-		node.Key = fmt.Sprintf("collection_%d", node.ID)
-		st.Exec("INSERT INTO image_collections(id,name,key,parent_id,version,created_at) VALUES(?,?,?,?,1,?)", node.ID, name, node.Key, parent, node.CreatedAt.Format(time.RFC3339Nano))
-		if st.Err != nil {
-			return st.Err
-		}
-		return api.Audit(c, tx, ctx.Viewer.ID, "collection.create", "image_collection", node.ID, map[string]any{"name": name, "parent_id": parent}, ctx.Now())
-	})
-	out.Collection = node
-	return out, err
-}
-func (m *Module) renameCollection(ctx *app.Ctx, in api.PatchIn) (api.PatchOut[CollectionNameValues], error) {
-	out := api.PatchOut[CollectionNameValues]{Saved: []string{}, Fields: map[string][]string{}}
-	return out, m.svc.db.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
-		var parent *int64
-		if err := api.Found(tx.QueryRowContext(c, "SELECT name,parent_id,version FROM image_collections WHERE id=?", int64(in.ID)).Scan(&out.Values.Name, &parent, &out.Version), "集合不存在"); err != nil || parent == nil {
-			return api.ErrOr(err, api.Forbidden())
-		}
-		if in.BaseVersion != out.Version {
-			return api.Stale(map[string]any{"version": out.Version, "values": out.Values})
-		}
-		for k, v := range in.Changes {
-			raw, ok := v.(string)
-			name, nErr := collectionName(raw)
-			if k != "name" || !ok || nErr != nil {
-				out.Fields[k] = []string{api.If(k != "name", "这个字段不能修改", api.If(!ok, "名称格式无效", "名称不能为空，且不超过255字"))}
-			} else if dup, err := db.Count(c, tx, "SELECT COUNT(*) FROM image_collections WHERE parent_id=? AND name=? AND id<>?", *parent, name, int64(in.ID)); err != nil {
-				return err
-			} else if dup > 0 {
-				out.Fields[k] = []string{"同一级已经有这个名称的集合"}
-			} else {
-				out.Values.Name, out.Saved = name, append(out.Saved, k)
-			}
-		}
-		out.SavedAt = ctx.Now().UTC()
-		if len(out.Saved) == 0 {
-			return nil
-		}
-		if err := db.Exec(c, tx, "UPDATE image_collections SET name=?,version=version+1 WHERE id=? AND version=?", out.Values.Name, int64(in.ID), out.Version); err != nil {
-			return err
-		}
-		out.Version++
-		return api.Audit(c, tx, ctx.Viewer.ID, "collection.rename", "image_collection", int64(in.ID), map[string]any{"name": out.Values.Name}, ctx.Now())
-	})
-}
-func (m *Module) deleteCollection(ctx *app.Ctx, in api.IDIn) (api.ResultOut, error) {
-	return api.OK(m.svc.db.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
-		var parent *int64
-		if err := api.Found(tx.QueryRowContext(c, "SELECT parent_id FROM image_collections WHERE id=?", int64(in.ID)).Scan(&parent), "集合不存在"); err != nil || parent == nil {
-			return api.ErrOr(err, api.Forbidden())
-		}
-		var images, children int
-		if err := tx.QueryRowContext(c, "SELECT (SELECT COUNT(*) FROM images WHERE collection_id=?),(SELECT COUNT(*) FROM image_collections WHERE parent_id=?)", int64(in.ID), int64(in.ID)).Scan(&images, &children); err != nil || images > 0 || children > 0 {
-			return api.ErrOr(err, api.FieldErr("__all__", "集合里还有图片或子集合，不能删除"))
-		}
-		if err := db.Exec(c, tx, "DELETE FROM image_collections WHERE id=?", int64(in.ID)); err != nil {
-			return err
-		}
-		return api.Audit(c, tx, ctx.Viewer.ID, "collection.delete", "image_collection", int64(in.ID), nil, ctx.Now())
-	}))
 }
 func (m *Module) ServeThumbnailHTTP(w http.ResponseWriter, r *http.Request) {
 	id, okID := api.ParseID(r.PathValue("id"))

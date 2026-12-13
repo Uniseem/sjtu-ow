@@ -6,8 +6,8 @@ import type { AvatarPerson } from "./types"
 const props = withDefaults(defineProps<{
   title: string; user: AvatarPerson; current: string
   nav: { href: string; label: string; available: boolean; icon: string }[]
-  gaps?: { label: string; href: string; hint: string }[]; waiting?: number
-}>(), { gaps: () => [], waiting: 0 })
+  gaps?: { label: string; href: string; hint: string }[]
+}>(), { gaps: () => [] })
 
 const mobileTabs = ref<HTMLDivElement | null>(null)
 function revealCurrentTab(): void {
@@ -52,7 +52,6 @@ watch(() => [props.current, props.nav], async () => {
               <CIcon name="alert" /><div class="c-notice__body"><p class="font-semibold">资料尚未完整，报名活动前需要补全：</p><ul class="mt-1 list-[square] pl-5"><li v-for="gap in gaps" :key="gap.href"><a :href="gap.href">{{ gap.label }}</a><span class="text-fg-2"> — {{ gap.hint }}</span></li></ul></div>
             </div>
           </div>
-          <div v-if="waiting" class="c-notice c-notice--info" role="status" data-held-reminder><CIcon name="info" /><div class="c-notice__body">有 {{ waiting }} 件事的信还没决定发不发。<a href="/letters/" class="c-link">去看看</a></div></div>
           <slot />
         </div>
       </div>

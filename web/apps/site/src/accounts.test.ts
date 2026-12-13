@@ -44,7 +44,7 @@ test("unused login-code and password-set entrances redirect instead of painting 
   const signedInCode = await page("/accounts/login/code/confirm/", true)
   expect([signedInCode.status, signedInCode.headers.location]).toEqual([302, "/"])
   const password = await page("/accounts/password/set/", true)
-  expect([password.status, password.headers.location]).toEqual([301, "/me/security/"])
+  expect([password.status, password.headers.location]).toEqual([301, "/me/registrations/#account"])
 })
 test("protected account pages send visitors to login before painting a form", async () => {
   for (const url of ["/accounts/reauthenticate/", "/accounts/password/change/"]) {

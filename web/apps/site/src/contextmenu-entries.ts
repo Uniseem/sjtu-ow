@@ -10,7 +10,7 @@ export type MenuContext = {
   pageUrl: string // this page, for 复制本页链接
 }
 
-export type MenuKind = "open-url" | "copy" | "search" | "back" | "forward" | "reload" | "scroll-top"
+export type MenuKind = "open-url" | "copy" | "back" | "forward" | "reload" | "scroll-top"
 
 export type MenuEntry = { label: string; hint?: string; kind: MenuKind; arg?: string }
 
@@ -36,7 +36,6 @@ export function planGroups(target: MenuContext): MenuEntry[][] {
   if (target.selection !== "") {
     groups.push([
       { label: "复制", hint: "Ctrl+C", kind: "copy", arg: target.selection },
-      { label: `在站内搜索“${shorten(target.selection, 10)}”`, kind: "search", arg: shorten(target.selection, 60) },
     ])
   }
   groups.push([

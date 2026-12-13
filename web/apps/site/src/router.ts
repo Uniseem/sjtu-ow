@@ -1,6 +1,5 @@
 import { createMemoryHistory, createRouter, createWebHistory } from "vue-router"
 import { loadHome, loadTeams } from "./section-loaders"
-import { loadStyleguide } from "./specimen"
 import { PAGES } from "./routes"
 import type { Requester } from "@sjtu-ow/api"
 import type { Viewer } from "./viewer"
@@ -60,10 +59,8 @@ export function createSiteRouter(ssr: boolean) {
     routes: [
       { path: "/", component: () => import("./pages/Home.vue"), meta: { load: loadHome, earlyLoad: true } },
       { path: "/teams/", component: () => import("./pages/Teams.vue"), meta: { load: loadTeams, earlyLoad: true } },
-      { path: "/_styleguide/", component: () => import("./pages/Styleguide.vue"), meta: { load: loadStyleguide satisfies Load } },
-      { path: "/_styleguide/components/", component: () => import("./pages/ComponentSpecimen.vue"), meta: { load: loadStyleguide satisfies Load } },
-      { path: "/_styleguide/interactions/", component: () => import("./pages/InteractionSpecimen.vue"), meta: { load: loadStyleguide satisfies Load } },
       {path:"/admin/:pathMatch(.*)*",component:()=>import("./pages/Page.vue"),meta:{load:()=>{throw httpError(404)}}},
+      {path:"/_styleguide/:pathMatch(.*)*",component:()=>import("./pages/Page.vue"),meta:{load:()=>{throw httpError(404)}}},
       ...PAGES,
     ],
   })

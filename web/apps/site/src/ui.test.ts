@@ -23,17 +23,12 @@ import AuthWhy from "@sjtu-ow/ui/AuthWhy.vue"
 import AuthBack from "@sjtu-ow/ui/AuthBack.vue"
 import AuthLayout from "@sjtu-ow/ui/AuthLayout.vue"
 import MeLayout from "@sjtu-ow/ui/MeLayout.vue"
-import CComments from "@sjtu-ow/ui/CComments.vue"
-import CCommentItem from "@sjtu-ow/ui/CCommentItem.vue"
-import CCommentReply from "@sjtu-ow/ui/CCommentReply.vue"
-import CCommentComposer from "@sjtu-ow/ui/CCommentComposer.vue"
 
-const components: Record<string, Component> = { CAvatar, CEmpty, CField, CPager, CRank, CRoleIcon, CPlay, CProfileGaps, CStatus, CPagehead, PostCard, CTournamentCard, CStartsAt, AuthWhy, AuthBack, AuthLayout, MeLayout, CComments, CCommentItem, CCommentReply, CCommentComposer }
+const components: Record<string, Component> = { CAvatar, CEmpty, CField, CPager, CRank, CRoleIcon, CPlay, CProfileGaps, CStatus, CPagehead, PostCard, CTournamentCard, CStartsAt, AuthWhy, AuthBack, AuthLayout, MeLayout }
 interface Fixture { component: string; props: Record<string, unknown>; html: string; control?: string; help?: string }
 const fixtures: Fixture[] = [
   ...JSON.parse(readFileSync(new URL("./testdata/legacy-ui.json", import.meta.url), "utf8")),
   ...JSON.parse(readFileSync(new URL("./testdata/legacy-cards.json", import.meta.url), "utf8")),
-  ...JSON.parse(readFileSync(new URL("./testdata/legacy-comments.json", import.meta.url), "utf8")),
 ]
 
 // Attribute and class order, self-closing syntax, boolean attribute notation, fragment
@@ -71,11 +66,14 @@ for (const [i, fixture] of fixtures.entries()) {
         expected = expected.replace(/\/static\/img\/placeholders\/cover-\d+\.svg/, coverPlaceholder(tournament.id, "tournament"))
       }
     }
-    // 314: superfluous moderation sub-caption removed from comment composers.
-    if (["CCommentComposer", "CComments", "CCommentItem", "CCommentReply"].includes(fixture.component)) {
-      expected = expected.replaceAll("<span>发出即显示；违规内容会被内容编辑隐藏。</span>", "")
+    // 315: MeLayout waiting-letters reminder removed; strip legacy waiting prop & banner from fixture.
+    let props = fixture.props
+    if (fixture.component === "MeLayout") {
+      const { waiting: _w, ...rest } = fixture.props
+      props = rest
+      expected = expected.replace(/<div class="c-notice c-notice--info" role="status" data-held-reminder>[\s\S]*?<\/div>\s*<\/div>/, "")
     }
-    expect(canonical(await paint(components[fixture.component], fixture.props, fixture))).toBe(canonical(expected))
+    expect(canonical(await paint(components[fixture.component], props, fixture))).toBe(canonical(expected))
   })
 }
 
@@ -125,74 +123,4 @@ test("unknown image accounts and private ranks are never invented by display com
   const html = await paint(CPlay, { profile: { roles: [], main_rank: null } })
   expect(html).not.toContain('c-rank')
   expect(html).not.toContain('c-play')
-})
-
-test("comment tools follow the viewer: like state, own edits, moderator pins and hides", async () => {
-  const base = { id: 3, user_id: 2, author_name: "小满", content: "写得好", is_pinned: false, is_hidden: false, is_deleted: false, like_count: 1, liked_by_me: true, created_at: "2026-10-10T13:00:00Z", updated_at: "2026-10-10T13:00:00Z" }
-  const visitor = await paint(CCommentItem, { item: base, interactive: false, canPost: false, canModerate: false })
-  expect(visitor).toContain('>赞 <span class="font-numeric" data-like-count>1</span>')
-  expect(visitor).not.toContain("<button")
-  const own = await paint(CCommentItem, { item: { ...base, user_id: 7 }, interactive: true, canPost: true, canModerate: false, viewerId: 7 })
-  expect(own).toContain('aria-pressed="true"')
-  expect(own).toContain("已赞")
-  expect(own).toContain(">编辑</summary>")
-  expect(own).toContain("保存修改")
-  expect(own).toContain("删除")
-  expect(own).toContain("c-act--danger")
-  expect(own).not.toContain("置顶</button>")
-  const mod = await paint(CCommentItem, { item: { ...base }, interactive: true, canPost: true, canModerate: true, viewerId: 9 })
-  expect(mod).toContain("置顶")
-  // The hide button's eye-off glyph; the confirm text lives in the click
-  // handler and never reaches the SSR string.
-  expect(mod).toContain(ICONS["eye-off"][0])
-  expect(mod).not.toContain("保存修改")
-  const hidden = await paint(CCommentItem, { item: { ...base, is_hidden: true }, interactive: true, canPost: true, canModerate: true, viewerId: 9 })
-  expect(hidden).toContain('<span class="c-status c-status--off">已隐藏</span>')
-  expect(hidden).toContain("恢复")
-  const tombstone = await paint(CCommentItem, { item: { ...base, is_deleted: true, replies: [{ ...base, id: 9 }] } })
-  expect(tombstone).toContain("评论已删除。")
-  expect(tombstone).toContain("<summary>1 条回复")
-})
-
-test("the section shows the composer only where the old one would render", async () => {
-  const thread = { total: 0, page: 1, page_size: 20, comments: [] }
-  const visitor = await paint(CComments, {
-    commentsEnabled: true, thread, sort: "new", interactive: false, canPost: false,
-    postProblems: [], canModerate: false, pageUrl: "/news/w/", loginUrl: "/accounts/login/?next=/news/w/",
-  })
-  expect(visitor).toContain("<h2 id=\"comments\">评论</h2>")
-  expect(visitor).toContain("登录后评论")
-  expect(visitor).not.toContain("<textarea")
-  const member = await paint(CComments, {
-    commentsEnabled: true, thread, sort: "new", interactive: true, canPost: true,
-    postProblems: [], canModerate: false, viewerId: 7, pageUrl: "/news/w/", loginUrl: "/accounts/login/?next=/news/w/",
-  })
-  expect(member).toContain("说点什么…（最多 500 字）")
-  expect(member).toContain(">发表评论</button>")
-  const banned = await paint(CComments, {
-    commentsEnabled: true, thread, sort: "new", interactive: true, canPost: false,
-    postProblems: ["你暂时无法使用此功能，如有疑问请联系管理员"], canModerate: false, viewerId: 7,
-    pageUrl: "/news/w/", loginUrl: "/accounts/login/?next=/news/w/",
-  })
-  expect(banned).toContain("你暂时无法使用此功能，如有疑问请联系管理员")
-  expect(banned).not.toContain("<textarea")
-  const closed = await paint(CComments, {
-    commentsEnabled: false, thread: { ...thread, total: 2 }, sort: "new", interactive: true, canPost: false,
-    postProblems: [], canModerate: false, viewerId: 7, pageUrl: "/news/w/", loginUrl: "/accounts/login/?next=/news/w/",
-  })
-  expect(closed).toContain("这篇文章关闭了评论。")
-  // 25 top-level comments at 20 a page leave a load-more to page 2.
-  const more = await paint(CComments, {
-    commentsEnabled: true, thread: { total: 25, page: 1, page_size: 20, comments: [] }, sort: "new",
-    interactive: false, canPost: false, postProblems: [], canModerate: false,
-    pageUrl: "/news/w/", loginUrl: "/accounts/login/?next=/news/w/",
-  })
-  expect(more).toContain('href="/news/w/?comments=2&amp;sort=new#comments"')
-  expect(more).toContain("加载更多")
-  const last = await paint(CComments, {
-    commentsEnabled: true, thread: { total: 20, page: 1, page_size: 20, comments: [] }, sort: "new",
-    interactive: false, canPost: false, postProblems: [], canModerate: false,
-    pageUrl: "/news/w/", loginUrl: "/accounts/login/?next=/news/w/",
-  })
-  expect(last).not.toContain("加载更多")
 })

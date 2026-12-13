@@ -28,10 +28,8 @@ import (
 
 	"github.com/Uniseem/sjtu-ow/server/internal/accounts"
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
-	"github.com/Uniseem/sjtu-ow/server/internal/notify"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
-	"github.com/Uniseem/sjtu-ow/server/internal/platform/mail"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/markdown"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
 	"github.com/Uniseem/sjtu-ow/server/internal/tournaments"
@@ -1053,28 +1051,7 @@ func (s *Service) GenerateSitemap(ctx context.Context, _ time.Time) (string, err
 }
 func (s *Service) GenerateRobots() string {
 	return api.If(s.testEnvironment, "User-agent: *\nDisallow: /\n",
-		"User-agent: *\nDisallow: /admin/\nDisallow: /wagtail/\nDisallow: /me/\nDisallow: /accounts/\nDisallow: /_fragments/\nDisallow: /_styleguide/\nDisallow: /search/\nSitemap: "+s.siteURL+"/sitemap.xml\n")
-}
-func (s *Service) AnnounceKind() notify.Kind {
-	return notify.Kind{
-		Key: notify.KindArticle, Noun: "这篇文章", CanSend: s.canEditAuthor,
-		Load: func(ctx context.Context, q db.DBTX, id int64) (*notify.Subject, error) {
-			title, live, scheduled, goLive := "", 0, 0, sql.NullString{}
-			err := q.QueryRowContext(ctx, "SELECT title,live,(SELECT schedule.approved_go_live_at FROM page_revisions schedule WHERE schedule.page_id=pages.id AND schedule.approved_go_live_at IS NOT NULL ORDER BY schedule.id DESC LIMIT 1),EXISTS(SELECT 1 FROM page_revisions schedule WHERE schedule.page_id=pages.id AND schedule.approved_go_live_at IS NOT NULL) FROM pages WHERE id=? AND kind='article'", id).Scan(&title, &live, &goLive, &scheduled)
-			if errors.Is(err, sql.ErrNoRows) || err != nil {
-				return nil, api.If(errors.Is(err, sql.ErrNoRows), nil, err)
-			}
-			return &notify.Subject{Title: title, Live: live == 1, GoLiveAt: api.If(live == 0 && scheduled == 1, db.NullTime(goLive), nil)}, nil
-		},
-		Letter: func(ctx context.Context, q db.DBTX, id int64, unsubscribe string, _ time.Time) (mail.Letter, error) {
-			title, slug, summary, category := "", "", "", sql.NullString{}
-			if err := q.QueryRowContext(ctx, "SELECT p.title,p.slug,a.summary,c.name FROM pages p JOIN articles a ON a.page_id=p.id LEFT JOIN article_categories c ON c.id=a.category_id WHERE p.id=?", id).Scan(&title, &slug, &summary, &category); err != nil {
-				return mail.Letter{}, err
-			}
-			kind := api.If(category.Valid && category.String != "", category.String, "文章")
-			return mail.Letter{Subject: kind + "：" + title, Lead: "社团发布了一篇" + kind + "「" + title + "」。", Paragraphs: api.If(summary != "", []string{summary}, nil), Action: []string{"阅读全文", s.siteURL + "/news/" + slug + "/"}, Reason: "你收到这封邮件，是因为你在社区开着「活动通知」。", Unsubscribe: unsubscribe}, nil
-		},
-	}
+		"User-agent: *\nDisallow: /admin/\nDisallow: /wagtail/\nDisallow: /me/\nDisallow: /accounts/\nDisallow: /_fragments/\nSitemap: "+s.siteURL+"/sitemap.xml\n")
 }
 func (s *Service) requireEditableArticle(ctx *app.Ctx, pageID int64) (*Article, error) {
 	if !s.validViewer(ctx.Viewer) {
@@ -1364,7 +1341,6 @@ func applyPublishedArticleTx(ctx context.Context, tx *db.Tx, pageID, revID int64
 	st.Exec("UPDATE articles SET category_id=?,cover_image_id=?,summary=?,body_md=?,body_html=?,body_plain=?,char_count=?,reading_time=?,author_id=?,comments_enabled=?,related_tournament_id=?,search_text=?,renderer_version=1 WHERE page_id=?",
 		draft.CategoryID, draft.CoverImageID, draft.Summary, draft.BodyMD, a.BodyHTML, a.BodyPlain, a.CharCount, a.ReadingTime, draft.AuthorID, db.BoolInt(draft.CommentsEnabled), draft.RelatedTournamentID, a.SearchText, pageID)
 	st.Exec("UPDATE page_revisions SET approved_go_live_at=NULL WHERE page_id=?", pageID)
-	st.Do(func() error { _, err := notify.SendWaiting(ctx, tx, notify.KindArticle, pageID, now.UTC()); return err })
 	return st.Err
 }
 func (s *Service) Publish(ctx *app.Ctx, pageID int64, in PublishInput) (*Article, error) {
@@ -1672,19 +1648,6 @@ func (m *Module) Routes(r *api.Registry) {
 		}
 		return m.editorProjection(ctx, nil)
 	}, navArt)
-	api.Get(r, "/api/admin/articles/{id}/revisions", adminEnter, func(ctx *app.Ctx, in api.IDIn) (ArticleRevisionListOut, error) {
-		return m.articleRevisions(ctx, int64(in.ID))
-	}, navArt)
-	api.Get(r, "/api/admin/articles/{id}/revisions/{revision}", adminEnter, m.articleRevision, navArt)
-	api.Post(r, "/api/admin/articles/{id}/revisions/{revision}/restore", adminEnter, func(ctx *app.Ctx, in struct {
-		ArticleRevisionIn
-		BaseVersion int64 `json:"base_version"`
-	}) (out struct {
-		Version int64 `json:"version"`
-	}, err error) {
-		out.Version, err = m.restoreRevision(ctx, in.ID, in.Revision, in.BaseVersion)
-		return
-	}, navArt, api.NoLimit("恢复已有修订为草稿"))
 	api.Post(r, "/api/admin/markdown/preview", adminEnter, func(ctx *app.Ctx, in struct {
 		BodyMD string `json:"body_md"`
 	}) (out struct {
@@ -1731,30 +1694,12 @@ func (m *Module) Routes(r *api.Registry) {
 	api.Raw(r, http.MethodGet, "/api/admin/news-intro/preview", nil, m.serveNewsPreview)
 	api.Raw(r, http.MethodGet, "/sitemap.xml", nil, m.ServeSitemap)
 	api.Raw(r, http.MethodGet, "/robots.txt", nil, m.ServeRobots)
-	api.Get(r, "/api/search", api.Public, func(ctx *app.Ctx, in SearchIn) (*SearchResult, error) { return m.svc.Search(ctx.Context, in.Q) }, api.Limit(api.RLSearch))
 	api.Get(r, "/api/page/home", api.Public, func(ctx *app.Ctx, _ struct{}) (*HomePageOut, error) { return m.svc.HomePage(ctx) })
-	api.Get(r, "/api/page/styleguide", adminEnter, func(ctx *app.Ctx, _ struct{}) (out struct {
-		ImageID *int64 `json:"image_id"`
-	}, err error) {
-		var id int64
-		if err = m.svc.store.d.ReadPool().QueryRowContext(ctx.Context, "SELECT a.cover_image_id FROM articles a JOIN pages p ON p.id=a.page_id WHERE p.live=1 AND p.is_public=1 AND a.cover_image_id IS NOT NULL ORDER BY p.id LIMIT 1").Scan(&id); err == nil {
-			out.ImageID = &id
-		} else if errors.Is(err, sql.ErrNoRows) {
-			err = nil
-		}
-		return out, err
-	})
 	api.Get(r, "/api/page/news", api.Public, func(ctx *app.Ctx, in NewsListIn) (NewsListOut, error) { return m.svc.NewsPage(ctx, in) })
 	api.Get(r, "/api/page/news/{slug}", api.Public, func(ctx *app.Ctx, in struct {
-		Slug     string `path:"slug"`
-		Sort     string `query:"sort"`
-		Comments int    `query:"comments"`
+		Slug string `path:"slug"`
 	}) (NewsDetailOut, error) {
-		out, err := m.svc.ArticlePage(ctx, in.Slug)
-		if err == nil {
-			out.Thread, err = m.svc.ListComments(ctx, out.ID, ListCommentsInput{SortBy: in.Sort, Page: in.Comments, PageSize: 20})
-		}
-		return out, err
+		return m.svc.ArticlePage(ctx, in.Slug)
 	})
 	api.Get(r, "/api/page/{slug}", api.Public, func(ctx *app.Ctx, in struct {
 		Slug string `path:"slug"`
@@ -1806,7 +1751,6 @@ func (m *Module) Routes(r *api.Registry) {
 	api.Delete(r, "/api/admin/categories/{id}", catsCap, func(ctx *app.Ctx, in api.IDIn) (api.ResultOut, error) {
 		return api.OK(deleteCategory(ctx.Context, m.svc.store.d, int64(in.ID)))
 	}, api.NoLimit("删除分类无需限流"))
-	m.commentRoutes(r)
 }
 func (m *Module) ServeSitemap(w http.ResponseWriter, r *http.Request) {
 	body, err := m.svc.GenerateSitemap(r.Context(), time.Now())
@@ -2869,9 +2813,6 @@ type (
 		PageSize int        `json:"page_size"`
 		Comments []*Comment `json:"comments"`
 	}
-	commentOut struct {
-		Comment *Comment `json:"comment"`
-	}
 )
 
 func (s *Service) isCommentMod(v *app.Viewer) bool {
@@ -3158,74 +3099,4 @@ func (s *Service) ListAdminComments(ctx *app.Ctx, q string, hidden, pinned *bool
 		return row, err
 	}, `SELECT c.id,c.article_id,COALESCE(p.title,''),COALESCE(p.slug,''),COALESCE(c.user_id,0),COALESCE(u.nickname,''),c.content,c.is_pinned,c.is_hidden,c.is_deleted,c.like_count,c.created_at,c.parent_id IS NULL FROM comments c LEFT JOIN pages p ON p.id=c.article_id LEFT JOIN users u ON u.id=c.user_id `+wc+` ORDER BY c.id DESC LIMIT ? OFFSET ?`, append(args, pageSize, (page-1)*pageSize)...)
 	return items, total, err
-}
-
-type (
-	commentsQueryIn struct {
-		api.IDIn
-		Sort     string `query:"sort"`
-		Page     int    `query:"page"`
-		PageSize int    `query:"page_size"`
-	}
-	createCommentIn struct {
-		api.IDIn
-		ParentID *int64 `json:"parent_id,omitempty"`
-		Content  string `json:"content"`
-	}
-	editCommentIn struct {
-		api.IDIn
-		EditCommentInput
-	}
-	likeOut struct {
-		Liked     bool `json:"liked"`
-		LikeCount int  `json:"like_count"`
-	}
-	hideCommentIn struct {
-		api.IDIn
-		Hidden bool `json:"hidden"`
-	}
-	pinCommentIn struct {
-		api.IDIn
-		ArticleID int64 `json:"article_id"`
-		Pinned    bool  `json:"pinned"`
-	}
-	adminCommentsIn struct {
-		Q        string `query:"q"`
-		Hidden   *bool  `query:"hidden"`
-		Pinned   *bool  `query:"pinned"`
-		Page     int    `query:"page"`
-		PageSize int    `query:"page_size"`
-	}
-)
-
-func (m *Module) commentRoutes(r *api.Registry) {
-	api.Get(r, "/api/articles/{id}/comments", api.Public, func(ctx *app.Ctx, in commentsQueryIn) (*ListCommentsResult, error) {
-		return m.svc.ListComments(ctx, int64(in.ID), ListCommentsInput{SortBy: in.Sort, Page: in.Page, PageSize: in.PageSize})
-	})
-	api.Post(r, "/api/articles/{id}/comments", api.Member, func(ctx *app.Ctx, in createCommentIn) (commentOut, error) {
-		c, err := m.svc.CreateComment(ctx, CreateCommentInput{ArticleID: int64(in.ID), ParentID: in.ParentID, Content: in.Content})
-		return commentOut{Comment: c}, err
-	}, api.Limit(api.RLCommentCreateMinute, api.RLCommentCreateDaily))
-	api.Patch(r, "/api/comments/{id}", api.Member, func(ctx *app.Ctx, in editCommentIn) (commentOut, error) {
-		c, err := m.svc.EditComment(ctx, int64(in.ID), in.EditCommentInput)
-		return commentOut{Comment: c}, err
-	}, api.Limit(api.RLCommentCreateMinute, api.RLCommentCreateDaily))
-	api.Delete(r, "/api/comments/{id}", api.Member, func(ctx *app.Ctx, in api.IDIn) (api.ResultOut, error) {
-		return api.OK(m.svc.DeleteComment(ctx, int64(in.ID)))
-	}, api.NoLimit("删除评论无需限流"))
-	api.Post(r, "/api/comments/{id}/like", api.Member, func(ctx *app.Ctx, in api.IDIn) (out likeOut, err error) {
-		out.Liked, out.LikeCount, err = m.svc.ToggleLike(ctx, int64(in.ID))
-		return
-	}, api.Limit(api.RLCommentVote))
-	api.Post(r, "/api/comments/{id}/hide", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in hideCommentIn) (api.ResultOut, error) {
-		return api.OK(m.svc.SetHidden(ctx, int64(in.ID), in.Hidden))
-	}, api.NoLimit("管理员隐藏评论无需限流"))
-	api.Post(r, "/api/comments/{id}/pin", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in pinCommentIn) (api.ResultOut, error) {
-		return api.OK(m.svc.SetPinned(ctx, in.ArticleID, int64(in.ID), in.Pinned))
-	}, api.NoLimit("管理员置顶评论无需限流"))
-	api.Get(r, "/api/admin/comments", api.Cap(CapCommentsModerate), func(ctx *app.Ctx, in adminCommentsIn) (api.PageOut[AdminCommentRow], error) {
-		page, ps := max(in.Page, 1), api.If(in.PageSize < 1, 50, in.PageSize)
-		items, total, err := m.svc.ListAdminComments(ctx, in.Q, in.Hidden, in.Pinned, page, ps)
-		return api.PageOut[AdminCommentRow]{Items: items, Total: total, Page: page, PageSize: ps}, err
-	}, api.Nav("review", "comments"))
 }

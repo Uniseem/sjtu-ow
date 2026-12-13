@@ -426,7 +426,7 @@ async function main() {
   await quiet("theme and SPA navigation remain error-free")
 
   stage = "event signups and workspace layout"
-  await navigate("/admin/tournaments/8/teams/")
+  await navigate("/admin/tournaments/8/signups/")
   await waitFor("location.pathname === '/admin/tournaments/8/signups/' && document.querySelector('tbody tr')")
   assert("old board opens a read-only signup list", await evaluate(
     "document.querySelector('h1')?.textContent === '报名名单' && document.querySelector('tbody')?.textContent.includes('Fixture1#1234') && !document.querySelector('[data-split-board]')"

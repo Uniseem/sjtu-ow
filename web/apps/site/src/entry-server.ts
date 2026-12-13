@@ -1,4 +1,3 @@
-import { fontCSSPath } from "@sjtu-ow/shared/font-css"
 import { renderSSRHead } from "@unhead/vue/server"
 import { createClient, getApiSession, type Requester } from "@sjtu-ow/api"
 import { renderToString } from "vue/server-renderer"
@@ -6,7 +5,6 @@ import { API } from "./api"
 import { createApp } from "./main"
 import { flat, statusOf, type Load, type LoadCtx, type PageData } from "./router"
 import type { ErrorStatus } from "./error-page"
-import { styleguideHidden } from "./specimen"
 import { VIEWER, type Viewer } from "./viewer"
 import { PageRedirect, safeNext } from "@sjtu-ow/shared/navigation"
 
@@ -95,16 +93,7 @@ export async function render(url: string, opts: RenderOpts): Promise<Rendered> {
     if (status === 401) return { kind: "login", next }
     return error(errorStatusOf(loadR.reason), viewer)
   }
-  if (styleguideHidden(pathname, viewer.user?.admin === true)) return error(404, viewer)
-  if (loadR.value.document) {
-    if (!/^\/_styleguide\/emails\/[a-z][a-z0-9-]{0,63}\/$/.test(pathname) || loadR.value.document.kind !== "mail") {
-      throw new Error("Unexpected standalone document loader")
-    }
-    return { kind: "document", html: loadR.value.document.html }
-  }
-  const fontPath=fontCSSPath(viewer.font_css_path)
- if(fontPath)head.push({link:[{rel:"stylesheet",href:fontPath,"data-site-font-css":""}]})
- app.provide(VIEWER, viewer)
+  app.provide(VIEWER, viewer)
   app.provide(API, api)
   app.provide("page-data", loadR.value)
   const modules = new Set<string>()
@@ -135,10 +124,9 @@ async function fetchSession(api: Requester): Promise<Viewer> {
     const body = await getApiSession(api)
     const user = body.user
     // Go always sends a nickname; anything else is not a session to trust.
-    const font_css_path=(body as typeof body & {font_css_path?:string}).font_css_path
- const site = (body as typeof body & { site?: Viewer["site"] }).site
- if (!user || typeof user.nickname !== "string") return {user:null,font_css_path,site}
- return { user,flash:body.flash,font_css_path,site }
+    const site = (body as typeof body & { site?: Viewer["site"] }).site
+    if (!user || typeof user.nickname !== "string") return { user: null, site }
+    return { user, flash: body.flash, site }
   } catch (err) {
     if (statusOf(err) === 401) return VISITOR
     throw err

@@ -134,11 +134,6 @@ func TestAvatarLifecycleReviewAndAccountDeletionPrivacy(t *testing.T) {
 	e.svc.SetMedia(dm)
 
 	u, _, cookie := e.createVerifiedUser("ava@sjtu.edu.cn", "天使", "MercyPass123!", true, false)
-	reviewer, _, revCookie := e.createVerifiedUser("mod@sjtu.edu.cn", "审核员", "ModPass12345!", true, false)
-	_ = e.d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO user_roles (user_id, role, created_at) VALUES (?, ?, '2026-06-01T00:00:00Z')`, reviewer.ID, RoleContentEditor)
-		return err
-	})
 
 	dataURL := "data:image/png;base64," + base64.StdEncoding.EncodeToString([]byte("fake-png-bytes"))
 	up1 := e.call("POST", "/api/me/avatar", UploadAvatarIn{FileName: "a1.png", DataURL: dataURL}, cookie)
@@ -148,14 +143,6 @@ func TestAvatarLifecycleReviewAndAccountDeletionPrivacy(t *testing.T) {
 	up2 := e.call("POST", "/api/me/avatar", UploadAvatarIn{FileName: "a2.png", DataURL: dataURL}, cookie)
 	if up2.Code != http.StatusOK || len(dm.deleted) != 1 || dm.deleted[0] != 1 {
 		t.Fatalf("second avatar upload should retire first upload: code=%d deleted=%v", up2.Code, dm.deleted)
-	}
-
-	// Admin cannot retire replaced submission 1 (409), can retire active submission 2
-	if old := e.call("POST", "/api/admin/avatars/1/take-down", TakeDownAvatarIn{Reason: "other", Note: "旧图"}, revCookie); old.Code != http.StatusConflict {
-		t.Fatalf("expected 409 taking down replaced upload, got %d", old.Code)
-	}
-	if td := e.call("POST", "/api/admin/avatars/2/take-down", TakeDownAvatarIn{Reason: "impersonation", Note: "冒充官方"}, revCookie); td.Code != http.StatusOK {
-		t.Fatalf("take down active avatar failed: %d %s", td.Code, td.Body.String())
 	}
 
 	// Re-upload avatar 3, add group membership + signup + old held letter, then export & delete account

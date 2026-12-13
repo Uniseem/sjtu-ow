@@ -22,12 +22,7 @@ const current = () => sectionOf(route.path)
           {{ item.label }}
         </SLink>
       </nav>
-      <form action="/search/" method="get" role="search" class="c-masthead__search">
-        <input type="search" name="q" maxlength="50" placeholder="搜索新闻、活动、成员" aria-label="站内搜索" />
-        <button type="submit" aria-label="搜索"><CIcon name="search" /></button>
-      </form>
       <div class="c-masthead__end">
-        <a href="/search/" class="c-iconbtn c-masthead__find" aria-label="搜索"><CIcon name="search" /></a>
         <ThemeMenu variant="bar" />
         <div class="c-account"><AccountArea /></div>
         <details class="c-drawer lg:hidden">
@@ -41,13 +36,8 @@ const current = () => sectionOf(route.path)
                 {{ item.label }}
               </SLink>
             </nav>
-            <form action="/search/" method="get" role="search" class="c-drawer__search">
-              <input type="search" name="q" maxlength="50" placeholder="搜索" aria-label="站内搜索" />
-              <button type="submit" class="c-btn c-btn--secondary">搜索</button>
-            </form>
             <ThemeMenu variant="drawer" />
             <nav class="mt-6 grid grid-cols-2 gap-x-6 border-t border-line pt-4 font-nav" aria-label="更多">
-              <a href="/submit/" class="flex min-h-11 items-center text-fg-2">我要投稿</a>
               <a href="/me/" class="flex min-h-11 items-center text-fg-2">个人中心</a>
               <a href="/about/" class="flex min-h-11 items-center text-fg-2">关于我们</a>
               <a href="/privacy/" class="flex min-h-11 items-center text-fg-2">隐私政策</a>

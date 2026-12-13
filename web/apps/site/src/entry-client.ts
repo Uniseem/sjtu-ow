@@ -1,5 +1,4 @@
 import "@sjtu-ow/styles/dist/site.css"
-import {syncFontCSS} from "@sjtu-ow/shared/font-css"
 import { buildURL, createClient, getApiSession, type CallOptions, type Requester } from "@sjtu-ow/api"
 import { reactive } from "vue"
 import { loadRouteLocation, type RouteLocationNormalized, type RouteLocationResolved } from "vue-router"
@@ -7,7 +6,6 @@ import { API } from "./api"
 import { createApp } from "./main"
 import { Loadbar, progressFromMatrix } from "./loadbar"
 import { flat, statusOf, type PageData } from "./router"
-import { styleguideHidden } from "./specimen"
 import { toast } from "./toasts"
 import { VIEWER, type Viewer } from "./viewer"
 import { installDropdowns } from "./dropdowns"
@@ -28,7 +26,6 @@ const rawApi = createClient({
     getCache.clear()
     getApiSession(rawApi, { refresh: true }).then(
       (body) => {
-        syncFontCSS((body as typeof body & {font_css_path?:string}).font_css_path)
         viewer.user = body.user && typeof body.user.nickname === "string" ? body.user : null
         viewer.site = (body as typeof body & { site?: Viewer["site"] }).site
       },
@@ -48,9 +45,7 @@ const api: Requester = async <T>(method: string, path: string, options: CallOpti
   const bypass =
     Boolean(options.signal || options.query?.refresh) ||
     path.startsWith("/api/admin/") ||
-    path.startsWith("/api/auth/") ||
-    path.startsWith("/api/letters") ||
-    path.endsWith("/comments")
+    path.startsWith("/api/auth/")
   if (bypass) return rawApi<T>(method, path, options)
   const key = buildURL(path, options)
   const now = performance.now()
@@ -143,7 +138,7 @@ function resolvePrefetchTarget(event: Event): RouteLocationResolved | null {
   } catch {
     return null
   }
-  if (url.origin !== location.origin || /^\/(?:api|admin|calendar|letters|unsubscribe|accounts\/logout)(?:\/|$)/.test(url.pathname)) return null
+  if (url.origin !== location.origin || /^\/(?:api|admin|accounts\/logout)(?:\/|$)/.test(url.pathname)) return null
   const target = router.resolve(url.pathname + url.search)
   if (!target.matched.length || !target.meta.earlyLoad || target.fullPath === router.currentRoute.value.fullPath || authBlocked(target)) return null
   return target
@@ -193,7 +188,6 @@ function leave(url: string): false {
 }
 
 router.beforeResolve(async (to, from) => {
-  if (styleguideHidden(to.path, viewer.user?.admin === true)) return false
   if (!from.matched.length) return
   if (to.meta.auth === "member" && viewer.user === null) {
     return leave("/accounts/login/?next=" + encodeURIComponent(to.fullPath))

@@ -23,11 +23,10 @@ const gaps = computed(() => {
     return [{ label: gap.label, href: gap.href, hint: gap.hint }]
   })
 })
-const waiting = computed(() => typeof context.value?.waiting_letters === "number" ? context.value.waiting_letters : 0)
 </script>
 
 <template>
-  <MeLayout :title="title" :current="current" :user="person" :nav="PERSONAL_NAV" :gaps="gaps" :waiting="waiting">
+  <MeLayout :title="title" :current="current" :user="person" :nav="PERSONAL_NAV" :gaps="gaps">
     <template #actions><slot name="actions" /></template>
     <slot />
   </MeLayout>

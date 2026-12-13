@@ -41,32 +41,6 @@ export function deleteApiAdminCategoriesId(r: Requester, id: string | number, ex
   return r<DeleteApiAdminCategoriesIdOut>("DELETE", "/api/admin/categories/{id}", { ...extras, params: { id } })
 }
 
-export interface DeleteApiAdminFontsWeightsIdOut {
-  faces_css_url: string;
-  font: {   source_ref: string;   license_type: string;   license_note: string;   created_by_name: string;   id: number;   family: string;   display_name: string;   source: string;   license: string;   weights: number[];   status: string;   bytes: number;   slices: number;   error: string;   used_by: string[];   created_at: string;   can_delete: boolean;   css_name: string; };
-  slices: {   glyph_count: number;   id: number;   can_delete: boolean;   style: string;   status: string;   error: string;   weight: number;   files: number;   bytes: number; }[];
-}
-
-export function deleteApiAdminFontsWeightsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminFontsWeightsIdOut> {
-  return r<DeleteApiAdminFontsWeightsIdOut>("DELETE", "/api/admin/fonts/weights/{id}", { ...extras, params: { id } })
-}
-
-export interface DeleteApiAdminFontsIdOut {
-  result: string;
-}
-
-export function deleteApiAdminFontsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminFontsIdOut> {
-  return r<DeleteApiAdminFontsIdOut>("DELETE", "/api/admin/fonts/{id}", { ...extras, params: { id } })
-}
-
-export interface DeleteApiAdminImageCollectionsIdOut {
-  result: string;
-}
-
-export function deleteApiAdminImageCollectionsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminImageCollectionsIdOut> {
-  return r<DeleteApiAdminImageCollectionsIdOut>("DELETE", "/api/admin/image-collections/{id}", { ...extras, params: { id } })
-}
-
 export interface DeleteApiAdminMemberGroupPeopleIdOut {
   group: {   id: number;   name: string;   description: string;   is_visible: boolean;   sort_order: number;   version: number;   created_at: string;   updated_at: string; };
   members: ({   id: number;   user_id: number;   nickname: string;   email?: string;   title: string;   sort_order: number;   joined: boolean;   avatar_image_id: number | null;   default_avatar_image_id: number | null;   is_active: boolean; })[];
@@ -127,14 +101,6 @@ export function deleteApiAuthEmailChange(r: Requester, extras: CallExtras = {}):
   return r<DeleteApiAuthEmailChangeOut>("DELETE", "/api/auth/email/change", { ...extras })
 }
 
-export interface DeleteApiCommentsIdOut {
-  result: string;
-}
-
-export function deleteApiCommentsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiCommentsIdOut> {
-  return r<DeleteApiCommentsIdOut>("DELETE", "/api/comments/{id}", { ...extras, params: { id } })
-}
-
 export interface DeleteApiImagesIdOut {
   result: string;
 }
@@ -175,52 +141,6 @@ export interface DeleteApiTournamentsIdSignupOut {
 
 export function deleteApiTournamentsIdSignup(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiTournamentsIdSignupOut> {
   return r<DeleteApiTournamentsIdSignupOut>("DELETE", "/api/tournaments/{id}/signup", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminActivityQuery {
-  preset?: string;
-  start?: string;
-  end?: string;
-}
-
-export interface GetApiAdminActivityOut {
-  export_url: string;
-  period: {   start: string;   end: string; };
-  notice?: string;
-  totals: {   members: number;   sjtu_members: number;   tournaments: number;   tournament_signups: number;   tournament_people: number;   articles: number;   comments: number; };
-  events: {   when: string;   kind: string;   title: string;   status: string;   entries: number;   players: number;   url: string; }[];
-  presets: string[];
-}
-
-export function getApiAdminActivity(r: Requester, query: GetApiAdminActivityQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminActivityOut> {
-  return r<GetApiAdminActivityOut>("GET", "/api/admin/activity", { ...extras, query: { ...query } })
-}
-
-export interface GetApiAdminAnnounceKindIdQuery {
-  to?: string;
-  note?: string;
-}
-
-export interface GetApiAdminAnnounceKindIdOut {
-  starts_at: string | null;
-  moved_from: string | null;
-  object_title: string;
-  sjtu_only: boolean;
-  problem: string;
-  recipients: number;
-  will_wait: boolean;
-  history: {   id: number;   audience: string;   subject: string;   recipient_count: number;   waiting: boolean;   created_at: string; }[];
-  audience: string;
-  subject: string;
-  body_text: string;
-  body_html: string;
-  preview_version: string;
-  note_max: number;
-  preview_url: string;
-}
-
-export function getApiAdminAnnounceKindId(r: Requester, kind: string | number, id: string | number, query: GetApiAdminAnnounceKindIdQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminAnnounceKindIdOut> {
-  return r<GetApiAdminAnnounceKindIdOut>("GET", "/api/admin/announce/{kind}/{id}", { ...extras, params: { kind, id }, query: { ...query } })
 }
 
 export interface GetApiAdminArticlesQuery {
@@ -319,99 +239,12 @@ export function getApiAdminArticlesIdPreviewPage(r: Requester, id: string | numb
   return r<GetApiAdminArticlesIdPreviewPageOut>("GET", "/api/admin/articles/{id}/preview-page", { ...extras, params: { id }, query: { ...query } })
 }
 
-export interface GetApiAdminArticlesIdRevisionsOut {
-  items: ({   id: number;   created_at: string;   user_id: number | null;   user_name: string;   title: string;   live: boolean;   latest: boolean;   scheduled: boolean; })[];
-  current_version: number;
-  has_unpublished_changes: boolean;
-}
-
-export function getApiAdminArticlesIdRevisions(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminArticlesIdRevisionsOut> {
-  return r<GetApiAdminArticlesIdRevisionsOut>("GET", "/api/admin/articles/{id}/revisions", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminArticlesIdRevisionsRevisionOut {
-  revision: {   id: number;   created_at: string;   user_id: number | null;   user_name: string;   title: string;   live: boolean;   latest: boolean;   scheduled: boolean; };
-  draft: {   title: string;   slug: string;   category_id: number | null;   cover_image_id: number | null;   summary: string;   body_md: string;   author_id: number | null;   comments_enabled: boolean;   related_tournament_id: number | null;   seo_title: string;   search_description: string;   go_live_at: string | null;   expire_at: string | null; };
-  preview_url: string | null;
-  can_restore: boolean;
-  version: number;
-}
-
-export function getApiAdminArticlesIdRevisionsRevision(r: Requester, id: string | number, revision: string | number, extras: CallExtras = {}): Promise<GetApiAdminArticlesIdRevisionsRevisionOut> {
-  return r<GetApiAdminArticlesIdRevisionsRevisionOut>("GET", "/api/admin/articles/{id}/revisions/{revision}", { ...extras, params: { id, revision } })
-}
-
-export interface GetApiAdminAvatarsQuery {
-  status?: string;
-  page?: number;
-  page_size?: number;
-}
-
-export interface GetApiAdminAvatarsOut {
-  counts: Record<string, number>;
-  items: ({   id: number;   user_id: number;   user_nickname: string;   image_id: number | null;   status: string;   handling_note: string;   note: string;   reason: string;   reason_display: string;   reviewed_by: number | null;   reviewer_nickname: string;   is_current: boolean;   user_active: boolean;   turned_down: number;   reviewed_at?: string | null;   created_at: string; })[];
-  total: number;
-  page: number;
-  page_size: number;
-}
-
-export function getApiAdminAvatars(r: Requester, query: GetApiAdminAvatarsQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminAvatarsOut> {
-  return r<GetApiAdminAvatarsOut>("GET", "/api/admin/avatars", { ...extras, query: { ...query } })
-}
-
 export interface GetApiAdminCategoriesOut {
   items: ({   id: number;   name: string;   slug: string;   description: string;   sort_order: number;   allow_submission: boolean;   version: number;   created_at: string;   updated_at: string;   article_count: number;   can_delete: boolean; } | null)[];
 }
 
 export function getApiAdminCategories(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminCategoriesOut> {
   return r<GetApiAdminCategoriesOut>("GET", "/api/admin/categories", { ...extras })
-}
-
-export interface GetApiAdminCommentsQuery {
-  q?: string;
-  hidden?: boolean;
-  pinned?: boolean;
-  page?: number;
-  page_size?: number;
-}
-
-export interface GetApiAdminCommentsOut {
-  items: {   is_top_level: boolean;   id: number;   article_id: number;   article_title: string;   article_slug: string;   author_id: number;   author_name: string;   content: string;   is_pinned: boolean;   is_hidden: boolean;   is_deleted: boolean;   like_count: number;   created_at: string; }[];
-  total: number;
-  page: number;
-  page_size: number;
-}
-
-export function getApiAdminComments(r: Requester, query: GetApiAdminCommentsQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminCommentsOut> {
-  return r<GetApiAdminCommentsOut>("GET", "/api/admin/comments", { ...extras, query: { ...query } })
-}
-
-export interface GetApiAdminFontsOut {
-  faces_css_url: string;
-  fonts: {   source_ref: string;   license_type: string;   license_note: string;   created_by_name: string;   id: number;   family: string;   display_name: string;   source: string;   license: string;   weights: number[];   status: string;   bytes: number;   slices: number;   error: string;   used_by: string[];   created_at: string;   can_delete: boolean;   css_name: string; }[];
-}
-
-export function getApiAdminFonts(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminFontsOut> {
-  return r<GetApiAdminFontsOut>("GET", "/api/admin/fonts", { ...extras })
-}
-
-export interface GetApiAdminFontsWeightsIdDownloadOut {
-  filename: string;
-  data_base64: string;
-}
-
-export function getApiAdminFontsWeightsIdDownload(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminFontsWeightsIdDownloadOut> {
-  return r<GetApiAdminFontsWeightsIdDownloadOut>("GET", "/api/admin/fonts/weights/{id}/download", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminFontsIdOut {
-  faces_css_url: string;
-  font: {   source_ref: string;   license_type: string;   license_note: string;   created_by_name: string;   id: number;   family: string;   display_name: string;   source: string;   license: string;   weights: number[];   status: string;   bytes: number;   slices: number;   error: string;   used_by: string[];   created_at: string;   can_delete: boolean;   css_name: string; };
-  slices: {   glyph_count: number;   id: number;   can_delete: boolean;   style: string;   status: string;   error: string;   weight: number;   files: number;   bytes: number; }[];
-}
-
-export function getApiAdminFontsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminFontsIdOut> {
-  return r<GetApiAdminFontsIdOut>("GET", "/api/admin/fonts/{id}", { ...extras, params: { id } })
 }
 
 export interface GetApiAdminHomeOut {
@@ -490,74 +323,6 @@ export function getApiAdminImagesId(r: Requester, id: string | number, extras: C
   return r<GetApiAdminImagesIdOut>("GET", "/api/admin/images/{id}", { ...extras, params: { id } })
 }
 
-export interface GetApiAdminLogQuery {
-  action?: string;
-  actor_id?: number;
-  object_type?: string;
-  since?: string;
-  until?: string;
-  page?: number;
-  page_size?: number;
-}
-
-export interface GetApiAdminLogOut {
-  actions: string[];
-  items: ({   label: string;   id: number;   actor_id: number | null;   action: string;   object_type: string;   object_id: number;   data: unknown;   created_at: string;   actor_nickname: string;   actor_email: string; })[];
-  total: number;
-  page: number;
-  page_size: number;
-}
-
-export function getApiAdminLog(r: Requester, query: GetApiAdminLogQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminLogOut> {
-  return r<GetApiAdminLogOut>("GET", "/api/admin/log", { ...extras, query: { ...query } })
-}
-
-export interface GetApiAdminMailSamplesQuery {
-  group?: string;
-  q?: string;
-  legacy?: boolean;
-}
-
-export interface GetApiAdminMailSamplesOut {
-  items: {   html?: string;   key: string;   group: string;   title: string;   to: string;   subject: string;   delivered_subject: string;   text: string;   preview_url: string;   text_url: string;   source: string;   fictional: boolean;   date: string; }[];
-  groups: {   name: string;   count: number; }[];
-  total: number;
-  root_url: string;
-  prefix: string;
-}
-
-export function getApiAdminMailSamples(r: Requester, query: GetApiAdminMailSamplesQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminMailSamplesOut> {
-  return r<GetApiAdminMailSamplesOut>("GET", "/api/admin/mail-samples", { ...extras, query: { ...query } })
-}
-
-export interface GetApiAdminMailSamplesKeyOut {
-  html?: string;
-  key: string;
-  group: string;
-  title: string;
-  to: string;
-  subject: string;
-  delivered_subject: string;
-  text: string;
-  preview_url: string;
-  text_url: string;
-  source: string;
-  fictional: boolean;
-  date: string;
-}
-
-export function getApiAdminMailSamplesKey(r: Requester, key: string | number, extras: CallExtras = {}): Promise<GetApiAdminMailSamplesKeyOut> {
-  return r<GetApiAdminMailSamplesKeyOut>("GET", "/api/admin/mail-samples/{key}", { ...extras, params: { key } })
-}
-
-export interface GetApiAdminManualOut {
-  parts: {   key: string;   title: string;   steps: {   text: string;   link_url?: string;   link_label?: string; }[]; }[];
-}
-
-export function getApiAdminManual(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminManualOut> {
-  return r<GetApiAdminManualOut>("GET", "/api/admin/manual", { ...extras })
-}
-
 export interface GetApiAdminMemberGroupsOut {
   groups: {   id: number;   name: string;   description: string;   is_visible: boolean;   sort_order: number;   version: number;   created_at: string;   updated_at: string;   member_count: number; }[];
 }
@@ -585,42 +350,6 @@ export interface GetApiAdminMemberGroupsIdPeopleOut {
 
 export function getApiAdminMemberGroupsIdPeople(r: Requester, id: string | number, query: GetApiAdminMemberGroupsIdPeopleQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminMemberGroupsIdPeopleOut> {
   return r<GetApiAdminMemberGroupsIdPeopleOut>("GET", "/api/admin/member-groups/{id}/people", { ...extras, params: { id }, query: { ...query } })
-}
-
-export interface GetApiAdminModerationQuery {
-  all?: boolean;
-  status?: string;
-  risk?: string;
-  target_type?: string;
-  since?: number;
-  page?: number;
-}
-
-export interface GetApiAdminModerationOut {
-  items: ({   model: string;   author_name: string;   reviewer_name: string;   id: number;   target_type: string;   target_label: string;   target_id: number;   field: string;   url: string;   author_id: number | null;   excerpt: string;   full_text?: string;   text_hash: string;   risk: string;   categories: string[];   reason: string;   quote: string;   status: string;   reviewed_by: number | null;   reviewed_at: string | null;   handling_note: string;   checked_at: string | null;   notified_at: string | null;   attempts: number;   last_error: string;   failed_at: string | null;   created_at: string; } | null)[];
-  total: number;
-  page: number;
-  page_size: number;
-  enabled: boolean;
-  waiting: number;
-  failed: number;
-  last_error: string;
-}
-
-export function getApiAdminModeration(r: Requester, query: GetApiAdminModerationQuery = {}, extras: CallExtras = {}): Promise<GetApiAdminModerationOut> {
-  return r<GetApiAdminModerationOut>("GET", "/api/admin/moderation", { ...extras, query: { ...query } })
-}
-
-export interface GetApiAdminModerationIdOut {
-  history_rows: {   id: number;   actor_name: string;   result: string;   note: string;   created_at: string; }[];
-  item: {   model: string;   author_name: string;   reviewer_name: string;   id: number;   target_type: string;   target_label: string;   target_id: number;   field: string;   url: string;   author_id: number | null;   excerpt: string;   full_text?: string;   text_hash: string;   risk: string;   categories: string[];   reason: string;   quote: string;   status: string;   reviewed_by: number | null;   reviewed_at: string | null;   handling_note: string;   checked_at: string | null;   notified_at: string | null;   attempts: number;   last_error: string;   failed_at: string | null;   created_at: string; } | null;
-  author_flags: number;
-  author_problem: string;
-  history: ({   id: number;   actor_id: number | null;   action: string;   object_type: string;   object_id: number;   data: unknown;   created_at: string; })[];
-}
-
-export function getApiAdminModerationId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminModerationIdOut> {
-  return r<GetApiAdminModerationIdOut>("GET", "/api/admin/moderation/{id}", { ...extras, params: { id } })
 }
 
 export interface GetApiAdminNavigationOut {
@@ -748,41 +477,6 @@ export function getApiAdminTournamentsIdCopyPreview(r: Requester, id: string | n
   return r<GetApiAdminTournamentsIdCopyPreviewOut>("GET", "/api/admin/tournaments/{id}/copy-preview", { ...extras, params: { id } })
 }
 
-export interface GetApiAdminTournamentsIdPublishPreviewOut {
-  starts_at: string | null;
-  moved_from: string | null;
-  object_title: string;
-  sjtu_only: boolean;
-  problem: string;
-  recipients: number;
-  will_wait: boolean;
-  history: {   id: number;   audience: string;   subject: string;   recipient_count: number;   waiting: boolean;   created_at: string; }[];
-  audience: string;
-  subject: string;
-  body_text: string;
-  body_html: string;
-  preview_version: string;
-  note_max: number;
-  preview_url: string;
-}
-
-export function getApiAdminTournamentsIdPublishPreview(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTournamentsIdPublishPreviewOut> {
-  return r<GetApiAdminTournamentsIdPublishPreviewOut>("GET", "/api/admin/tournaments/{id}/publish-preview", { ...extras, params: { id } })
-}
-
-export interface GetApiAdminTypographyOut {
-  version: number;
-  regions: ({   region: string;   label: string;   mode: string;   family_id: number | null;   weight: number;   size_rem: number | null;   line_height: number | null;   letter_spacing_em: number | null;   available_weights: number[];   slices: number;   bytes: number; })[];
-  fonts: {   source_ref: string;   license_type: string;   license_note: string;   created_by_name: string;   id: number;   family: string;   display_name: string;   source: string;   license: string;   weights: number[];   status: string;   bytes: number;   slices: number;   error: string;   used_by: string[];   created_at: string;   can_delete: boolean;   css_name: string; }[];
-  warnings: string[];
-  css_path: string;
-  generated_at: string | null;
-}
-
-export function getApiAdminTypography(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTypographyOut> {
-  return r<GetApiAdminTypographyOut>("GET", "/api/admin/typography", { ...extras })
-}
-
 export interface GetApiAdminUsersSearchQuery {
   sort?: string;
   q?: string;
@@ -826,32 +520,6 @@ export interface GetApiAdminUsersIdFeatureRulesOut {
 
 export function getApiAdminUsersIdFeatureRules(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminUsersIdFeatureRulesOut> {
   return r<GetApiAdminUsersIdFeatureRulesOut>("GET", "/api/admin/users/{id}/feature-rules", { ...extras, params: { id } })
-}
-
-export interface GetApiAnnouncementsUnsubscribeTokenOut {
-  nickname?: string;
-  accepts: boolean;
-}
-
-export function getApiAnnouncementsUnsubscribeToken(r: Requester, token: string | number, extras: CallExtras = {}): Promise<GetApiAnnouncementsUnsubscribeTokenOut> {
-  return r<GetApiAnnouncementsUnsubscribeTokenOut>("GET", "/api/announcements/unsubscribe/{token}", { ...extras, params: { token } })
-}
-
-export interface GetApiArticlesIdCommentsQuery {
-  sort?: string;
-  page?: number;
-  page_size?: number;
-}
-
-export interface GetApiArticlesIdCommentsOut {
-  total: number;
-  page: number;
-  page_size: number;
-  comments: (ApiContentComment_8d1690 | null)[];
-}
-
-export function getApiArticlesIdComments(r: Requester, id: string | number, query: GetApiArticlesIdCommentsQuery = {}, extras: CallExtras = {}): Promise<GetApiArticlesIdCommentsOut> {
-  return r<GetApiArticlesIdCommentsOut>("GET", "/api/articles/{id}/comments", { ...extras, params: { id }, query: { ...query } })
 }
 
 export interface GetApiAuthEmailStateOut {
@@ -911,50 +579,12 @@ export function getApiImagesId(r: Requester, id: string | number, extras: CallEx
   return r<GetApiImagesIdOut>("GET", "/api/images/{id}", { ...extras, params: { id } })
 }
 
-export interface GetApiLettersOut {
-  batches: {   batch: string;   subjects: string[];   people: number;   at: string;   in_back_office: boolean; }[];
-}
-
-export function getApiLetters(r: Requester, extras: CallExtras = {}): Promise<GetApiLettersOut> {
-  return r<GetApiLettersOut>("GET", "/api/letters", { ...extras })
-}
-
-export interface GetApiLettersBatchOut {
-  batch: string;
-  state: string;
-  letters: {   id: number;   subject: string;   who: string;   count: number;   preview_url: string; }[];
-  back: string;
-  in_back_office: boolean;
-}
-
-export function getApiLettersBatch(r: Requester, batch: string | number, extras: CallExtras = {}): Promise<GetApiLettersBatchOut> {
-  return r<GetApiLettersBatchOut>("GET", "/api/letters/{batch}", { ...extras, params: { batch } })
-}
-
 export interface GetApiMeAgendaOut {
   items: ({   kind: string;   title: string;   url: string;   when: string | null;   note: string; })[];
 }
 
 export function getApiMeAgenda(r: Requester, extras: CallExtras = {}): Promise<GetApiMeAgendaOut> {
   return r<GetApiMeAgendaOut>("GET", "/api/me/agenda", { ...extras })
-}
-
-export interface GetApiMeAnnouncementsOut {
-  nickname?: string;
-  accepts: boolean;
-}
-
-export function getApiMeAnnouncements(r: Requester, extras: CallExtras = {}): Promise<GetApiMeAnnouncementsOut> {
-  return r<GetApiMeAnnouncementsOut>("GET", "/api/me/announcements", { ...extras })
-}
-
-export interface GetApiMeCalendarOut {
-  url: string;
-  webcal: string;
-}
-
-export function getApiMeCalendar(r: Requester, extras: CallExtras = {}): Promise<GetApiMeCalendarOut> {
-  return r<GetApiMeCalendarOut>("GET", "/api/me/calendar", { ...extras })
 }
 
 export interface GetApiMeExportOut {
@@ -1074,11 +704,6 @@ export function getApiPageNews(r: Requester, query: GetApiPageNewsQuery = {}, ex
   return r<GetApiPageNewsOut>("GET", "/api/page/news", { ...extras, query: { ...query } })
 }
 
-export interface GetApiPageNewsSlugQuery {
-  sort?: string;
-  comments?: number;
-}
-
 export interface GetApiPageNewsSlugOut {
   id: number;
   slug: string;
@@ -1109,16 +734,8 @@ export interface GetApiPageNewsSlugOut {
   thread?: {   total: number;   page: number;   page_size: number;   comments: (ApiContentComment_8d1690 | null)[]; } | null;
 }
 
-export function getApiPageNewsSlug(r: Requester, slug: string | number, query: GetApiPageNewsSlugQuery = {}, extras: CallExtras = {}): Promise<GetApiPageNewsSlugOut> {
-  return r<GetApiPageNewsSlugOut>("GET", "/api/page/news/{slug}", { ...extras, params: { slug }, query: { ...query } })
-}
-
-export interface GetApiPageStyleguideOut {
-  image_id: number | null;
-}
-
-export function getApiPageStyleguide(r: Requester, extras: CallExtras = {}): Promise<GetApiPageStyleguideOut> {
-  return r<GetApiPageStyleguideOut>("GET", "/api/page/styleguide", { ...extras })
+export function getApiPageNewsSlug(r: Requester, slug: string | number, extras: CallExtras = {}): Promise<GetApiPageNewsSlugOut> {
+  return r<GetApiPageNewsSlugOut>("GET", "/api/page/news/{slug}", { ...extras, params: { slug } })
 }
 
 export interface GetApiPageSlugOut {
@@ -1132,22 +749,6 @@ export interface GetApiPageSlugOut {
 
 export function getApiPageSlug(r: Requester, slug: string | number, extras: CallExtras = {}): Promise<GetApiPageSlugOut> {
   return r<GetApiPageSlugOut>("GET", "/api/page/{slug}", { ...extras, params: { slug } })
-}
-
-export interface GetApiSearchQuery {
-  q?: string;
-}
-
-export interface GetApiSearchOut {
-  query: string;
-  groups: {   key: string;   label: string;   hits: {   title: string;   url: string;   excerpt: string;   meta: string; }[];   truncated: boolean; }[];
-  articles: ({   id: number;   slug: string;   title: string;   summary: string;   category_name: string;   first_published_at?: string | null; } | null)[];
-  members: ({   id: number;   nickname: string;   motto: string; } | null)[];
-  tournaments: ({   id: number;   title: string;   summary: string; } | null)[];
-}
-
-export function getApiSearch(r: Requester, query: GetApiSearchQuery = {}, extras: CallExtras = {}): Promise<GetApiSearchOut> {
-  return r<GetApiSearchOut>("GET", "/api/search", { ...extras, query: { ...query } })
 }
 
 export interface GetApiSessionQuery {
@@ -1235,23 +836,6 @@ export interface PatchApiAdminHomePinsDraftOut {
 
 export function patchApiAdminHomePinsDraft(r: Requester, body: PatchApiAdminHomePinsDraftIn, extras: CallExtras = {}): Promise<PatchApiAdminHomePinsDraftOut> {
   return r<PatchApiAdminHomePinsDraftOut>("PATCH", "/api/admin/home-pins/draft", { ...extras, body })
-}
-
-export interface PatchApiAdminImageCollectionsIdIn {
-  base_version: number;
-  changes: Record<string, unknown>;
-}
-
-export interface PatchApiAdminImageCollectionsIdOut {
-  version: number;
-  saved: string[];
-  fields?: Record<string, string[]>;
-  values: {   name: string; };
-  saved_at: string;
-}
-
-export function patchApiAdminImageCollectionsId(r: Requester, id: string | number, body: PatchApiAdminImageCollectionsIdIn, extras: CallExtras = {}): Promise<PatchApiAdminImageCollectionsIdOut> {
-  return r<PatchApiAdminImageCollectionsIdOut>("PATCH", "/api/admin/image-collections/{id}", { ...extras, params: { id }, body })
 }
 
 export interface PatchApiAdminImagesIdIn {
@@ -1377,23 +961,6 @@ export function patchApiAdminTournamentsId(r: Requester, id: string | number, bo
   return r<PatchApiAdminTournamentsIdOut>("PATCH", "/api/admin/tournaments/{id}", { ...extras, params: { id }, body })
 }
 
-export interface PatchApiAdminTypographyIn {
-  base_version: number;
-  changes: {   regions?: ({   region: string;   label: string;   mode: string;   family_id: number | null;   weight: number;   size_rem: number | null;   line_height: number | null;   letter_spacing_em: number | null;   available_weights: number[];   slices: number;   bytes: number; })[] | null; };
-}
-
-export interface PatchApiAdminTypographyOut {
-  values?: {   regions: ({   region: string;   label: string;   mode: string;   family_id: number | null;   weight: number;   size_rem: number | null;   line_height: number | null;   letter_spacing_em: number | null;   available_weights: number[];   slices: number;   bytes: number; })[]; } | null;
-  version: number;
-  saved: string[];
-  fields?: Record<string, string[]>;
-  saved_at: string;
-}
-
-export function patchApiAdminTypography(r: Requester, body: PatchApiAdminTypographyIn, extras: CallExtras = {}): Promise<PatchApiAdminTypographyOut> {
-  return r<PatchApiAdminTypographyOut>("PATCH", "/api/admin/typography", { ...extras, body })
-}
-
 export interface PatchApiAdminUsersIdIn {
   base_version: number;
   changes: {   nickname?: string | null;   is_sjtu?: boolean | null; };
@@ -1440,18 +1007,6 @@ export interface PatchApiArticlesIdOut {
 
 export function patchApiArticlesId(r: Requester, id: string | number, body: PatchApiArticlesIdIn, extras: CallExtras = {}): Promise<PatchApiArticlesIdOut> {
   return r<PatchApiArticlesIdOut>("PATCH", "/api/articles/{id}", { ...extras, params: { id }, body })
-}
-
-export interface PatchApiCommentsIdIn {
-  content: string;
-}
-
-export interface PatchApiCommentsIdOut {
-  comment: ApiContentComment_8d1690 | null;
-}
-
-export function patchApiCommentsId(r: Requester, id: string | number, body: PatchApiCommentsIdIn, extras: CallExtras = {}): Promise<PatchApiCommentsIdOut> {
-  return r<PatchApiCommentsIdOut>("PATCH", "/api/comments/{id}", { ...extras, params: { id }, body })
 }
 
 export interface PatchApiMeContactsIdIn {
@@ -1521,51 +1076,6 @@ export function patchApiMeProfile(r: Requester, body: PatchApiMeProfileIn, extra
   return r<PatchApiMeProfileOut>("PATCH", "/api/me/profile", { ...extras, body })
 }
 
-export interface PostApiAdminAnnounceKindIdConfirmIn {
-  audience: string;
-  note: string;
-  preview_version: string;
-}
-
-export interface PostApiAdminAnnounceKindIdConfirmQuery {
-  to?: string;
-}
-
-export interface PostApiAdminAnnounceKindIdConfirmOut {
-  broadcast_id: number;
-  recipients: number;
-  waiting: boolean;
-}
-
-export function postApiAdminAnnounceKindIdConfirm(r: Requester, kind: string | number, id: string | number, body: PostApiAdminAnnounceKindIdConfirmIn, query: PostApiAdminAnnounceKindIdConfirmQuery = {}, extras: CallExtras = {}): Promise<PostApiAdminAnnounceKindIdConfirmOut> {
-  return r<PostApiAdminAnnounceKindIdConfirmOut>("POST", "/api/admin/announce/{kind}/{id}/confirm", { ...extras, params: { kind, id }, body, query: { ...query } })
-}
-
-export interface PostApiAdminArticlesIdRevisionsRevisionRestoreIn {
-  base_version: number;
-}
-
-export interface PostApiAdminArticlesIdRevisionsRevisionRestoreOut {
-  version: number;
-}
-
-export function postApiAdminArticlesIdRevisionsRevisionRestore(r: Requester, id: string | number, revision: string | number, body: PostApiAdminArticlesIdRevisionsRevisionRestoreIn, extras: CallExtras = {}): Promise<PostApiAdminArticlesIdRevisionsRevisionRestoreOut> {
-  return r<PostApiAdminArticlesIdRevisionsRevisionRestoreOut>("POST", "/api/admin/articles/{id}/revisions/{revision}/restore", { ...extras, params: { id, revision }, body })
-}
-
-export interface PostApiAdminAvatarsIdTakeDownIn {
-  reason: string;
-  note: string;
-}
-
-export interface PostApiAdminAvatarsIdTakeDownOut {
-  result: string;
-}
-
-export function postApiAdminAvatarsIdTakeDown(r: Requester, id: string | number, body: PostApiAdminAvatarsIdTakeDownIn, extras: CallExtras = {}): Promise<PostApiAdminAvatarsIdTakeDownOut> {
-  return r<PostApiAdminAvatarsIdTakeDownOut>("POST", "/api/admin/avatars/{id}/take-down", { ...extras, params: { id }, body })
-}
-
 export interface PostApiAdminCategoriesIn {
   name: string;
   slug: string;
@@ -1582,61 +1092,6 @@ export function postApiAdminCategories(r: Requester, body: PostApiAdminCategorie
   return r<PostApiAdminCategoriesOut>("POST", "/api/admin/categories", { ...extras, body })
 }
 
-export interface PostApiAdminFontsIn {
-  family_id?: number;
-  source: string;
-  family?: string;
-  display_name?: string;
-  weights?: number[];
-  package_name?: string;
-  package_base64?: string;
-  upload_id?: number;
-  license_confirmed: boolean;
-}
-
-export interface PostApiAdminFontsOut {
-  faces_css_url: string;
-  font: {   source_ref: string;   license_type: string;   license_note: string;   created_by_name: string;   id: number;   family: string;   display_name: string;   source: string;   license: string;   weights: number[];   status: string;   bytes: number;   slices: number;   error: string;   used_by: string[];   created_at: string;   can_delete: boolean;   css_name: string; };
-  slices: {   glyph_count: number;   id: number;   can_delete: boolean;   style: string;   status: string;   error: string;   weight: number;   files: number;   bytes: number; }[];
-}
-
-export function postApiAdminFonts(r: Requester, body: PostApiAdminFontsIn, extras: CallExtras = {}): Promise<PostApiAdminFontsOut> {
-  return r<PostApiAdminFontsOut>("POST", "/api/admin/fonts", { ...extras, body })
-}
-
-export interface PostApiAdminFontsUploadsIn {
-  name: string;
-  total_bytes: number;
-  license_confirmed: boolean;
-}
-
-export interface PostApiAdminFontsUploadsOut {
-  id: number;
-  total_bytes: number;
-  chunk_size: number;
-  expires_at: string;
-}
-
-export function postApiAdminFontsUploads(r: Requester, body: PostApiAdminFontsUploadsIn, extras: CallExtras = {}): Promise<PostApiAdminFontsUploadsOut> {
-  return r<PostApiAdminFontsUploadsOut>("POST", "/api/admin/fonts/uploads", { ...extras, body })
-}
-
-export interface PostApiAdminFontsUploadsIdChunksIn {
-  offset: number;
-  data_base64: string;
-}
-
-export interface PostApiAdminFontsUploadsIdChunksOut {
-  id: number;
-  total_bytes: number;
-  chunk_size: number;
-  expires_at: string;
-}
-
-export function postApiAdminFontsUploadsIdChunks(r: Requester, id: string | number, body: PostApiAdminFontsUploadsIdChunksIn, extras: CallExtras = {}): Promise<PostApiAdminFontsUploadsIdChunksOut> {
-  return r<PostApiAdminFontsUploadsIdChunksOut>("POST", "/api/admin/fonts/uploads/{id}/chunks", { ...extras, params: { id }, body })
-}
-
 export interface PostApiAdminHomePinsPublishIn {
   base_version: number;
 }
@@ -1649,19 +1104,6 @@ export interface PostApiAdminHomePinsPublishOut {
 
 export function postApiAdminHomePinsPublish(r: Requester, body: PostApiAdminHomePinsPublishIn, extras: CallExtras = {}): Promise<PostApiAdminHomePinsPublishOut> {
   return r<PostApiAdminHomePinsPublishOut>("POST", "/api/admin/home-pins/publish", { ...extras, body })
-}
-
-export interface PostApiAdminImageCollectionsIn {
-  name: string;
-  parent_id: number;
-}
-
-export interface PostApiAdminImageCollectionsOut {
-  collection: {   parent_id: number | null;   version: number;   image_count: number;   can_upload: boolean;   can_add: boolean;   can_change: boolean;   can_delete: boolean;   id: number;   name: string;   key: string;   created_at: string; } | null;
-}
-
-export function postApiAdminImageCollections(r: Requester, body: PostApiAdminImageCollectionsIn, extras: CallExtras = {}): Promise<PostApiAdminImageCollectionsOut> {
-  return r<PostApiAdminImageCollectionsOut>("POST", "/api/admin/image-collections", { ...extras, body })
 }
 
 export interface PostApiAdminImagesUploadIn {
@@ -1736,32 +1178,6 @@ export interface PostApiAdminMemberGroupsIdPeopleOut {
 
 export function postApiAdminMemberGroupsIdPeople(r: Requester, id: string | number, body: PostApiAdminMemberGroupsIdPeopleIn, extras: CallExtras = {}): Promise<PostApiAdminMemberGroupsIdPeopleOut> {
   return r<PostApiAdminMemberGroupsIdPeopleOut>("POST", "/api/admin/member-groups/{id}/people", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminModerationIdAskAuthorIn {
-  message: string;
-}
-
-export interface PostApiAdminModerationIdAskAuthorOut {
-  item: {   model: string;   author_name: string;   reviewer_name: string;   id: number;   target_type: string;   target_label: string;   target_id: number;   field: string;   url: string;   author_id: number | null;   excerpt: string;   full_text?: string;   text_hash: string;   risk: string;   categories: string[];   reason: string;   quote: string;   status: string;   reviewed_by: number | null;   reviewed_at: string | null;   handling_note: string;   checked_at: string | null;   notified_at: string | null;   attempts: number;   last_error: string;   failed_at: string | null;   created_at: string; } | null;
-}
-
-export function postApiAdminModerationIdAskAuthor(r: Requester, id: string | number, body: PostApiAdminModerationIdAskAuthorIn, extras: CallExtras = {}): Promise<PostApiAdminModerationIdAskAuthorOut> {
-  return r<PostApiAdminModerationIdAskAuthorOut>("POST", "/api/admin/moderation/{id}/ask-author", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminModerationIdHandleIn {
-  clear_motto?: boolean;
-  action: string;
-  note: string;
-}
-
-export interface PostApiAdminModerationIdHandleOut {
-  item: {   model: string;   author_name: string;   reviewer_name: string;   id: number;   target_type: string;   target_label: string;   target_id: number;   field: string;   url: string;   author_id: number | null;   excerpt: string;   full_text?: string;   text_hash: string;   risk: string;   categories: string[];   reason: string;   quote: string;   status: string;   reviewed_by: number | null;   reviewed_at: string | null;   handling_note: string;   checked_at: string | null;   notified_at: string | null;   attempts: number;   last_error: string;   failed_at: string | null;   created_at: string; } | null;
-}
-
-export function postApiAdminModerationIdHandle(r: Requester, id: string | number, body: PostApiAdminModerationIdHandleIn, extras: CallExtras = {}): Promise<PostApiAdminModerationIdHandleOut> {
-  return r<PostApiAdminModerationIdHandleOut>("POST", "/api/admin/moderation/{id}/handle", { ...extras, params: { id }, body })
 }
 
 export interface PostApiAdminNewsIntroPublishIn {
@@ -1882,32 +1298,6 @@ export function postApiAdminTournamentsIdPublish(r: Requester, id: string | numb
   return r<PostApiAdminTournamentsIdPublishOut>("POST", "/api/admin/tournaments/{id}/publish", { ...extras, params: { id } })
 }
 
-export interface PostApiAdminTournamentsIdPublishConfirmIn {
-  announce: boolean;
-  preview_version: string;
-}
-
-export interface PostApiAdminTournamentsIdPublishConfirmOut {
-  tournament: {   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   description: string;   default_cover_image_id: number | null;   status: string;   created_by?: number | null;   published_at?: string | null;   reminder_sent_at?: string | null;   moved_from?: string | null;   participant_contact?: string;   version: number;   created_at: string;   updated_at: string; } | null;
-  notice?: {   broadcast_id: number;   recipients: number;   waiting: boolean; } | null;
-}
-
-export function postApiAdminTournamentsIdPublishConfirm(r: Requester, id: string | number, body: PostApiAdminTournamentsIdPublishConfirmIn, extras: CallExtras = {}): Promise<PostApiAdminTournamentsIdPublishConfirmOut> {
-  return r<PostApiAdminTournamentsIdPublishConfirmOut>("POST", "/api/admin/tournaments/{id}/publish-confirm", { ...extras, params: { id }, body })
-}
-
-export interface PostApiAdminTypographyPreviewIn {
-  regions: ({   region: string;   label: string;   mode: string;   family_id: number | null;   weight: number;   size_rem: number | null;   line_height: number | null;   letter_spacing_em: number | null;   available_weights: number[];   slices: number;   bytes: number; })[];
-}
-
-export interface PostApiAdminTypographyPreviewOut {
-  css_path: string;
-}
-
-export function postApiAdminTypographyPreview(r: Requester, body: PostApiAdminTypographyPreviewIn, extras: CallExtras = {}): Promise<PostApiAdminTypographyPreviewOut> {
-  return r<PostApiAdminTypographyPreviewOut>("POST", "/api/admin/typography/preview", { ...extras, body })
-}
-
 export interface PostApiAdminUsersIdActivateOut {
   result: string;
   message: string;
@@ -1945,15 +1335,6 @@ export function postApiAdminUsersIdFeatureRules(r: Requester, id: string | numbe
   return r<PostApiAdminUsersIdFeatureRulesOut>("POST", "/api/admin/users/{id}/feature-rules", { ...extras, params: { id }, body })
 }
 
-export interface PostApiAnnouncementsUnsubscribeTokenOut {
-  nickname?: string;
-  accepts: boolean;
-}
-
-export function postApiAnnouncementsUnsubscribeToken(r: Requester, token: string | number, extras: CallExtras = {}): Promise<PostApiAnnouncementsUnsubscribeTokenOut> {
-  return r<PostApiAnnouncementsUnsubscribeTokenOut>("POST", "/api/announcements/unsubscribe/{token}", { ...extras, params: { token } })
-}
-
 export interface PostApiArticlesIn {
   title: string;
   category_id: number | null;
@@ -1969,19 +1350,6 @@ export interface PostApiArticlesOut {
 
 export function postApiArticles(r: Requester, body: PostApiArticlesIn, extras: CallExtras = {}): Promise<PostApiArticlesOut> {
   return r<PostApiArticlesOut>("POST", "/api/articles", { ...extras, body })
-}
-
-export interface PostApiArticlesIdCommentsIn {
-  parent_id?: number | null;
-  content: string;
-}
-
-export interface PostApiArticlesIdCommentsOut {
-  comment: ApiContentComment_8d1690 | null;
-}
-
-export function postApiArticlesIdComments(r: Requester, id: string | number, body: PostApiArticlesIdCommentsIn, extras: CallExtras = {}): Promise<PostApiArticlesIdCommentsOut> {
-  return r<PostApiArticlesIdCommentsOut>("POST", "/api/articles/{id}/comments", { ...extras, params: { id }, body })
 }
 
 export interface PostApiArticlesIdPublishIn {
@@ -2181,67 +1549,6 @@ export function postApiAuthVerifyEmail(r: Requester, body: PostApiAuthVerifyEmai
   return r<PostApiAuthVerifyEmailOut>("POST", "/api/auth/verify-email", { ...extras, body })
 }
 
-export interface PostApiCommentsIdHideIn {
-  hidden: boolean;
-}
-
-export interface PostApiCommentsIdHideOut {
-  result: string;
-}
-
-export function postApiCommentsIdHide(r: Requester, id: string | number, body: PostApiCommentsIdHideIn, extras: CallExtras = {}): Promise<PostApiCommentsIdHideOut> {
-  return r<PostApiCommentsIdHideOut>("POST", "/api/comments/{id}/hide", { ...extras, params: { id }, body })
-}
-
-export interface PostApiCommentsIdLikeOut {
-  liked: boolean;
-  like_count: number;
-}
-
-export function postApiCommentsIdLike(r: Requester, id: string | number, extras: CallExtras = {}): Promise<PostApiCommentsIdLikeOut> {
-  return r<PostApiCommentsIdLikeOut>("POST", "/api/comments/{id}/like", { ...extras, params: { id } })
-}
-
-export interface PostApiCommentsIdPinIn {
-  article_id: number;
-  pinned: boolean;
-}
-
-export interface PostApiCommentsIdPinOut {
-  result: string;
-}
-
-export function postApiCommentsIdPin(r: Requester, id: string | number, body: PostApiCommentsIdPinIn, extras: CallExtras = {}): Promise<PostApiCommentsIdPinOut> {
-  return r<PostApiCommentsIdPinOut>("POST", "/api/comments/{id}/pin", { ...extras, params: { id }, body })
-}
-
-export interface PostApiLettersBatchIn {
-  send: number[];
-  skip: boolean;
-}
-
-export interface PostApiLettersBatchOut {
-  letters: number;
-  people: number;
-}
-
-export function postApiLettersBatch(r: Requester, batch: string | number, body: PostApiLettersBatchIn, extras: CallExtras = {}): Promise<PostApiLettersBatchOut> {
-  return r<PostApiLettersBatchOut>("POST", "/api/letters/{batch}", { ...extras, params: { batch }, body })
-}
-
-export interface PostApiMeAnnouncementsIn {
-  accepts: boolean;
-}
-
-export interface PostApiMeAnnouncementsOut {
-  nickname?: string;
-  accepts: boolean;
-}
-
-export function postApiMeAnnouncements(r: Requester, body: PostApiMeAnnouncementsIn, extras: CallExtras = {}): Promise<PostApiMeAnnouncementsOut> {
-  return r<PostApiMeAnnouncementsOut>("POST", "/api/me/announcements", { ...extras, body })
-}
-
 export interface PostApiMeAvatarIn {
   file_name: string;
   data_url: string;
@@ -2253,15 +1560,6 @@ export interface PostApiMeAvatarOut {
 
 export function postApiMeAvatar(r: Requester, body: PostApiMeAvatarIn, extras: CallExtras = {}): Promise<PostApiMeAvatarOut> {
   return r<PostApiMeAvatarOut>("POST", "/api/me/avatar", { ...extras, body })
-}
-
-export interface PostApiMeCalendarRenewOut {
-  url: string;
-  webcal: string;
-}
-
-export function postApiMeCalendarRenew(r: Requester, extras: CallExtras = {}): Promise<PostApiMeCalendarRenewOut> {
-  return r<PostApiMeCalendarRenewOut>("POST", "/api/me/calendar/renew", { ...extras })
 }
 
 export interface PostApiMeContactsIn {

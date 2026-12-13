@@ -130,12 +130,6 @@ func TestMailPreviewAndActivityExtras(t *testing.T) {
 	mod := NewModule(svc)
 	mod.SetViewerResolver(func(*http.Request) *app.Viewer { return v })
 	mod.Routes(reg)
-	h := reg.Handler(func(*http.Request) *app.Viewer { return v })
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/mail-samples/verify/preview", nil))
-	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "482915") {
-		t.Fatalf("preview=%d %s", rec.Code, rec.Body.String())
-	}
 	p, _ := DatesToPeriod("recent_30", "", "", now)
 	evs, err := svc.QueryEvents(context.Background(), p)
 	if err != nil || len(evs) != 1 || evs[0].Entries != 1 {

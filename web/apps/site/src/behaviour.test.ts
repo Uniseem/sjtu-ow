@@ -81,12 +81,9 @@ test("a link offers opening and copying; an image its own group", () => {
   ])
 })
 
-test("a selection can be copied and searched, truncated for the label", () => {
+test("a selection can be copied", () => {
   const groups = planGroups(context({ selection: "  上海交通大学 守望先锋 社区  " }))
   expect(labels(groups)).toContain("复制")
-  expect(labels(groups)).toContain("在站内搜索“上海交通大学 守望先…”")
-  const search = groups.flat().find((entry) => entry.kind === "search")
-  expect(search?.arg).toBe("上海交通大学 守望先锋 社区")
   expect(shorten("abcdefghij", 10)).toBe("abcdefghij")
 })
 

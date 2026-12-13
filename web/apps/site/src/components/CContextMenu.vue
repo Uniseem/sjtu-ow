@@ -72,9 +72,6 @@ function run(entry: MenuEntry) {
     case "copy":
       copy(entry.arg ?? "")
       break
-    case "search":
-      window.location.href = "/search/?q=" + encodeURIComponent(entry.arg ?? "")
-      break
     case "back":
       window.history.back()
       break

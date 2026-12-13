@@ -734,10 +734,6 @@ func (m *Module) Routes(r *api.Registry) {
 	api.Patch(r, "/api/admin/users/{id}/roles", api.Superuser, s.UpdateUserRoles, api.NoLimit("管理员分配角色"))
 	api.Post(r, "/api/me/avatar", api.Member, s.uploadAvatar, api.BodyLimit(16<<20), api.Limit(api.RLAvatarUpload))
 	api.Delete(r, "/api/me/avatar", api.Member, func(ctx *app.Ctx, _ struct{}) (api.ResultOut, error) { return api.OK(s.RemoveAvatar(ctx)) }, api.NoLimit("移除头像无需限流"))
-	api.Get(r, "/api/admin/avatars", api.Cap(CapModerationReview), s.listAvatars, api.Nav("review", "avatars"))
-	api.Post(r, "/api/admin/avatars/{id}/take-down", api.Cap(CapModerationReview), func(ctx *app.Ctx, in TakeDownAvatarIn) (api.ResultOut, error) {
-		return api.OK(s.ReviewAvatar(ctx, int64(in.ID), in.Reason, in.Note))
-	}, api.Nav("review", "avatars"), api.NoLimit("下架头像"))
 	s.registerMemberRoutes(r)
 }
 func (s *Service) getSession(ctx *app.Ctx, in SessionIn) (SessionOut, error) {
@@ -2119,36 +2115,6 @@ func (s *Service) RemoveAvatar(ctx *app.Ctx) error {
 	}
 	s.retireOldAvatar(ctx, ctx.Viewer.ID, u.AvatarImageID)
 	return nil
-}
-func (s *Service) listAvatars(ctx *app.Ctx, in ListAvatarsIn) (ListAvatarsOut, error) {
-	if _, err := api.RequireCap(ctx, CapModerationReview); err != nil {
-		return ListAvatarsOut{}, err
-	}
-	page, pageSize := api.ClampPage(in.Page, in.PageSize, 24, 100)
-	status, rd := api.If(in.Status == "approved" || in.Status == "taken_down" || in.Status == "rejected", in.Status, "approved"), s.d.ReadPool()
-	err, total, items := error(nil), 0, []AvatarSubmission(nil)
-	db.Assign(&err, &total, func() (int, error) {
-		return db.Count(ctx.Context, rd, "SELECT COUNT(*) FROM avatar_submissions WHERE status=?", status)
-	})
-	db.Assign(&err, &items, func() ([]AvatarSubmission, error) {
-		return db.QueryAll(ctx.Context, rd, func(r db.Scanner) (sub AvatarSubmission, err error) {
-			imgID, revStr, atStr := sql.NullInt64{}, sql.NullString{}, ""
-			err = r.Scan(&sub.ID, &sub.UserID, &sub.UserNickname, &imgID, &sub.Status, &sub.HandlingNote, &revStr, &atStr, &sub.Note, &sub.Reason, &sub.ReviewedBy, &sub.ReviewerNickname, &sub.UserActive, &sub.IsCurrent, &sub.TurnedDown)
-			sub.ImageID, sub.ReviewedAt, sub.CreatedAt, sub.ReasonDisplay = db.NullInt64(imgID), db.NullTime(revStr), db.MustTime(atStr), avatarReasons[sub.Reason]
-			return sub, err
-		}, `SELECT s.id,s.user_id,COALESCE(u.nickname,''),s.image_id,s.status,s.handling_note,s.reviewed_at,s.created_at,s.note,s.reason,s.reviewed_by,COALESCE(reviewer.nickname,''),u.is_active,COALESCE((s.image_id IS NOT NULL AND u.avatar_image_id=s.image_id),0),(SELECT COUNT(*) FROM avatar_submissions past WHERE past.user_id=s.user_id AND past.status IN ('rejected','taken_down')) FROM avatar_submissions s LEFT JOIN users u ON u.id=s.user_id LEFT JOIN users reviewer ON reviewer.id=s.reviewed_by WHERE s.status=? ORDER BY s.created_at DESC,s.id DESC LIMIT ? OFFSET ?`, status, pageSize, (page-1)*pageSize)
-	})
-	counts := map[string]int{"approved": 0, "taken_down": 0, "rejected": 0}
-	db.Run(&err, func() error {
-		_, err := db.QueryAll(ctx.Context, rd, func(r db.Scanner) (cnt int, err error) {
-			var st string
-			err = r.Scan(&st, &cnt)
-			counts[st] = cnt
-			return cnt, err
-		}, `SELECT status,COUNT(*) FROM avatar_submissions WHERE status IN ('approved','taken_down','rejected') GROUP BY status`)
-		return err
-	})
-	return ListAvatarsOut{Counts: counts, PageOut: api.PageOut[AvatarSubmission]{Items: items, Total: total, Page: page, PageSize: pageSize}}, err
 }
 func (s *Service) ReviewAvatar(ctx *app.Ctx, submissionID int64, reason, note string) error {
 	if _, err := api.RequireCap(ctx, CapModerationReview); err != nil {

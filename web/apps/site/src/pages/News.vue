@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { GetApiPageNewsOut as NewsList } from "@sjtu-ow/api"
 import { computed, inject } from "vue"
-import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import CPager from "@sjtu-ow/ui/CPager.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -31,9 +30,6 @@ const intro = computed(() => (list.value.intro_html ?? "").trim())
           <div>
             <h1>{{ data?.title ?? "新闻" }}</h1>
             <div v-if="intro" class="c-pagehead__lede" v-html="intro"></div>
-          </div>
-          <div class="c-pagehead__actions">
-            <a href="/submit/" class="c-btn c-btn--secondary"><CIcon name="pen" />我要投稿</a>
           </div>
         </div>
         <!-- Category filter: links, so the list stays a plain GET page (13.7). -->

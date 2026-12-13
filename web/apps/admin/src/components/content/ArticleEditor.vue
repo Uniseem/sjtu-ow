@@ -245,10 +245,8 @@ async function openPreview(): Promise<void> {
           <template v-if="article?.approved_schedule && article.go_live_at"><dt>定时上线</dt><dd>{{ formatContentTime(article.go_live_at) }}</dd></template>
           <template v-if="values.expire_at"><dt>定时下线</dt><dd>{{ localDateTime(values.expire_at).replace('T', ' ') }}</dd></template>
         </dl>
-        <div class="b-actions">
-          <a v-if="article?.live" class="c-btn c-btn--secondary c-btn--sm" :href="`/news/${encodeURIComponent(article.slug)}/`" target="_blank" rel="noopener">看文章<CIcon name="external" class="size-4" /></a>
-          <RouterLink v-if="id && article?.can_announce" class="c-btn c-btn--secondary c-btn--sm" :to="`/admin/announce/article/${id}/`">{{ article?.live ? '通知全体成员' : '上线时通知全体成员' }}<span v-if="article?.announced">（发过 {{ article.announced }} 次）</span></RouterLink>
-          <RouterLink v-if="id" class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/articles/${id}/revisions/`">修订</RouterLink>
+        <div v-if="article?.live" class="b-actions">
+          <a class="c-btn c-btn--secondary c-btn--sm" :href="`/news/${encodeURIComponent(article.slug)}/`" target="_blank" rel="noopener">看文章<CIcon name="external" class="size-4" /></a>
         </div>
         <div v-if="article && (props.detail?.capabilities.unpublish || props.detail?.capabilities.delete)" class="b-actions">
           <form v-if="props.detail?.capabilities.unpublish && article.live" @submit.prevent="destructive = 'unpublish'"><button type="submit" class="c-btn c-btn--secondary c-btn--sm" :disabled="actionBlocked || !destroy.canStart.value">撤下</button></form>

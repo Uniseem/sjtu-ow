@@ -84,7 +84,7 @@ test("addresses Wagtail never served as pages stay 404 without asking Go", async
 
 test("fixed routes outrank the page slug", async () => {
   const router = createSiteRouter(true)
-  for (const url of ["/news/", "/teams/", "/members/", "/search/", "/me/", "/admin/", "/_styleguide/"]) {
+  for (const url of ["/news/", "/teams/", "/members/", "/me/", "/admin/"]) {
     expect(router.resolve(url).matched[0]?.path, url).not.toContain(":slug")
   }
   expect(router.resolve("/join-us/").matched[0]?.path).toContain(":slug")
@@ -92,75 +92,7 @@ test("fixed routes outrank the page slug", async () => {
 
 const member = { id: 7, nickname: "成员", email: "m@example.com", admin: false, superuser: false, caps: [] as string[], email_verified: true, is_sjtu: true, can_comment: true }
 
-test("submit: a visitor is told to log in and sent back here afterwards", async () => {
-  const { status, body } = await page("/submit/", {})
-  expect(status).toBe(200)
-  expect(body).toContain("<title>投稿 · SJTU-OW</title>")
-  expect(body).toContain("<li>未登录</li>")
-  expect(body).toContain('<a href="/accounts/login/?next=%2Fsubmit%2F" class="c-btn c-btn--primary">去登录</a>')
-  expect(body).toContain('<nav class="c-crumbs" aria-label="位置"><a href="/">首页</a>')
-})
-
-test("submit: a contributor goes straight to the editor; others see every reason", async () => {
-  const contributor = await page("/submit/", {}, { ...member, admin: true, caps: ["admin.enter", "articles.publish_own"] })
-  expect([contributor.status, contributor.headers.location]).toEqual([302, "/admin/articles/new/"])
-  // load() reads the same session the page is painted with: one call, not two.
-  expect(contributor.asked.filter((p) => p === "/api/session")).toHaveLength(1)
-  const plain = await page("/submit/", {}, member)
-  expect(plain.body).toContain("<li>没有投稿权限</li>")
-  expect(plain.body).not.toContain("邮箱未验证")
-  expect(plain.body).toContain('<a href="/me/" class="c-btn c-btn--secondary">返回个人中心</a>')
-  const unverified = await page("/submit/", {}, { ...member, email_verified: false })
-  expect(unverified.body).toContain("<li>邮箱未验证</li>")
-  expect(unverified.body).not.toContain("没有投稿权限")
-  const banned = await page("/submit/", {}, { ...member, email_verified: false, can_submit_article: false })
-  expect(banned.body).toContain("<li>邮箱未验证</li><li>没有投稿权限</li>")
-})
-
-const results = {
-  query: "截图",
-  groups: [
-    { key: "articles", label: "文章", hits: [{ title: "截图攻略", url: "/news/screens-guide/", excerpt: "截图攻略 新人入门。", meta: "攻略" }], truncated: true },
-    { key: "events", label: "赛事", hits: [], truncated: false },
-    { key: "teams", label: "战队", hits: [{ title: "截图战队", url: "/teams/1/", excerpt: "", meta: "招募中" }], truncated: false },
-    { key: "members", label: "成员", hits: [], truncated: false },
-  ],
-}
-
-test("empty search keeps its form and does not call Go", async () => {
-  const { status, body, asked } = await page("/search/?q=%20%20", {})
-  expect(status).toBe(200)
-  expect(body).toContain("<title>站内搜索 · SJTU-OW</title>")
-  expect(body).toContain('<input id="search-q" type="search" name="q" value="" maxlength="50"')
-  expect(asked).not.toContain("/api/search")
-})
-
-test("search results: count, groups in order with the old ids, excerpt, tag, the 20-hit note", async () => {
-  const { body } = await page("/search/?q=%E6%88%AA%E5%9B%BE", { "/api/search": { body: results } })
-  expect(body).toContain("<title>搜索：截图 · 站内搜索 · SJTU-OW</title>")
-  expect(body).toContain('<meta name="description" content="搜索新闻、活动和成员。">')
-  expect(body).toContain("「截图」共 2 条结果")
-  expect(body).toContain('<section aria-labelledby="search-1">')
-  expect(body).toContain('<section aria-labelledby="search-3">')
-  expect(body).not.toContain("search-2")
-  expect(body).toContain('<h3 class="c-row__title"><a href="/news/screens-guide/" class="c-stretch">截图攻略</a></h3><p class="c-row__text">截图攻略 新人入门。</p>')
-  expect(body).toContain('<span class="c-tag">招募中</span>')
-  expect(body.match(/只显示前 20 条/g)).toHaveLength(1)
-  expect(body.indexOf(">文章</h2>")).toBeLessThan(body.indexOf(">战队</h2>"))
-})
-
-test("search: no hits is the empty state; Go's limit is the 429 page; the query is cut to 50", async () => {
-  const empty = await page("/search/?q=zz", { "/api/search": { body: { query: "zz", groups: results.groups.map((g) => ({ ...g, hits: [], truncated: false })) } } })
-  expect(empty.body).toContain('<p class="c-empty__title">未找到「zz」相关内容</p>')
-  expect(empty.body).not.toContain("换个词试试")
-  const limited = await page("/search/?q=zz", { "/api/search": { status: 429, body: { error: { code: "rate_limited", message: "太快了" } } } })
-  expect(limited.status).toBe(429)
-  const long = "长".repeat(60)
-  const cut = await page("/search/?q=" + encodeURIComponent(long), { "/api/search": { body: { query: "", groups: [] } } })
-  expect(cut.body).toContain(`<title>搜索：${"长".repeat(50)} · 站内搜索 · SJTU-OW</title>`)
-})
-
-// --- 275: the article page (with comments), the news list, the home page ----
+// --- 275: the article page, the news list, the home page ----
 
 const article = {
   id: 7,
@@ -178,24 +110,9 @@ const article = {
   headings: [{ level: 2, text: "第一步", id: "h-1" }],
 }
 
-const commentRow = (over: Record<string, unknown> = {}) => ({
-  id: 3, article_id: 7, user_id: 2, author_name: "小满", content: "写得好", is_pinned: false, is_hidden: false,
-  is_deleted: false, like_count: 1, liked_by_me: false, version: 1, created_at: "2026-10-10T13:00:00Z", updated_at: "2026-10-10T13:00:00Z",
-  ...over,
-})
-const thread = (comments: unknown[], total = comments.length) => ({ total, page: 1, page_size: 20, comments })
-
-test("current article page supplies comments in the one page read", async () => {
-  const result = await page("/news/guide/?sort=top&comments=2", {
-    "/api/page/news/guide": { body: { ...article, thread: { total: 0, page: 2, page_size: 20, comments: [] } } },
-  })
-  expect(result.status).toBe(200)
-  expect(result.asked).toEqual(expect.arrayContaining(["/api/session", "/api/page/news/guide"]))
-  expect(result.asked).toHaveLength(2)
-})
 const memberSession = { ...member, id: 5, nickname: "夜蛾" }
 
-test("an article: cover head with the category link, facts, prose; a visitor reads only", async () => {
+test("an article: cover head with the category link, facts and prose without comments", async () => {
   const { status, plain: body } = await page("/news/screens-guide/", { "/api/page/news/screens-guide": { body: article } })
   expect(status).toBe(200)
   expect(body).toContain("<title>截图指南 · SJTU-OW</title>")
@@ -207,13 +124,8 @@ test("an article: cover head with the category link, facts, prose; a visitor rea
   expect(body).toContain('<span class="c-article__author">小满</span>')
   expect(body).toContain("约 <span class=\"font-numeric\">2</span> 分钟")
   expect(body).toContain("<span class=\"font-numeric\">120</span> 字")
-  expect(body).toContain('>0</span> 条评论')
   expect(body).toContain('<div class="c-prose"><p>先打开游戏。</p>')
-  // One heading is below the three the contents needs (design-details 6.5).
   expect(body).not.toContain("c-toc")
-  // Read-only section: the login link, no forms, no like buttons.
-  expect(body).toContain('<a href="/accounts/login/?next=/news/screens-guide/"')
-  expect(body).toContain("还没有评论。")
   expect(body).not.toContain("发表评论")
   expect(body).not.toContain("<textarea")
 })
@@ -231,32 +143,6 @@ test("the SEO title and description, and the update line only past a day", async
   expect(fresh.plain).not.toContain("更新于")
 })
 
-test("a signed-in member gets the composer; the sort row and comment count follow the thread", async () => {
-  const { plain: body, asked } = await page(
-    "/news/screens-guide/",
-    {
-      "/api/page/news/screens-guide": { body: article },
-      "/api/articles/7/comments": { body: thread([commentRow({ is_pinned: true }), commentRow({ id: 4, user_id: 9, author_name: "阿白", content: "赞", reply_count: 0 })], 2) },
-    },
-    memberSession,
-  )
-  expect(body).toContain("<title>截图指南 · SJTU-OW</title>")
-  expect(body).toContain("2 条评论")
-  expect(body).toContain('<nav class="c-comments__sort" aria-label="评论排序">')
-  expect(body).toContain('<a href="/news/screens-guide/?sort=new#comments" aria-current="true">最新</a>')
-  expect(body).toContain('<a href="/news/screens-guide/?sort=top#comments">最热</a>')
-  expect(body).toContain('<textarea name="body" rows="3" maxlength="500" required class="c-input" placeholder="说点什么…（最多 500 字）">')
-  expect(body).not.toContain("发出即显示；违规内容会被内容编辑隐藏。")
-  expect(body).toContain(">发表评论</button>")
-  expect(body).toContain('id="comment-3" class="c-comment is-pinned"')
-  expect(body).toContain('<span class="c-tag c-tag--accent">置顶</span>')
-  expect(body).toContain("写得好")
-  // One call to the thread, the same session as the paint (A5).
-  expect(asked.filter((p) => p === "/api/articles/7/comments")).toHaveLength(1)
-  // The pinned comment's reply fold, per the old item template.
-  expect(body).not.toContain("条回复")
-})
-
 test("the contents arrive at three headings, in a fold and a side nav", async () => {
   const headings = [
     { level: 2, text: "第一步", id: "h-1" },
@@ -267,20 +153,6 @@ test("the contents arrive at three headings, in a fold and a side nav", async ()
   expect(body).toContain('<details class="c-toc c-toc--fold">')
   expect(body).toContain('<nav class="c-toc c-toc--side" aria-label="目录">')
   expect(body).toContain('<li class="c-toc__item c-toc__item--h3"><a href="#h-2">第二步</a></li>')
-})
-
-test("a replies fold shows the count and the @ reply", async () => {
-  const { plain: body } = await page("/news/screens-guide/", {
-    "/api/page/news/screens-guide": { body: article },
-    "/api/articles/7/comments": { body: thread([commentRow({
-      id: 3,
-      replies: [commentRow({ id: 9, parent_id: 3, author_name: "阿白", reply_to_user_name: "小满", content: "同问", like_count: 0 })],
-      reply_count: 1,
-    })], 1) },
-  })
-  expect(body).toContain("<summary>1 条回复")
-  expect(body).toContain('<span class="c-comment__at">@小满</span> 同问')
-  expect(body).toContain('class="c-comment c-comment--reply"')
 })
 
 test("Go's 404 for an unknown, unpublished or forbidden article stays a 404", async () => {
@@ -305,7 +177,7 @@ test("the news list: tabs with the current one marked, the intro, cards, pager",
   expect(body).toContain('<a href="/news/" aria-current="undefined">全部</a>'.replace(" aria-current=\"undefined\"", ""))
   expect(body).toContain('<a href="/news/?category=guides" aria-current="page">攻略</a>')
   expect(body).toContain('<a href="/news/?category=notice">公告</a>')
-  expect(body).toContain('<a href="/submit/" class="c-btn c-btn--secondary">')
+  expect(body).not.toContain('href="/submit/"')
   expect(body).toContain("截图指南")
   expect(body).toContain('href="?category=guides&amp;page=1" rel="prev"')
   expect(body).toContain("<strong>2</strong> / 2</span>")
@@ -368,29 +240,6 @@ test("the home page paints the real blocks and the member's agenda", async () =>
   expect(body).toContain("SJTU 校队一队</a>")
 })
 
-test("a public article withdrawn between page and comment reads paints an empty thread", async () => {
-  // A read race can withdraw a page after its projection has already loaded.
-  // This does not authorize draft previews through the public page API.
-  const { status, body } = await page("/news/screens-guide/", {
-    "/api/page/news/screens-guide": { body: article },
-    "/api/articles/7/comments": { status: 404, body: { error: { code: "not_found", message: "文章不存在" } } },
-  })
-  expect(status).toBe(200)
-  expect(body.replace(/<!--.*?-->/g, "")).toContain("还没有评论。")
-})
-
-test("article pagination uses the Go page_size contract at the full-page boundary", async () => {
-  for (const total of [20, 21, 40, 41]) {
-    const { status, plain: body } = await page("/news/screens-guide/?sort=top", {
-      "/api/page/news/screens-guide": { body: article },
-      "/api/articles/7/comments": { body: { total, page: 1, page_size: 20, comments: [commentRow()] } },
-    })
-    expect(status).toBe(200)
-    expect(body.includes("加载更多"), `total=${total}`).toBe(total > 20)
-    if (total > 20) expect(body).toContain('href="/news/screens-guide/?comments=2&amp;sort=top#comments"')
-  }
-})
-
 test("home uses Shanghai's two-digit calendar days in agenda, and undated agenda items show 时间未定", async () => {
   const home = {
     ...EMPTY_HOME,
@@ -430,22 +279,4 @@ test("home's default cover uses the old drift class; an explicit cover stays sti
 test("a draft or restricted public page stays 404 for a signed-in author", async () => {
   const result=await page("/news/screens-guide/", {"/api/page/news/screens-guide": {status:404,body:{error:{code:"not_found",message:"Article unavailable"}}}},memberSession)
   expect(result.status).toBe(404)
-  expect(result.asked).not.toContain("/api/articles/7/comments")
-})
-
-test("generated comment fields mark only genuine edits on both levels and skip null nodes", async () => {
-  const root = { ...commentRow({ id: 101 }), edited_at: null, updated_at: "2026-10-12T12:00:00Z", replies: [null, { ...commentRow({ id: 150 }), parent_id: 101, content: "编辑回复", edited_at: "2026-10-11T13:00:00Z" }] }
-  const result = await page("/news/screens-guide/", {
-    "/api/page/news/screens-guide": { body: article },
-    "/api/articles/7/comments": { body: { total: 1, page: 1, page_size: 20, comments: [null, root] } },
-  }, memberSession)
-  expect(result.status).toBe(200)
-  expect(result.plain.match(/已编辑/g)).toHaveLength(1)
-  expect(result.plain).toContain("1 条回复")
-  expect(result.plain).toContain("编辑回复")
-  const edited = await page("/news/screens-guide/", {
-    "/api/page/news/screens-guide": { body: article },
-    "/api/articles/7/comments": { body: { total: 1, page: 1, page_size: 20, comments: [{ ...root, edited_at: "2026-10-11T13:00:00Z" }] } },
-  }, memberSession)
-  expect(edited.plain.match(/已编辑/g)).toHaveLength(2)
 })

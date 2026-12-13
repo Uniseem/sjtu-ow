@@ -133,16 +133,10 @@ describe("SSR public/private member and static squad projections", () => {
     expect(result.asked).toEqual(["/api/session"])
   })
 
-  test("legacy user-team and scrim URLs redirect cleanly", async () => {
-    for (const [from, to] of [
-      ["/teams/5/", "/teams/"],
-      ["/teams/new/", "/teams/"],
-      ["/scrims/", "/tournaments/"],
-      ["/scrims/8/", "/tournaments/"],
-    ] as const) {
-      const res = await page(from, null, {})
-      expect(res.status).toBe(301)
-      expect(res.headers.location).toBe(to)
+  test("removed legacy team and scrim URLs return 404", async () => {
+    for (const url of ["/teams/5/", "/teams/new/", "/scrims/8/"]) {
+      const res = await page(url, null, {})
+      expect(res.status).toBe(404)
     }
   })
 

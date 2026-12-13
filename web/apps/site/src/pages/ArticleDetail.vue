@@ -1,121 +1,52 @@
 <script lang="ts">
 import {
-  getApiArticlesIdComments as commentThread,
-  type GetApiArticlesIdCommentsOut as CommentThread,
   type GetApiPageNewsSlugOut as ArticleDetail,
-  deleteApiCommentsId,
   getApiPageNewsSlug,
   getApiAdminArticlesIdPreviewPage,
-  patchApiCommentsId,
-  postApiArticlesIdComments,
-  postApiCommentsIdHide,
-  postApiCommentsIdLike,
-  postApiCommentsIdPin,
 } from "@sjtu-ow/api"
 import type { LoadCtx } from "../router"
 
-// content/templates/content/article_page.html (design-details 6): the cover
-// with the words on it, one reading column with the contents beside it on
-// wide screens, the author, the article before and after, comments, and more
-// from the category. Go's 404 (missing, not live, no permission) stays a 404.
 export async function load(ctx: LoadCtx) {
-  const sort = ctx.query.sort === "top" ? "top" : "new"
-  const page = Math.max(1, Number.parseInt(ctx.query.comments ?? "", 10) || 1)
-  const article: ArticleDetail = ctx.url.startsWith('/admin/articles/')
-    ? await getApiAdminArticlesIdPreviewPage(ctx.api, ctx.params.id!, { sort, comments: page })
-    : await getApiPageNewsSlug(ctx.api, ctx.params.slug!, { sort, comments: page })
-  // The page may be withdrawn between the projection and comment reads.
-  // Public draft previews are rejected before this point.
-  let thread: CommentThread = article.thread ?? { total: 0, page, page_size: 20, comments: [] }
-  if (!article.thread) {
-    // Compatibility with an older Go server. The current page endpoint supplies
-    // the actual thread; only later sorting/replies use the resource endpoint.
-    try {
-      thread = await commentThread(ctx.api, article.id, { sort, page })
-    } catch (err) {
-      if (typeof err !== "object" || err === null || !("status" in err) || Number(err.status) !== 404) throw err
-    }
-  }
+  const article: ArticleDetail = ctx.url.startsWith("/admin/articles/")
+    ? await getApiAdminArticlesIdPreviewPage(ctx.api, ctx.params.id!)
+    : await getApiPageNewsSlug(ctx.api, ctx.params.slug!)
   return {
     title: article.seo_title || article.title,
     description: article.search_description || article.summary,
     article,
-    thread,
-    sort,
   }
 }
 </script>
 <script setup lang="ts">
-import { computed, inject, ref, watch, onBeforeUnmount } from "vue"
-import type { CommentSubmission, CommentReplySubmission, CommentEditSubmission } from "@sjtu-ow/ui/types"
+import { computed, inject } from "vue"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
-import CComments from "@sjtu-ow/ui/CComments.vue"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CTournamentCard from "@sjtu-ow/ui/CTournamentCard.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
 import { coverPlaceholder } from "@sjtu-ow/shared/pictures"
 import { owDate, owISO, owMd } from "@sjtu-ow/shared/time"
-import { useApi } from "../api"
 import { usePageMeta } from "../meta"
-import { VIEWER } from "../viewer"
-import { toast } from "../toasts"
 
-// The page-data object sheds the previous page's keys on navigation before
-// the old component unmounts, so everything reads optional (StandardPage).
 const data = inject<{
   title?: string
   description?: string
   article?: ArticleDetail
-  thread?: CommentThread
-  sort?: string
 }>("page-data")
-const viewer = inject(VIEWER, { user: null })
-const api = useApi()
 usePageMeta(() => ({ title: data?.title ?? "文章", description: data?.description }))
 
 const article = computed(() => data?.article)
-const pageUrl = computed(() => (article.value ? `/news/${article.value.slug}/` : "/news/"))
-// The old section template interpolates page.url raw (no urlencode).
-const loginUrl = computed(() => `/accounts/login/?next=${pageUrl.value}`)
-// The old template links the category through the parent (the news list).
 const categoryHref = computed(() => (article.value?.category_slug ? `/news/?category=${article.value.category_slug}` : "/news/"))
-// Design-details 6.2: changed more than a day after it first went out.
 const updated = computed(() => {
   const first = article.value?.first_published_at
   const last = article.value?.last_published_at
   if (!first || !last) return null
   return (new Date(last).getTime() - new Date(first).getTime()) / 86400000 > 1 ? new Date(last) : null
 })
-// Three headings or more get a table of contents (design-details 6.5).
 const toc = computed(() => {
   const headings = (article.value?.headings ?? []).filter((heading): heading is NonNullable<typeof heading> => heading !== null)
   return headings.length >= 3 ? headings : []
 })
-const thread = ref<CommentThread>(data?.thread ?? { total: 0, page: 1, page_size: 20, comments: [] })
-const sort = ref(data?.sort ?? "new")
-const loadingMore = ref(false)
-let firstPage = thread.value.page
-let epoch = 0
-let readSequence = 0
-// A Vue Router navigation may reuse this component. New page-data must
-// replace its local state, and any requests for the old article become stale.
-watch(() => [data?.article?.id, data?.thread, data?.sort], () => {
-  epoch++
-  readSequence++
-  thread.value = data?.thread ?? { total: 0, page: 1, page_size: 20, comments: [] }
-  sort.value = data?.sort ?? "new"
-  firstPage = thread.value.page
-  loadingMore.value = false
-}, { flush: "sync" })
-onBeforeUnmount(() => { epoch++; readSequence++ })
-// A member's section is interactive; a feature ban (can_comment, BE-7) shows
-// the old post_problems notice once Go sends the flag. The back-office caps
-// are a different system (AGENTS), so comments.moderate names the moderators.
-const canModerate = computed(() => !!viewer.user && (viewer.user.superuser || viewer.user.caps.includes("comments.moderate")))
-const canComment = (user: typeof viewer.user): boolean => user?.can_comment === true
-const canPost = computed(() => !!viewer.user && !!article.value?.comments_enabled && canComment(viewer.user))
-const postProblems = computed(() => (viewer.user && !canComment(viewer.user) ? ["你暂时无法使用此功能，如有疑问请联系管理员"] : []))
 
 function coverSrc(): string {
   const { cover_image_id: cover, default_cover_image_id: pool, id } = article.value ?? { id: 0 }
@@ -123,90 +54,11 @@ function coverSrc(): string {
   if (pool) return imageUrl(pool, "fill-2400x1200")
   return coverPlaceholder(id)
 }
-// The pool picture drifts, as cover_fallback drew it (13.2.5).
 const coverClass = computed(() =>
   (!article.value || article.value.cover_image_id || !article.value.default_cover_image_id)
     ? "c-cover__img"
     : ["c-cover__img", "c-drift", `c-drift--${article.value.id % 4 + 1}`],
 )
-
-// Capture identity before sending a write. Its result belongs to that page,
-// even when the reader navigates elsewhere before the response arrives.
-async function act(request: () => Promise<unknown>): Promise<boolean> {
-  const articleId = article.value?.id
-  if (!articleId) return false
-  const started = epoch
-  const selectedSort = sort.value
-  const startPage = firstPage
-  const endPage = thread.value.page
-  try {
-    await request()
-  } catch (err) {
-    if (started === epoch) toast(err instanceof Error ? err.message : "操作失败，请重试", "error")
-    return false
-  }
-  // The write succeeded: a refresh failure must not encourage a duplicate
-  // submission. Report it separately and still acknowledge the saved draft.
-  if (started !== epoch) return true
-  const sequence = ++readSequence
-  try {
-    const pages = await Promise.all(Array.from({ length: endPage - startPage + 1 }, (_, i) =>
-      commentThread(api, articleId, { sort: selectedSort, page: startPage + i }),
-    ))
-    if (started !== epoch || sequence !== readSequence) return true
-    const last = pages[pages.length - 1]!
-    const seen = new Set<number>()
-    const comments = pages.flatMap((page) => page.comments).filter((comment) => {
-      if (!comment || seen.has(comment.id)) return false
-      seen.add(comment.id)
-      return true
-    })
-    thread.value = { ...last, comments }
-  } catch {
-    if (started === epoch && sequence === readSequence) {
-      toast("操作已完成，暂时无法刷新评论，请刷新页面查看。", "error")
-    }
-  }
-  return true
-}
-async function more(next: number) {
-  const articleId = article.value?.id
-  if (!articleId || loadingMore.value) return
-  const started = epoch
-  const sequence = ++readSequence
-  const selectedSort = sort.value
-  loadingMore.value = true
-  try {
-    const fresh = await commentThread(api, articleId, { sort: selectedSort, page: next })
-    if (started !== epoch || sequence !== readSequence) return
-    const seen = new Set(thread.value.comments.map((c) => c?.id))
-    thread.value = { ...fresh, comments: [...thread.value.comments, ...fresh.comments.filter((c) => c && !seen.has(c.id))] }
-  } catch (err) {
-    if (started === epoch) toast(err instanceof Error ? err.message : "加载失败，请重试", "error")
-  } finally {
-    if (started === epoch) loadingMore.value = false
-  }
-}
-const onLike = (id: number) => { void act(() => postApiCommentsIdLike(api, id)) }
-const onCreate = (payload: CommentSubmission) => {
-  const id = article.value?.id
-  if (!id) return payload.complete(false)
-  void act(() => postApiArticlesIdComments(api, id, { content: payload.content })).then(payload.complete)
-}
-const onReply = (payload: CommentReplySubmission) => {
-  const id = article.value?.id
-  if (!id) return payload.complete(false)
-  void act(() => postApiArticlesIdComments(api, id, { content: payload.content, parent_id: payload.parentId })).then(payload.complete)
-}
-const onEdit = (payload: CommentEditSubmission) => {
-  void act(() => patchApiCommentsId(api, payload.id, { content: payload.content })).then(payload.complete)
-}
-const onRemove = (id: number) => { void act(() => deleteApiCommentsId(api, id)) }
-const onHide = (change: { id: number; hidden: boolean }) => { void act(() => postApiCommentsIdHide(api, change.id, { hidden: change.hidden })) }
-const onPin = (change: { id: number; pinned: boolean }) => {
-  const articleId = article.value?.id
-  if (articleId) void act(() => postApiCommentsIdPin(api, change.id, { article_id: articleId, pinned: change.pinned }))
-}
 
 const related = computed(() => (article.value?.related ?? []).filter((item): item is NonNullable<typeof item> => item !== null))
 </script>
@@ -241,9 +93,6 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
           </li>
           <li>
             <CIcon name="text" /><span class="font-numeric">{{ article.char_count }}</span> 字
-          </li>
-          <li>
-            <a href="#comments"><CIcon name="chat" /><span class="font-numeric">{{ thread.total }}</span> 条评论</a>
           </li>
         </ul>
       </div>
@@ -298,29 +147,6 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
             <span class="c-sequel__title">{{ article.newer.title }}</span>
           </a>
         </nav>
-
-        <CComments
-          :key="`${article.id}:${sort}`"
-          :loading-more="loadingMore"
-          :comments-enabled="article.comments_enabled"
-          :thread="thread"
-          :sort="sort"
-          :interactive="!!viewer.user"
-          :can-post="canPost"
-          :post-problems="postProblems"
-          :can-moderate="canModerate"
-          :viewer-id="viewer.user?.id"
-          :page-url="pageUrl"
-          :login-url="loginUrl"
-          @like="onLike"
-          @more="more"
-          @create="onCreate"
-          @reply="onReply"
-          @edit="onEdit"
-          @remove="onRemove"
-          @hide="onHide"
-          @pin="onPin"
-        />
       </article>
     </div>
 

@@ -54,44 +54,11 @@ test("only GET and HEAD are accepted", async () => {
   expect(out.headers.allow).toBe("GET, HEAD")
 })
 
-test("invalid unsubscribe retains its explanation and has a real 404 status", async () => {
-  const result = await handle(incoming("GET", "/unsubscribe/invalid/"), {
-    ...base,
-    fetch: async input => new URL(String(input)).pathname === "/api/session"
-      ? Response.json({ user: null })
-      : Response.json({ error: { code: "not_found", message: "这个链接无效" } }, { status: 404 }),
-    assets: ASSETS,
-  })
-  expect(result.status).toBe(404)
-  expect(result.headers["cache-control"]).toBe("no-store")
-  expect(result.body).toContain("这个退订链接无效")
-  expect(result.body).toContain("去账号安全")
-})
-
-test("legacy single mail specimen remains a scriptless200 document with isolated CSP", async () => {
-  const mail = '<!doctype html><html><head><title>邮件</title></head><body><p>真实信纸样张</p></body></html>'
-  const calls: string[] = []
-  const result = await handle(incoming("GET", "/_styleguide/emails/verify/"), {
-    ...base,
-    fetch: async input => {
-      const path = new URL(String(input)).pathname
-      calls.push(path)
-      return Response.json(path === "/api/session"
-        ? { user: { id: 7, nickname: "干部", admin: true, superuser: false, caps: ["admin.enter"] } }
-        : { title: "验证码", html: mail })
-    },
-    assets: ASSETS,
-  })
-  expect(result.status).toBe(200)
-  expect(result.body).toBe(mail)
-  expect(result.body).not.toContain("ow-state")
-  expect(result.headers["content-security-policy"]).not.toContain("script-src")
-  expect(result.headers["content-security-policy"]).toContain("default-src 'none'")
-  expect(result.headers["x-frame-options"]).toBe("SAMEORIGIN")
-  expect(calls).toHaveLength(2)
-  const hidden = await handle(incoming("GET", "/_styleguide/emails/verify/"), { ...base, fetch: api(200, { user: null }), assets: ASSETS })
-  expect(hidden.status).toBe(404)
-  expect(hidden.headers["content-security-policy"]).toBe(CSP)
+test("removed unsubscribe, mail specimen and styleguide paths return 404", async () => {
+  for (const path of ["/unsubscribe/invalid/", "/_styleguide/", "/_styleguide/emails/verify/"]) {
+    const result = await handle(incoming("GET", path), { ...base, fetch: api(200, { user: null }), assets: ASSETS })
+    expect(result.status).toBe(404)
+  }
 })
 
 test("a missing trailing slash redirects when the slashed path exists", async () => {
@@ -172,47 +139,6 @@ test("a 401 from the loader redirects to login", async () => {
   expect(out.headers.location).toBe("/accounts/login/?next=" + encodeURIComponent("/teams/"))
 })
 
-test("the style guide is a 404 unless the viewer is staff", async () => {
-  const visitor = await handle(incoming("GET", "/_styleguide/"), {
-    ...base,
-    fetch: api(200, { user: null }),
-    assets: ASSETS,
-  })
-  expect(visitor.status).toBe(404)
-  expect(visitor.body).toContain("页面不存在")
-  expect(visitor.body).not.toContain("设计体系样张")
-  const member = await handle(incoming("GET", "/_styleguide/"), {
-    ...base,
-    fetch: api(200, { user: { nickname: "夜航", admin: false } }),
-    assets: ASSETS,
-  })
-  expect(member.status).toBe(404)
-  expect(member.body).not.toContain("为战队报名")
-  const emails = await handle(incoming("GET", "/_styleguide/emails/"), {
-    ...base,
-    fetch: api(200, { user: null }),
-    assets: ASSETS,
-  })
-  expect(emails.status).toBe(404)
-  const staff = await handle(incoming("GET", "/_styleguide/"), {
-    ...base,
-    fetch: api(200, { user: { nickname: "夜蛾", admin: true } }),
-    assets: ASSETS,
-  })
-  expect(staff.status).toBe(200)
-  const html = staff.body.replace(/<!--.*?-->/g, "")
-  expect(html).toContain('<main id="main"')
-  expect(html).toContain(">设计体系样张</h1>")
-  expect(html).toContain("立即报名")
-  expect(html).toContain("这个昵称已经有人用了。")
-  expect(html).toContain("评论已删除。")
-  expect(html).toContain("/static/img/placeholders/cover-07.svg")
-  expect(html).toContain("#9B3A33")
-  expect(html).not.toContain('style="')
-  expect(html).toContain("完整部件与布局样张")
-  expect(html).toContain("data-component-samples")
-})
-
 test("an unreachable API is a 503 page", async () => {
   const out = await handle(incoming("GET", "/"), {
     ...base,
@@ -264,7 +190,7 @@ test("the whole session goes into the page state, caps and all", async () => {
 
 test("a loader gets the API client, the params and the query", async () => {
   const seen: { url?: string; params?: unknown; query?: unknown; got?: unknown } = {}
-  const out = await handle(incoming("GET", "/teams/12/?tab=x"), {
+  const out = await handle(incoming("GET", "/news/welcome/?tab=x"), {
     apiBase: "http://api.test",
     fetch: (async (input: RequestInfo | URL) => {
       const url = String(input)
@@ -276,12 +202,12 @@ test("a loader gets the API client, the params and the query", async () => {
     load: async (ctx) => {
       seen.params = ctx.params
       seen.query = ctx.query
-      seen.got = await ctx.api("GET", "/api/members/{id}", { params: { id: ctx.params.id } })
+      seen.got = await ctx.api("GET", "/api/members/{id}", { params: { id: "12" } })
       return { title: "夜航" }
     },
   })
   expect(out.status).toBe(200)
-  expect(seen.params).toEqual({ id: "12" })
+  expect(seen.params).toEqual({ slug: "welcome" })
   expect(seen.query).toEqual({ tab: "x" })
   expect(seen.url).toBe("http://api.test/api/members/12")
   expect(seen.got).toEqual({ team: { name: "夜航" } })
@@ -333,7 +259,7 @@ test("a bug in a load is the 500 page", async () => {
 })
 
 test("a component that throws while rendering is the 500 page, not a hanging request", async () => {
-  const out = await handle(incoming("GET", "/unsubscribe/tok/"), {
+  const out = await handle(incoming("GET", "/about/"), {
     ...base,
     fetch: api(200, { user: null }),
     assets: ASSETS,

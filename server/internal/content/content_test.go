@@ -1,9 +1,7 @@
 package content
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -356,61 +354,5 @@ func TestCommentsLifecycleFlatteningAndModeration(t *testing.T) {
 	}
 	if _, err := svc.EditComment(u2, c2.ID, EditCommentInput{Content: "y"}); err == nil {
 		t.Fatal("closed article edit accepted")
-	}
-}
-
-func TestCommentsHTTPGatesAndRateLimit(t *testing.T) {
-	d, svc := setupCommentsFixture(t)
-	c, err := svc.CreateComment(commentTestCtx(1, false), CreateCommentInput{ArticleID: 10, Content: "ORIGINAL"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	reg := &api.Registry{}
-	NewModule(svc).Routes(reg)
-
-	now := time.Date(2026, 10, 11, 0, 0, 0, 0, time.UTC)
-	lim := api.NewLimiter(d, clock.Fixed(now))
-	for range 100 {
-		if _, ok, err := lim.Allow(context.Background(), "u:1", api.RLCommentCreateDaily); err != nil || !ok {
-			t.Fatalf("allow=%v %v", ok, err)
-		}
-	}
-	call := func(method, path, body string, v *app.Viewer, l api.Limiter) *httptest.ResponseRecorder {
-		rec := httptest.NewRecorder()
-		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
-		req.Header.Set("Content-Type", "application/json")
-		var opts []api.HandlerOption
-		if l != nil {
-			opts = append(opts, api.WithLimiter(l))
-		}
-		reg.Handler(func(*http.Request) *app.Viewer { return v }, opts...).ServeHTTP(rec, req)
-		return rec
-	}
-	if rec := call(http.MethodPatch, fmt.Sprintf("/api/comments/%d", c.ID), `{"content":"DAY"}`, &app.Viewer{ID: 1}, lim); rec.Code != 429 {
-		t.Fatalf("daily limit status=%d", rec.Code)
-	}
-	rec := call(http.MethodPatch, fmt.Sprintf("/api/comments/%d", c.ID), `{"content":"DAY"}`, &app.Viewer{ID: 1}, api.NewLimiter(d, clock.Fixed(now.Add(24*time.Hour))))
-	if rec.Code != 200 {
-		t.Fatalf("next day status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	var out struct {
-		Comment *Comment `json:"comment"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || out.Comment == nil || out.Comment.EditedAt == nil {
-		t.Fatalf("decode=%+v err=%v", out, err)
-	}
-
-	_ = d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE pages SET is_public=0 WHERE id=10`)
-		return err
-	})
-	if r := call(http.MethodGet, "/api/articles/10/comments", "", nil, nil); r.Code != 404 {
-		t.Fatalf("private get=%d", r.Code)
-	}
-	if r := call(http.MethodPost, fmt.Sprintf("/api/comments/%d/like", c.ID), `{}`, &app.Viewer{ID: 2}, nil); r.Code != 404 {
-		t.Fatalf("private like=%d", r.Code)
-	}
-	if r := call(http.MethodPost, fmt.Sprintf("/api/comments/%d/hide", c.ID), `{"hidden":true}`, &app.Viewer{ID: 2}, nil); r.Code != 403 {
-		t.Fatalf("non-mod hide=%d", r.Code)
 	}
 }

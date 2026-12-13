@@ -10,7 +10,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -53,7 +52,6 @@ func TestMediaUploadThumbnailsCollectionsAndPermissions(t *testing.T) {
 	mod := NewModule(svc)
 	c1 := &app.Ctx{Context: context.Background(), Viewer: &app.Viewer{ID: 1, Caps: map[app.Cap]struct{}{"admin.enter": {}, "images.contribute": {}}}}
 	c2 := &app.Ctx{Context: context.Background(), Viewer: &app.Viewer{ID: 2, Caps: map[app.Cap]struct{}{"admin.enter": {}, "images.contribute": {}}}}
-	su := &app.Ctx{Context: context.Background(), Viewer: &app.Viewer{ID: 3, Superuser: true, Caps: map[app.Cap]struct{}{"admin.enter": {}, "images.contribute": {}, "images.manage": {}}}}
 
 	raw := makePNG(120, 80)
 	if _, err := svc.Upload(c1, UploadInput{Title: "非法集合", FileName: "a.png", CollectionKey: "default_cover", CheckCollectionAccess: true, Reader: bytes.NewReader(raw), FileSize: int64(len(raw))}); err == nil {
@@ -82,17 +80,5 @@ func TestMediaUploadThumbnailsCollectionsAndPermissions(t *testing.T) {
 	}
 	if _, err := os.Stat(svc.MasterPath(img.ID)); !os.IsNotExist(err) {
 		t.Fatal("master file not removed")
-	}
-
-	// Collection create/rename/delete by superuser
-	colRes, err := mod.createCollection(su, struct {
-		Name     string `json:"name"`
-		ParentID api.ID `json:"parent_id"`
-	}{Name: "子图库", ParentID: 1})
-	if err != nil || !strings.HasPrefix(colRes.Collection.Key, "collection_") {
-		t.Fatalf("create col=%+v err=%v", colRes, err)
-	}
-	if _, err := mod.deleteCollection(su, api.IDIn{ID: api.ID(colRes.Collection.ID)}); err != nil {
-		t.Fatal(err)
 	}
 }

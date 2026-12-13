@@ -58,7 +58,7 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
     expect(a.includes('aria-current="page"')).toBe(item[1] === "/")
   }
   expect(nav).not.toContain('href="/scrims/"')
-  expect(html).toContain('action="/search/"')
+  expect(html).not.toContain('action="/search/"')
   expect(html).toContain('href="/accounts/login/"')
   expect(html).toContain('href="/accounts/signup/"')
   // 抽屉的「更多」对访客也画个人中心（照旧站），成员专属的是这些：
@@ -68,8 +68,6 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
   expect(html).toContain("不是上海交通大学官方网站")
   expect(html).toContain(`© ${shanghaiYear()} SJTU-OW · 学生社团自办网站`)
   expect(html).toContain("游戏图片版权归暴雪娱乐所有")
-  // 搜索图标真的画出来了（components/icon.html 的 search 路径）
-  expect(html).toContain("M10.5 17a6.5 6.5 0 1 0 0-13")
 })
 
 test("the current nav item follows the start of the path", async () => {
@@ -102,9 +100,9 @@ test("an admin also gets the back office link", async () => {
   expect(html).toContain('href="/admin/"')
 })
 
-test("ordinary submitters keep the submission entrance without a management menu", async () => {
+test("ordinary members do not get a management menu", async () => {
   const html = await paint("/", { nickname: "成员", admin: true, superuser: false, caps: ["admin.enter", "articles.publish_own", "images.contribute"] })
-  expect(html).toContain('href="/submit/"')
+  expect(html).not.toContain('href="/submit/"')
   expect(html).not.toContain("管理后台")
 })
 

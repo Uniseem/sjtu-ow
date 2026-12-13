@@ -14,7 +14,6 @@ import (
 
 	"github.com/Uniseem/sjtu-ow/server/internal/accounts"
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
-	"github.com/Uniseem/sjtu-ow/server/internal/notify"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/clock"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
@@ -26,7 +25,6 @@ type env struct {
 	t       *testing.T
 	d       *db.DB
 	svc     *Service
-	notify  *notify.Service
 	handler http.Handler
 	seq     int64
 }
@@ -45,14 +43,9 @@ func newEnv(t *testing.T) *env {
 	acct := accounts.NewService(d, clock.Fixed(t0), "https://sjtu.example", nil, nil)
 	svc := NewService(d, "https://sjtu.example").WithSigningKey("test-signing-key-0123456789-abcdefghij").WithClock(clock.Fixed(t0))
 	svc.SetViewerBuilder(acct.BuildViewer)
-	ntf := notify.NewService(d, "https://sjtu.example", "test-signing-key-0123456789-abcdefghij", func() bool { return true })
-	ntf.SetViewerBuilder(acct.BuildViewer)
-	ntf.Register(svc.AnnounceKind())
-	svc.SetNotifier(ntf)
 
 	reg := &api.Registry{}
 	NewModule(svc).Routes(reg)
-	notify.NewModule(ntf).Routes(reg)
 	h := reg.Handler(func(r *http.Request) *app.Viewer {
 		id, _ := strconv.ParseInt(r.Header.Get("X-User"), 10, 64)
 		if id <= 0 {
@@ -62,7 +55,7 @@ func newEnv(t *testing.T) *env {
 		return v
 	})
 
-	return &env{t: t, d: d, svc: svc, notify: ntf, handler: h}
+	return &env{t: t, d: d, svc: svc, handler: h}
 }
 
 func (e *env) exec(q string, args ...any) {
@@ -171,22 +164,11 @@ func TestActivityLifecycleSignupPrivacyAndReminders(t *testing.T) {
 	}
 
 	mine, err := e.svc.PersonalRegistrations(memCtx)
-	if err != nil || len(mine.IndividualSignups) != 1 || mine.Calendar == nil {
+	if err != nil || len(mine.IndividualSignups) != 1 {
 		t.Fatalf("PersonalRegistrations: %+v %v", mine, err)
 	}
 	if ag, err := e.svc.MineAgenda(memCtx); err != nil || len(ag) != 1 {
 		t.Fatalf("MineAgenda: %+v %v", ag, err)
-	}
-	addr1 := mine.Calendar
-	addr2, err := e.svc.RenewCalendar(memCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	recOld, recNew := httptest.NewRecorder(), httptest.NewRecorder()
-	e.handler.ServeHTTP(recOld, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(addr1.URL, "https://sjtu.example"), nil))
-	e.handler.ServeHTTP(recNew, httptest.NewRequest(http.MethodGet, strings.TrimPrefix(addr2.URL, "https://sjtu.example"), nil))
-	if recOld.Code != 404 || recNew.Code != 200 || !strings.Contains(recNew.Body.String(), "BEGIN:VEVENT") {
-		t.Fatalf("calendar old=%d new=%d %s", recOld.Code, recNew.Code, recNew.Body.String())
 	}
 	board, err := e.svc.GetBoard(adminCtx, draft.ID)
 	if err != nil || len(board.Entries) != 1 || board.Entries[0].Nickname != "交大队员" {
@@ -204,10 +186,6 @@ func TestActivityLifecycleSignupPrivacyAndReminders(t *testing.T) {
 	adminDetail, _ := e.svc.AdminGet(adminCtx, draft.ID)
 	if _, err := e.svc.UpdateTournament(adminCtx, draft.ID, adminDetail.Tournament.Version, Changes{StartsAt: &laterStarts}); err != nil {
 		t.Fatal(err)
-	}
-	pDraft, err := e.svc.AnnounceKind().Participants(context.Background(), e.d.ReadPool(), draft.ID, "顺延十小时", t0)
-	if err != nil || pDraft.Problem != "" || len(pDraft.People) != 1 || !strings.Contains(pDraft.Letter.Lead, "的时间改了") {
-		t.Fatalf("AnnounceKind.Participants: %+v %v", pDraft, err)
 	}
 
 	// 复制与复制预览

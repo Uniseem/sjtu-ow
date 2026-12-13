@@ -17,7 +17,6 @@ import (
 
 	"github.com/Uniseem/sjtu-ow/server/internal/accounts"
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
-	"github.com/Uniseem/sjtu-ow/server/internal/notify"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/clock"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/crypto"
@@ -49,7 +48,6 @@ type (
 	}
 	Module  struct{ svc *Service }
 	Service struct {
-		notifier            *notify.Service
 		d                   *db.DB
 		siteURL, signingKey string
 		clock               clock.Clock
@@ -279,8 +277,7 @@ type (
 		PreviewVersion string `json:"preview_version"`
 	}
 	PublishNoticeOut struct {
-		Tournament *Tournament    `json:"tournament"`
-		Notice     *notify.Result `json:"notice,omitempty"`
+		Tournament *Tournament `json:"tournament"`
 	}
 )
 
@@ -292,7 +289,6 @@ func (s *Service) WithSigningKey(k string) *Service { s.signingKey = k; return s
 func (s *Service) WithClock(c clock.Clock) *Service { s.clock = c; return s }
 func (s *Service) SetModeration(m ModerationSink)   { s.mod = m }
 func (s *Service) SetViewerBuilder(b ViewerBuilder) { s.viewers = b }
-func (s *Service) SetNotifier(n *notify.Service)    { s.notifier = n }
 func (t *Tournament) RegistrationOpen(now time.Time) bool {
 	return t.Status == StatusPublished && t.Phase(now) == "open"
 }
@@ -375,9 +371,6 @@ func (m *Module) Routes(r *api.Registry) {
 		items, err := s.MineAgenda(ctx)
 		return AgendaOut{Items: items}, err
 	})
-	api.Get(r, "/api/me/calendar", api.Member, func(ctx *app.Ctx, _ struct{}) (*CalendarAddress, error) { return s.MyCalendarAddress(ctx) })
-	api.Post(r, "/api/me/calendar/renew", api.Member, func(ctx *app.Ctx, _ struct{}) (*CalendarAddress, error) { return s.RenewCalendar(ctx) }, api.NoLimit("换一个地址，只改自己一个数"))
-	api.Raw(r, http.MethodGet, "/calendar/{file}", []api.LimitDecl{api.RLCalendarFeed}, s.ServeCalendar)
 	cap, list, board, nl := api.Cap(accounts.CapTournamentsManage), api.Nav("tournaments", "list"), api.Nav("tournaments", "board"), api.NoLimit("后台，有能力的门")
 	wrap := func(fn func(*app.Ctx, int64) (*Tournament, error)) func(*app.Ctx, api.IDIn) (TournamentOut, error) {
 		return func(ctx *app.Ctx, in api.IDIn) (TournamentOut, error) {
@@ -406,8 +399,6 @@ func (m *Module) Routes(r *api.Registry) {
 		return api.OK(s.DeleteTournament(ctx, int64(in.ID)))
 	}, list, nl)
 	api.Post(r, "/api/admin/tournaments/{id}/publish", cap, wrap(s.Publish), list, nl)
-	api.Get(r, "/api/admin/tournaments/{id}/publish-preview", cap, s.publishPreview, list)
-	api.Post(r, "/api/admin/tournaments/{id}/publish-confirm", cap, s.publishNotice, list, api.NoLimit("确认发布与通知在同一事务"))
 	api.Post(r, "/api/admin/tournaments/{id}/finish", cap, wrap(s.Finish), list, nl)
 	api.Post(r, "/api/admin/tournaments/{id}/cancel", cap, func(ctx *app.Ctx, in ReasonIn) (TournamentOut, error) {
 		t, err := s.Cancel(ctx, int64(in.ID), in.Reason)
@@ -620,41 +611,6 @@ func (s *Service) transition(ctx *app.Ctx, id int64, fn func(t *Tournament, now 
 	}
 	return out, err
 }
-func (s *Service) publishPreview(ctx *app.Ctx, in api.IDIn) (*notify.NoticePreview, error) {
-	detail, err := s.AdminGet(ctx, int64(in.ID))
-	if err != nil || s.notifier == nil {
-		return nil, api.ErrOr(err, api.NewErr(503, "unavailable", "暂时无法预览通知。"))
-	}
-	preview, err := s.notifier.PreviewAfterPublish(ctx, notify.KindTournament, int64(in.ID))
-	if err == nil {
-		if detail.Tournament.Status != StatusDraft {
-			preview.Problem = "只有草稿可以在这里发布。"
-		}
-		if p := missingProblem(detail.Tournament); p != "" {
-			preview.Problem = p
-		}
-	}
-	return preview, err
-}
-func (s *Service) publishNotice(ctx *app.Ctx, in PublishNoticeIn) (*PublishNoticeOut, error) {
-	if !in.Announce {
-		item, err := s.Publish(ctx, int64(in.ID))
-		return &PublishNoticeOut{Tournament: item}, err
-	}
-	if s.notifier == nil {
-		return nil, api.NewErr(503, "unavailable", "暂时无法发送通知。")
-	}
-	var notice *notify.Result
-	item, err := s.transition(ctx, int64(in.ID), func(t *Tournament, _ time.Time, tx *db.Tx, txCtx context.Context) (string, error) {
-		if p := api.If(t.Status != StatusDraft, "只有草稿可以在这里发布。", missingProblem(t)); p != "" {
-			return "", refuse(p)
-		}
-		var err error
-		notice, err = s.notifier.SendAfterPublish(ctx, txCtx, tx, notify.KindTournament, t.ID, in.PreviewVersion)
-		return StatusPublished, err
-	})
-	return &PublishNoticeOut{Tournament: item, Notice: notice}, err
-}
 func (s *Service) Publish(ctx *app.Ctx, id int64) (*Tournament, error) {
 	return s.transition(ctx, id, func(t *Tournament, _ time.Time, _ *db.Tx, _ context.Context) (string, error) {
 		if p := api.If(t.Status == StatusCancelled, "已取消的活动不能再发布。", missingProblem(t)); p != "" {
@@ -853,17 +809,14 @@ func (s *Service) Detail(ctx *app.Ctx, id int64) (*Page, error) {
 }
 func (s *Service) AdminList(ctx *app.Ctx) ([]AdminRow, error) {
 	_, err := requireManager(ctx)
-	rd, ts, counts, notices := s.d.ReadPool(), []*Tournament(nil), map[int64]int(nil), map[int64]map[string]int(nil)
+	rd, ts, counts := s.d.ReadPool(), []*Tournament(nil), map[int64]int(nil)
 	db.Assign(&err, &ts, func() ([]*Tournament, error) {
 		return s.loadTournaments(ctx.Context, rd, "ORDER BY registration_opens_at IS NULL DESC,registration_opens_at DESC,id DESC")
 	})
 	db.Assign(&err, &counts, func() (map[int64]int, error) { return signupCounts(ctx.Context, rd) })
-	db.Assign(&err, &notices, func() (map[int64]map[string]int, error) {
-		return notify.HistoryCounts(ctx.Context, rd, notify.KindTournament)
-	})
 	now, out := ctx.Now().UTC(), make([]AdminRow, 0, len(ts))
 	for _, t := range ts {
-		out = append(out, AdminRow{Card: cardOf(t, now, counts[t.ID]), Missing: Missing(t), CanDelete: t.Status == StatusDraft && t.PublishedAt == nil, EveryoneNotices: notices[t.ID][notify.Everyone], ParticipantNotices: notices[t.ID][notify.Participants]})
+		out = append(out, AdminRow{Card: cardOf(t, now, counts[t.ID]), Missing: Missing(t), CanDelete: t.Status == StatusDraft && t.PublishedAt == nil})
 	}
 	return out, err
 }
@@ -1124,11 +1077,7 @@ func (s *Service) PersonalIndividualSignups(ctx *app.Ctx) ([]PersonalIndividualS
 }
 func (s *Service) PersonalRegistrations(ctx *app.Ctx) (*MineOut, error) {
 	individuals, err := s.PersonalIndividualSignups(ctx)
-	out := &MineOut{IndividualSignups: individuals}
-	if err == nil && s.signingKey != "" {
-		out.Calendar, err = s.MyCalendarAddress(ctx)
-	}
-	return out, err
+	return &MineOut{IndividualSignups: individuals}, err
 }
 func AgendaItems(ctx context.Context, q db.DBTX, userID int64, now time.Time, limit int) ([]AgendaItem, error) {
 	items := []AgendaItem{}
@@ -1246,69 +1195,6 @@ func (s *Service) participants(ctx context.Context, q db.DBTX, tournamentID int6
 	return db.QueryAll(ctx, q, func(r db.Scanner) (p mail.Person, err error) {
 		return p, r.Scan(&p.Name, &p.Address)
 	}, "SELECT u.nickname,u.email FROM users u WHERE u.is_active=1 AND u.email<>'' AND u.id IN (SELECT user_id FROM individual_signups WHERE tournament_id=?) ORDER BY u.id", tournamentID)
-}
-func (s *Service) updateLetter(t *Tournament, movedFrom *time.Time, note string) mail.Letter {
-	moved := movedFrom != nil && t.StartsAt != nil && !movedFrom.Equal(*t.StartsAt)
-	lead, when := fmt.Sprintf("「%s」的信息有更新，请以活动页面上的为准。", t.Title), "待定"
-	if moved {
-		lead = fmt.Sprintf("「%s」的时间改了：原来 %s，现在 %s。", t.Title, moment(*movedFrom), moment(*t.StartsAt))
-	}
-	if t.StartsAt != nil {
-		when = moment(*t.StartsAt)
-	}
-	var paragraphs []string
-	if note != "" {
-		paragraphs = append(paragraphs, "管理员的说明："+note)
-	}
-	if moved {
-		paragraphs = append(paragraphs, "开始前会按新的时间再提醒一次。新时间来不了的话，请尽早联系活动管理员。")
-	}
-	return mail.Letter{Subject: "活动有更新：" + t.Title, Lead: lead, Facts: append([][2]string{{"活动时间", when}}, contactFact(t)...), Paragraphs: paragraphs, Action: []string{"查看活动页面", s.tournamentURL(t.ID)}, Reason: fmt.Sprintf("你收到这封邮件，是因为你报名了「%s」。", t.Title)}
-}
-func (s *Service) AnnounceKind() notify.Kind {
-	return notify.Kind{
-		Key: notify.KindTournament, Noun: "这场活动", CanSend: func(v *app.Viewer) bool { return v != nil && !v.Disabled && v.HasCap(accounts.CapTournamentsManage) },
-		Load: func(ctx context.Context, q db.DBTX, id int64) (*notify.Subject, error) {
-			t, err := GetTournament(ctx, q, id)
-			if err != nil || t == nil {
-				return nil, err
-			}
-			return &notify.Subject{StartsAt: t.StartsAt, MovedFrom: t.MovedFrom, Title: t.Title, Live: t.Status == StatusPublished, SJTUOnly: t.SjtuOnly}, nil
-		},
-		Letter: func(ctx context.Context, q db.DBTX, id int64, unsubscribe string, now time.Time) (mail.Letter, error) {
-			t, err := GetTournament(ctx, q, id)
-			if err != nil || t == nil {
-				return mail.Letter{}, err
-			}
-			lead := "社团发布了新的活动「" + t.Title + "」，现在可以报名了。"
-			if t.RegistrationOpensAt != nil && t.RegistrationOpensAt.After(now) {
-				lead = "社团发布了新的活动「" + t.Title + "」，" + moment(*t.RegistrationOpensAt) + " 开始报名。"
-			}
-			var facts [][2]string
-			if t.StartsAt != nil {
-				facts = append(facts, [2]string{"活动时间", moment(*t.StartsAt)})
-			}
-			if t.RegistrationClosesAt != nil {
-				facts = append(facts, [2]string{"报名截止", moment(*t.RegistrationClosesAt)})
-			}
-			if t.SjtuOnly {
-				facts = append(facts, [2]string{"参与范围", "仅限交大成员"})
-			}
-			return mail.Letter{Subject: "新活动：" + t.Title, Lead: lead, Facts: facts, Paragraphs: api.If(t.Summary != "", []string{t.Summary}, nil), Action: []string{"查看并报名", s.tournamentURL(t.ID)}, Reason: "你收到这封邮件，是因为你在社区开着「活动通知」。", Unsubscribe: unsubscribe}, nil
-		},
-		Participants: func(ctx context.Context, q db.DBTX, id int64, note string, _ time.Time) (*notify.ParticipantDraft, error) {
-			t, err := requireTournament(ctx, q, id)
-			var people []mail.Person
-			db.Assign(&err, &people, func() ([]mail.Person, error) { return s.participants(ctx, q, id) })
-			if err != nil {
-				return nil, err
-			}
-			return &notify.ParticipantDraft{Letter: s.updateLetter(t, t.MovedFrom, note), People: people, Problem: api.If(t.Status != StatusPublished, "只有已发布的活动可以通知报名的人。", "")}, nil
-		},
-		ParticipantsSent: func(ctx context.Context, tx *db.Tx, id int64) error {
-			return db.Exec(ctx, tx, "UPDATE tournaments SET moved_from=NULL WHERE id=?", id)
-		},
-	}
 }
 func (s *Service) SendDueReminders(ctx context.Context, now time.Time) (int, error) {
 	rd, hours := s.d.ReadPool(), 24

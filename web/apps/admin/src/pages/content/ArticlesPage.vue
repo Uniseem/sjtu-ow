@@ -92,7 +92,6 @@ onMounted(() => { void resource.load() })
           <td><div class="b-rowacts">
             <RouterLink v-if="permission.canEdit(item)" class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/articles/${item.id}/`">编辑</RouterLink>
             <a v-if="item.live" class="c-btn c-btn--quiet c-btn--sm" :href="`/news/${encodeURIComponent(item.slug)}/`" target="_blank" rel="noopener">看文章</a>
-            <RouterLink v-if="item.can_announce" class="c-btn c-btn--quiet c-btn--sm" :to="`/admin/announce/article/${item.id}/`">{{ item.live ? '通知全体成员' : '上线时通知全体成员' }}<span v-if="item.announced">（发过 {{ item.announced }} 次）</span></RouterLink>
             <form v-if="permission.canUnpublish(item)" @submit.prevent="confirmation = item"><button type="submit" class="c-btn c-btn--quiet c-btn--sm" :disabled="!action.canStart.value">撤下</button></form>
           </div></td>
         </tr>

@@ -33,8 +33,6 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/backoffice"
 	"github.com/Uniseem/sjtu-ow/server/internal/content"
-	"github.com/Uniseem/sjtu-ow/server/internal/fonts"
-	"github.com/Uniseem/sjtu-ow/server/internal/notify"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/auth"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/crypto"
@@ -131,13 +129,10 @@ type stack struct {
 	content                              *content.Service
 	media                                *media.Service
 	tournaments                          *tournaments.Service
-	notify                               *notify.Service
 }
 
 func (st stack) registry() *api.Registry {
 	reg := &api.Registry{}
-	fontSvc := fonts.NewService(st.d, st.mediaDir, filepath.Join(st.dataDir, "fontuploads"))
-	st.acct.SetFontCSSReader(fontSvc.CSSPointer)
 	accounts.NewModule(st.acct).Routes(reg)
 	cm := content.NewModule(st.content)
 	cm.SetPreviewResolver(st.resolve)
@@ -147,11 +142,6 @@ func (st stack) registry() *api.Registry {
 	mm.SetUploadResolver(st.resolve)
 	mm.Routes(reg)
 	tournaments.NewModule(st.tournaments).Routes(reg)
-	notify.NewModule(st.notify).Routes(reg)
-	api.AuditRoutes(reg, st.d)
-	fm := fonts.NewModule(fontSvc)
-	fm.SetViewerResolver(st.resolve)
-	fm.Routes(reg)
 	admin := backoffice.NewService(st.d, reg).WithSiteURL(st.siteURL).WithFieldKey(st.fieldKey).WithTestEnvironment(st.testEnv)
 	if st.dataDir != "" {
 		admin.SetBackupStatusReader(backupStatusReader(filepath.Join(st.dataDir, "backups")))
@@ -195,9 +185,6 @@ func runServe() error {
 		acct.SetMedia(med)
 		trn := tournaments.NewService(d, cfg.SiteURL).WithSigningKey(cfg.SigningKey)
 		trn.SetViewerBuilder(acct.BuildViewer)
-		ntf := newNotify(d, cfg, cnt, trn)
-		ntf.SetViewerBuilder(acct.BuildViewer)
-		trn.SetNotifier(ntf)
 		store := auth.NewStore(d, nil)
 		resolve := func(r *http.Request) *app.Viewer {
 			if c, err := r.Cookie(auth.CookieName); err == nil {
@@ -210,10 +197,10 @@ func runServe() error {
 		}
 		reg := stack{
 			d: d, mediaDir: cfg.MediaDir, dataDir: cfg.DataDir, siteURL: cfg.SiteURL, fieldKey: cfg.FieldEncryptionKey, testEnv: cfg.TestEnvironment, resolve: resolve,
-			acct: acct, content: cnt, media: med, tournaments: trn, notify: ntf,
+			acct: acct, content: cnt, media: med, tournaments: trn,
 		}.registry()
 		acct.OIDCRoutes(reg)
-		h := api.ServeMux(d, cfg.DataDir, reg, resolve, api.WithTrustedProxies(cfg.TrustedProxies), api.WithLimiter(api.NewLimiter(d, nil)), api.WithIdempotency(api.NewIdemStore(d, nil)), api.WithSecureCookies(cfg.Prod), api.WithLetters(d, cfg.SiteURL))
+		h := api.ServeMux(d, cfg.DataDir, reg, resolve, api.WithTrustedProxies(cfg.TrustedProxies), api.WithLimiter(api.NewLimiter(d, nil)), api.WithIdempotency(api.NewIdemStore(d, nil)), api.WithSecureCookies(cfg.Prod))
 		addr := api.If(os.Getenv("SJTUOW_HTTP_ADDR") != "", os.Getenv("SJTUOW_HTTP_ADDR"), ":8080")
 		fmt.Printf("监听 %s\n", addr)
 		return http.ListenAndServe(addr, h)
@@ -225,7 +212,6 @@ func runWorker() error {
 		w.Handle(mail.KindLetter, mail.DynamicHandler(func(ctx context.Context) (mail.SMTP, error) { return bo.MailConfig(ctx, smtpFrom(cfg)) }))
 		acct, trn, cnt := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), nil), tournaments.NewService(d, cfg.SiteURL), content.NewService(content.NewStore(d), cfg.SiteURL)
 		trn.SetViewerBuilder(acct.BuildViewer)
-		w.Handle(notify.JobDeliver, newNotify(d, cfg, cnt, trn).Deliver())
 		w.OnSchedule(jobs.SchedPublish, func(ctx context.Context, _ *db.DB, now time.Time) error {
 			if err := cnt.CheckScheduledWorker(ctx, now); err != nil {
 				return fmt.Errorf("定时发布：%w", err)
@@ -234,13 +220,8 @@ func runWorker() error {
 			return api.If(err != nil, fmt.Errorf("活动提醒：%w", err), nil)
 		})
 		w.OnSchedule(jobs.SchedCleanup, func(ctx context.Context, _ *db.DB, now time.Time) error {
-			_, e1 := acct.CleanupCodeFlows(ctx, now)
-			_, e2 := fonts.NewService(d, cfg.MediaDir, filepath.Join(cfg.DataDir, "fontuploads")).CleanupExpired(ctx, now)
-			_, e3 := bo.CleanupModeration(ctx, now)
-			if err := errors.Join(e1, e2, e3); err != nil {
-				return err
-			}
-			return d.WriteTx(ctx, func(txCtx context.Context, tx *db.Tx) error { _, err := notify.CleanupHeld(txCtx, tx, now); return err })
+			_, err := acct.CleanupCodeFlows(ctx, now)
+			return err
 		})
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -251,7 +232,7 @@ func runApigen() error {
 	dir := api.If(os.Getenv("SJTUOW_APIGEN_DIR") != "", os.Getenv("SJTUOW_APIGEN_DIR"), filepath.Join("..", "web", "packages", "api", "src", "gen"))
 	reg := stack{
 		acct: accounts.NewService(nil, nil, "", nil, nil), content: content.NewService(content.NewStore(nil), ""),
-		media: media.NewService(nil, "", ""), tournaments: tournaments.NewService(nil, ""), notify: notify.NewService(nil, "", "", nil),
+		media: media.NewService(nil, "", ""), tournaments: tournaments.NewService(nil, ""),
 	}.registry()
 	var err error
 	docPath := filepath.Join(findRepoRoot(), "docs", "api-reference.md")
@@ -264,15 +245,6 @@ func runApigen() error {
 		fmt.Printf("API 客户端代码与参考手册生成完成：%s\n", docPath)
 	}
 	return err
-}
-func newNotify(d *db.DB, cfg *Config, cnt *content.Service, trn *tournaments.Service) *notify.Service {
-	n := notify.NewService(d, cfg.SiteURL, cfg.SigningKey, func() bool {
-		smtp, err := backoffice.NewService(d, nil).WithSiteURL(cfg.SiteURL).WithFieldKey(cfg.FieldEncryptionKey).MailConfig(context.Background(), smtpFrom(cfg))
-		return err == nil && smtp.Host != "" && smtp.FromAddr != ""
-	})
-	n.Register(cnt.AnnounceKind())
-	n.Register(trn.AnnounceKind())
-	return n
 }
 func smtpFrom(cfg *Config) mail.SMTP {
 	port, _ := strconv.Atoi(os.Getenv("SMTP_PORT"))

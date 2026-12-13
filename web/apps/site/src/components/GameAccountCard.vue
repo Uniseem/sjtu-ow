@@ -7,7 +7,7 @@ import type { GameAccount } from "../pending-api"
 
 const props = defineProps<{ account: GameAccount; pending?: boolean }>()
 const page = inject<{ renderedAt?: number }>("page-data", {})
-defineEmits<{ remove: [id: number] }>()
+defineEmits<{ edit: [id: number]; remove: [id: number] }>()
 
 
 // The loader serializes one reference instant for SSR and its hydration. Match
@@ -73,9 +73,9 @@ const labels = {
       </div>
     </dl>
     <div class="c-panel__actions">
-      <a :href="'/me/game-accounts/' + account.id + '/'" class="c-btn c-btn--secondary c-btn--sm">
+      <button type="button" class="c-btn c-btn--secondary c-btn--sm" @click="$emit('edit', account.id)">
         <CIcon name="edit" />编辑
-      </a>
+      </button>
       <form
         method="post"
         :action="'/me/game-accounts/' + account.id + '/delete/'"
