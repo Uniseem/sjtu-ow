@@ -76,12 +76,10 @@ useHead({ title: "活动 · SJTU-OW" })
         <article class="c-feature" data-event-card>
           <div class="c-feature__media">
             <img :src="featuredEvent.image ? imageUrl(featuredEvent.image, 'fill-960x540') : coverPlaceholder(featuredEvent.id, 'tournament')" class="c-feature__img" alt="" width="960" height="540" loading="lazy" decoding="async">
+            <span class="c-feature__badge c-feature__badge--live"><span class="c-live-dot" aria-hidden="true"></span>报名中</span>
           </div>
           <div class="c-feature__body">
             <div>
-              <p class="c-feature__status">
-                <span class="c-feature__badge c-feature__badge--live"><span class="c-live-dot" aria-hidden="true"></span>报名中</span>
-              </p>
               <h3 class="c-feature__title"><SLink :to="eventHref(featuredEvent)" class="c-stretch">{{ featuredEvent.title }}</SLink></h3>
               <p class="c-feature__facts">{{ featuredEvent.sjtuOnly ? "仅限交大同学参与，开放个人报名。" : "开放个人报名，欢迎各段位玩家参加。" }}</p>
             </div>
@@ -92,7 +90,7 @@ useHead({ title: "活动 · SJTU-OW" })
             </dl>
             <div class="c-feature__foot">
               <span class="c-feature__note">个人报名</span>
-              <span class="c-btn c-btn--quiet" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
+              <span class="c-btn c-btn--primary c-btn--sm" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
             </div>
           </div>
         </article>
@@ -103,15 +101,16 @@ useHead({ title: "活动 · SJTU-OW" })
           <article v-for="event in moreEvents" :key="eventHref(event)" class="c-media" data-event-card>
             <div class="c-media__pic">
               <img :src="event.image ? imageUrl(event.image, 'fill-960x540') : coverPlaceholder(event.id, 'tournament')" alt="" width="960" height="540" loading="lazy" decoding="async">
+              <div class="c-media__badges">
+                <span class="c-media__pill" :class="{ 'c-media__pill--primary': event.phase === 'open' || event.phase === 'upcoming' }">{{ phaseLabels[event.phase] }}</span>
+                <span v-if="event.sjtuOnly" class="c-media__pill">仅限交大</span>
+              </div>
             </div>
-            <p class="c-media__meta">
-              <span class="c-tag" :class="{ 'c-tag--accent': event.phase === 'open' || event.phase === 'upcoming' }">{{ phaseLabels[event.phase] }}</span>
-              <span v-if="event.sjtuOnly" class="c-tag">仅限交大</span>
-            </p>
             <h3 class="c-media__title"><SLink :to="eventHref(event)" class="c-stretch">{{ event.title }}</SLink></h3>
             <p class="c-media__summary">{{ event.phase === 'open' ? `报名截止 ${eventDateTime(event.deadline)}` : event.phase === 'upcoming' ? `报名开放 ${eventDateTime(event.opens)}` : (event.sjtuOnly ? '仅限交大校内活动' : '社团公开活动') }}</p>
             <div class="c-event-foot">
               <span class="c-event-foot__time">{{ eventDateTime(event.start) }}</span>
+              <span>{{ event.sjtuOnly ? "仅限交大" : phaseLabels[event.phase] }}</span>
             </div>
           </article>
         </div>

@@ -52,7 +52,7 @@ async function refresh(): Promise<void> {
       <p v-if="error" class="c-notice c-notice--warn" role="status">{{ error }}</p>
       <div :class="page.articles?.length ? 'l-split' : 'flex flex-col gap-12'"><div class="flex min-w-0 flex-col gap-12">
         <section class="c-panel" aria-label="报名"><TournamentActions :page="page" @changed="refresh" /></section>
-        <section v-if="page.body_html" aria-labelledby="t-rules"><SectionHead title="活动说明" heading-id="t-rules" /><div class="c-prose l-prose" v-html="page.body_html" /></section>
+        <section v-if="page.body_html" aria-labelledby="t-rules"><SectionHead title="活动说明" heading-id="t-rules" /><div class="c-panel"><div class="c-prose l-prose" v-html="page.body_html" /></div></section>
         <section v-if="page.pool" aria-labelledby="t-pool"><SectionHead title="报名名单" heading-id="t-pool" />
           <ul v-if="page.pool.entries.length" class="c-roster mt-4" data-pool><li v-for="entry in page.pool.entries" :key="entry.signup_id" class="c-roster__item"><CAvatar :person="{ id: entry.user_id, nickname: entry.nickname, avatar_image_id: entry.avatar_image_id, default_avatar_url: heroAvatarPlaceholder(entry.user_id) }" size="md" /><span class="min-w-0"><span class="c-roster__name" :title="entry.nickname">{{ entry.nickname }}</span><span class="mt-1.5 block"><CRoleIcon :tank="entry.roles.includes('tank')" :damage="entry.roles.includes('damage')" :support="entry.roles.includes('support')" /></span></span></li></ul><p v-else class="mt-4 text-fg-2">还没有人报名。</p>
         </section>

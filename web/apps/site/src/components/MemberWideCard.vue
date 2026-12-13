@@ -37,6 +37,7 @@ watch([avatarSrc, toneKey], syncTone, { flush: "post" })
       >
     </div>
     <div class="c-mcard__wash" aria-hidden="true"></div>
+    <span class="c-mcard__no font-numeric" data-member-number>#{{ String(member.number).padStart(3, "0") }}</span>
     <div class="c-mcard__body">
       <div class="flex flex-col gap-2 min-w-0">
         <div class="flex flex-wrap items-center gap-2 min-w-0">

@@ -84,6 +84,7 @@ onMounted(() => {
               :class="['c-mcard', 'c-mcard--wide', `c-tone-hue-${hue(slotId(sIndex, mIndex))}`]"
               :data-tone="toneAttr('sq', slotId(sIndex, mIndex))"
             >
+              <span class="c-mcard__slot" aria-hidden="true">#{{ String(mIndex + 1).padStart(2, "0") }}</span>
               <div class="c-mcard__media" aria-hidden="true">
                 <img
                   :ref="(el) => bindSlotImg(toneAttr('sq', slotId(sIndex, mIndex)), el)"

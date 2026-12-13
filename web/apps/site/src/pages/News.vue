@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { GetApiPageNewsOut as NewsList } from "@sjtu-ow/api"
 import { computed, inject } from "vue"
-import { useRouter } from "vue-router"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import CPager from "@sjtu-ow/ui/CPager.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -21,12 +20,6 @@ const articles = computed(() => {
 // The old pager keeps the category filter (extra_query without page=).
 const extraQuery = computed(() => (data?.category ? `category=${encodeURIComponent(data.category)}` : ""))
 const intro = computed(() => (list.value.intro_html ?? "").trim())
-const router = useRouter()
-function navTo(to: string, event: MouseEvent): void {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  router.push(to)
-}
 </script>
 <template>
   <main id="main" class="flex-1">
@@ -45,8 +38,8 @@ function navTo(to: string, event: MouseEvent): void {
     <div class="l-container pt-8 pb-16 lg:pt-10 lg:pb-24">
       <!-- Category filter: links, so the list stays a plain GET page (13.7). -->
       <nav class="c-tabs mb-8" aria-label="文章分类">
-        <a href="/news/" :aria-current="!data?.category ? 'page' : undefined" @click="navTo('/news/', $event)">全部</a>
-        <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined" @click="navTo(`/news/?category=${cat.slug}`, $event)">{{ cat.name }}</a>
+        <a href="/news/" :aria-current="!data?.category ? 'page' : undefined">全部</a>
+        <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined">{{ cat.name }}</a>
       </nav>
       <template v-if="articles.length">
         <h2 class="sr-only">文章列表</h2>

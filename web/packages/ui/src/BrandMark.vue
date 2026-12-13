@@ -4,7 +4,7 @@
 <template>
   <a href="/" class="c-brand" aria-label="SJTU-OW 首页">
     <svg class="c-brand__mark" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-      <rect width="36" height="36" rx="4" class="fill-primary" />
+      <rect width="36" height="36" rx="9" class="fill-primary" />
       <g class="stroke-white" stroke-opacity="0.28" stroke-width="2" stroke-linecap="butt">
         <line x1="18" y1="3.2" x2="18" y2="5.4" />
         <line x1="18" y1="30.6" x2="18" y2="32.8" />
