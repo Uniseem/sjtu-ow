@@ -14,8 +14,10 @@ export async function loadTeams() {
   return { title: "战队" }
 }
 
+// 334: no position filter on the page any more (the user); an old
+// /members/?role=… link shows everyone.
 export async function loadMembers(ctx: LoadCtx) {
-  const roster = await getApiMembers(ctx.api, { role: ctx.query.role || undefined })
+  const roster = await getApiMembers(ctx.api)
   return { title: "成员", roster }
 }
 

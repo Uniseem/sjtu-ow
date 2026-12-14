@@ -15,6 +15,7 @@ import (
 	"html/template"
 	"log/slog"
 	"math/big"
+	mrand "math/rand/v2"
 	"net/http"
 	netmail "net/mail"
 	"net/url"
@@ -2485,6 +2486,11 @@ func (s *Service) ShowcaseMembers(ctx context.Context, in ShowcaseInput, now tim
 		}
 		return res, nil
 	})
+	// 334: the whole list in a fresh random order on every request (the
+	// user); a copy, so the cached result keeps its order. Groups keep the
+	// order set in the back office.
+	val.Members = slices.Clone(val.Members)
+	mrand.Shuffle(len(val.Members), func(i, j int) { val.Members[i], val.Members[j] = val.Members[j], val.Members[i] })
 	return &val, err
 }
 func (s *Service) MemberDetail(ctx *app.Ctx, userID int64) (*MemberPage, error) {

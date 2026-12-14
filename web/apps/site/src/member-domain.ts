@@ -42,8 +42,3 @@ export function memberAvatar(member: MemberCard): AvatarPerson {
 export function memberTags(member: MemberCard): string[] {
   return member.titles.length ? member.titles : member.groups
 }
-export function memberFilter(role: string): string {
-  const query = new URLSearchParams()
-  if (role) query.set("role", role)
-  return "/members/" + (query.size ? "?" + query.toString() : "") + "#all-members"
-}

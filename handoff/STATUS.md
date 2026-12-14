@@ -2,14 +2,16 @@
 
 ```yaml
 milestone: 332 正式发版完成——正式站 BeroHost-DE 自 2026-12-14 北京时间 18:44 起运行 332-f65a563（含 313–331 的前台视觉、成员自选名片背景、新错误页、全站 HarmonyOS Sans；schema 39）。
-round: 333-f-even-veil（已完成并推送，自查通过，未部署；正式站仍为 332-f65a563）
-next_frontend: 本地预览 http://127.0.0.1:3000/（后台与保存走 http://127.0.0.1:3001/）与正式站一致；用户 2026-12-14 指示「之后自己处理和优化，自己做决定，不用中途问我」——前台视觉取舍由助手自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy（本轮未动）。
+round: 334-f-members-scroll-proxy（已完成并推送，自查通过，未部署；正式站仍为 332-f65a563，333–334 待用户授权上线）
+next_frontend: 本地预览 http://127.0.0.1:3000/（334 起可直接保存；后台走 http://127.0.0.1:3001/）；用户 2026-12-14 指示「之后自己处理和优化，自己做决定，不用中途问我」——前台视觉取舍由助手自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy（本轮未动）。
 next_backend: 正式站 schema 39（00039_namecard 已执行）。
 updated: 2026-12-14
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**334 本地完成、自查通过（未部署）**。用户反馈保存报「请求体是空的」、要求删成员页位置筛选条并随机排序、单页跳转不在顶端：本地独立 SSR 转发 `/api/*` 丢了请求体（正式站经 Caddy 不受影响），改为带体转发并加测试；成员页去掉筛选条，「全部成员」服务端每次随机打乱（分组顺序不变）；路由加 `scrollBehavior`（新页顶端、后退恢复、锚点让开顶栏）。Web/Go 整组、三处变异、浏览器实测通过。见 [334 报告](rounds/334-f-members-scroll-proxy/report.md)。
 
 **333 本地完成、自查通过（未部署）**。用户指着正式站栏目页头：「这种地方，不要用左右的渐变」。文字压在美术图上的地方（栏目/文章/活动/成员主页页头、成员名片）改为整图均匀压暗 + 柔和文字阴影，去掉左右与向下渐隐；守护测试禁止左右方向渐变。`pnpm test`、`browser-check.mjs`、设计检测通过。见 [333 报告](rounds/333-f-even-veil/report.md)。
 
@@ -261,14 +263,14 @@ blocked_on: 公网真实账号第三方授权未代做
 
 ## 最近轮次
 
+**334（2026-12-14，已完成未部署）**：本地预览保存「请求体是空的」修复、成员页删筛选条并随机排序、单页跳转回到顶端；Web/Go 整组与浏览器实测通过。见 [334 报告](rounds/334-f-members-scroll-proxy/report.md)。
+
 **333（2026-12-14，已完成未部署）**：图上文字去掉左右渐变，改为均匀压暗；Web 整组、真浏览器与设计检测通过。见 [333 报告](rounds/333-f-even-veil/report.md)。
 
 **332（2026-12-14，已部署）**：313–331 前台改动与迁移 00039 发布到 BeroHost-DE，正式站运行 332-f65a563；备份、镜像核对、worker 接管、数据完整性与公网复验通过。见 [332 报告](rounds/332-release-328-331/report.md)。
-
-**331（2026-12-14，已完成未部署）**：HarmonyOS Sans 全部 7 档字重收录，中英文同档同字重；Web 整组、真浏览器与字重加载实测通过。见 [331 报告](rounds/331-f-harmonyos-full/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [330 摘要](archive/status-recent-330.md)、[329 摘要](archive/status-recent-329.md)、[328 摘要](archive/status-recent-328.md)、[327 摘要](archive/status-recent-327.md)、[326 摘要](archive/status-recent-326.md)、[325 摘要](archive/status-recent-325.md)、[316 摘要](archive/status-recent-316.md)、[315 摘要](archive/status-recent-315.md)、[314 摘要](archive/status-recent-314.md)、[313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 [331 摘要](archive/status-recent-331.md)、[330 摘要](archive/status-recent-330.md)、[329 摘要](archive/status-recent-329.md)、[328 摘要](archive/status-recent-328.md)、[327 摘要](archive/status-recent-327.md)、[326 摘要](archive/status-recent-326.md)、[325 摘要](archive/status-recent-325.md)、[316 摘要](archive/status-recent-316.md)、[315 摘要](archive/status-recent-315.md)、[314 摘要](archive/status-recent-314.md)、[313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。

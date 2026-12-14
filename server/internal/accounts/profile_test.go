@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -279,5 +280,36 @@ func TestNamecardChoiceIsValidatedAndShownOnTheCards(t *testing.T) {
 	}
 	if len(NamecardBanners) != 41 || ValidNamecard("Tracer") || ValidNamecard("tracer ") {
 		t.Fatalf("the list is the 41 lower-case slugs, exact match only")
+	}
+}
+
+// 334: the member wall comes in a fresh random order on every request, the
+// same people each time; groups keep the order set in the back office.
+func TestShowcaseMembersComeInRandomOrder(t *testing.T) {
+	e := newEnv(t)
+	t0 := e.clk.Now()
+	for i := 1; i <= 8; i++ {
+		ts := db.FormatUTC(t0.Add(time.Duration(i) * time.Minute))
+		_ = e.d.ExecTx(context.Background(), `INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,created_at,updated_at) VALUES (?,?,?,'h',?,1,?,?,?,1,?,?)`,
+			i, fmt.Sprintf("r%d@sjtu.example", i), fmt.Sprintf("r%d@sjtu.example", i), fmt.Sprintf("成员%d", i), ts, ts, ts, ts, ts)
+	}
+	orders := map[string]bool{}
+	for range 25 {
+		wall, err := e.svc.ShowcaseMembers(context.Background(), ShowcaseInput{}, t0)
+		if err != nil || len(wall.Members) != 8 {
+			t.Fatalf("wall=%+v err=%v", wall, err)
+		}
+		ids := make([]int64, 0, 8)
+		for _, m := range wall.Members {
+			ids = append(ids, m.UserID)
+		}
+		orders[fmt.Sprint(ids)] = true
+		slices.Sort(ids)
+		if fmt.Sprint(ids) != "[1 2 3 4 5 6 7 8]" {
+			t.Fatalf("the same eight people every time, got %v", ids)
+		}
+	}
+	if len(orders) < 2 {
+		t.Fatalf("25 requests all came in one order: %v", orders)
 	}
 }

@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import { render, type Rendered, type RenderOpts } from "./src/entry-server"
 import { assetsForPage, assetsFromManifest, type Assets, type ManifestEntry, type SSRManifest } from "./assets"
 import { ERROR_CSS, errorDocument, type ErrorStatus } from "./src/error-page"
+import { forwardApi } from "./forward-api"
 
 export { assetsForPage, assetsFromManifest, type Assets } from "./assets"
 
@@ -255,18 +256,7 @@ if (isMain) {
   createServer((req, res) => {
     if (serveStatic(req, res, dist)) return
     if (req.url?.startsWith("/api/")) {
-      fetch(apiBase + req.url, {
-        method: req.method,
-        headers: req.headers as HeadersInit,
-      }).then(async (apiRes) => {
-        const h: Record<string, string> = {}
-        apiRes.headers.forEach((v, k) => { h[k] = v })
-        res.writeHead(apiRes.status, h)
-        res.end(Buffer.from(await apiRes.arrayBuffer()))
-      }).catch(() => {
-        res.writeHead(502)
-        res.end()
-      })
+      forwardApi(req, res, apiBase)
       return
     }
     const headers = {

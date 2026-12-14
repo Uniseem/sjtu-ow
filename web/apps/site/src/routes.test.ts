@@ -72,3 +72,17 @@ test("admin pages resolve cleanly", () => {
   }
 })
 
+
+// 334: a new page starts at the top; back/forward return; #anchors land
+// below the floating bar.
+test("page changes scroll to the top, back returns, anchors clear the bar", async () => {
+  const { scrollFor, createSiteRouter } = await import("./router")
+  const at = (fullPath: string) => {
+    const route = createSiteRouter(true).resolve(fullPath)
+    return route as unknown as Parameters<typeof scrollFor>[0]
+  }
+  expect(scrollFor(at("/members/1/"), at("/members/"), null)).toEqual({ top: 0 })
+  expect(scrollFor(at("/news/?category=notice"), at("/news/"), null)).toEqual({ top: 0 })
+  expect(scrollFor(at("/members/"), at("/members/1/"), { left: 0, top: 1200 })).toEqual({ left: 0, top: 1200 })
+  expect(scrollFor(at("/me/#game-accounts"), at("/"), null)).toEqual({ el: "#game-accounts", top: 96 })
+})

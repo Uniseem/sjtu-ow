@@ -1,4 +1,4 @@
-import { createMemoryHistory, createRouter, createWebHistory } from "vue-router"
+import { createMemoryHistory, createRouter, createWebHistory, type RouteLocationNormalized, type RouterScrollBehavior } from "vue-router"
 import { loadHome, loadTeams } from "./section-loaders"
 import { PAGES } from "./routes"
 import type { Requester } from "@sjtu-ow/api"
@@ -53,9 +53,21 @@ declare module "vue-router" {
   }
 }
 
+// Where the window goes after a page change (334: a member's page opened
+// halfway down, where the list had been scrolled to). Back and forward return
+// to where the reader was; an #anchor lands below the floating bar; any
+// other change starts at the top. The page's data is in before the change is
+// confirmed, so the new page is painted when this runs.
+export const scrollFor: RouterScrollBehavior = (to: RouteLocationNormalized, _from, saved) => {
+  if (saved) return saved
+  if (to.hash) return { el: to.hash, top: 96 }
+  return { top: 0 }
+}
+
 export function createSiteRouter(ssr: boolean) {
   return createRouter({
     history: ssr ? createMemoryHistory() : createWebHistory(),
+    scrollBehavior: ssr ? undefined : scrollFor,
     routes: [
       { path: "/", component: () => import("./pages/Home.vue"), meta: { load: loadHome, earlyLoad: true } },
       { path: "/teams/", component: () => import("./pages/Teams.vue"), meta: { load: loadTeams, earlyLoad: true } },

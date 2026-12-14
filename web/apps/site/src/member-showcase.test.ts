@@ -123,11 +123,11 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toContain('aria-label="成员分组"')
     // 326: the game's name card — official hero banner, framed icon, and per
     // position the official role icon with its official tier emblem.
-    expect(html).toContain('<ol class="c-namecards">')
+    expect(html).toContain('<ul class="c-namecards">')
     expect(html).toContain('class="c-namecard c-namecard--list"')
     expect(html).toMatch(/class="c-namecard__art" src="\/assets\/ow\/banners\/[a-z]+-1200\.webp"/)
     expect(html).toContain("/media/r/99/fill-288x288.webp")
-    const cards = html.slice(html.indexOf('<ol class="c-namecards">'))
+    const cards = html.slice(html.indexOf('<ul class="c-namecards">'))
     expect(cards).toContain('class="c-roleicon c-roleicon--tank"')
     expect(cards).toContain('class="c-roleicon c-roleicon--support"')
     // Damage is not one of their positions: no icon on the card.
@@ -139,7 +139,7 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toMatch(/\sstyle=/)
   })
 
-  test("renders group name cards unfiltered and only the list while filtering", async () => {
+  test("renders group name cards and the whole list; no position filter (334)", async () => {
     const card = makeMemberCard({ user_id: 3, groups: ["运营组"], titles: ["社长", "赛事"] })
     const section = { id: 1, name: "运营组", description: "负责日常运维", entries: [{ titles: ["社长"], member: card }] }
     const unfiltered = await renderPath("/members/", {
@@ -155,14 +155,16 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toContain("按加入先后编号")
     expect(html).not.toContain("c-pagehead__meta")
 
-    const filtered = await renderPath("/members/?role=support", {
-      "/api/members?role=support": { banner_image_id: null, sections: [section], members: [card], total: 1, role: "support", filtering: true } satisfies GetApiMembersOut,
-    })
-    const fHtml = mainOf(filtered.body)
-    expect(fHtml).not.toContain('aria-label="成员分组"')
-    expect(fHtml).not.toContain("c-namecard--group")
-    expect(fHtml).toContain("c-namecard--list")
-    expect(fHtml).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
+    // 334: the position filter is gone (the user); an old ?role= link asks
+    // Go for everyone (the stub has no ?role= address) and shows it all.
+    expect(html).not.toContain("data-member-filter")
+    expect(html).not.toContain("按常用位置筛选")
+    const oldLink = mainOf((await renderPath("/members/?role=support", {
+      "/api/members": { banner_image_id: null, sections: [section], members: [card], total: 1, role: "", filtering: false } satisfies GetApiMembersOut,
+    })).body)
+    expect(oldLink).toContain("c-namecard--group")
+    expect(oldLink).toContain('<ul class="c-namecards">')
+    expect(oldLink).not.toContain("data-member-filter")
   })
 
   test("a chosen name card background shows on the wall and the member page; an unknown one falls back (328)", async () => {
