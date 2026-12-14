@@ -5,17 +5,16 @@ import AccountArea from "./AccountArea.vue"
 import BrandMark from "./BrandMark.vue"
 import CIcon from "./CIcon.vue"
 import SLink from "./SLink.vue"
-import ThemeMenu from "./ThemeMenu.vue"
 
-// The masthead (design 13.3): brand, main nav, the search box that joins
-// from 1280px, the colour mode menu, the account area, and on phones the
-// drawer. The loadbar rides along its lower edge.
+// The masthead (design-next 325): a light bar floating 12px below the top
+// of the window, as on the Overwatch site — brand, main nav, the account
+// area, and on phones the drawer. The loadbar rides along its lower edge.
 const route = useRoute()
 const current = () => sectionOf(route.path)
 </script>
 <template>
   <header class="c-masthead">
-    <div class="l-container c-masthead__bar">
+    <div class="c-masthead__bar">
       <BrandMark />
       <nav class="c-nav font-nav" aria-label="主导航">
         <SLink v-for="item in NAV" :key="item.to" :to="item.to" :current="current() === item.section">
@@ -23,10 +22,9 @@ const current = () => sectionOf(route.path)
         </SLink>
       </nav>
       <div class="c-masthead__end">
-        <ThemeMenu variant="bar" />
         <div class="c-account"><AccountArea /></div>
         <details class="c-drawer lg:hidden">
-          <summary class="c-iconbtn -mr-2.5" aria-label="导航菜单">
+          <summary class="c-iconbtn" aria-label="导航菜单">
             <span class="c-drawer__open"><CIcon name="menu" class="size-6" /></span>
             <span class="c-drawer__close"><CIcon name="close" class="size-6" /></span>
           </summary>
@@ -36,16 +34,15 @@ const current = () => sectionOf(route.path)
                 {{ item.label }}
               </SLink>
             </nav>
-            <ThemeMenu variant="drawer" />
-            <nav class="mt-6 grid grid-cols-2 gap-x-6 border-t border-line pt-4 font-nav" aria-label="更多">
-              <a href="/me/" class="flex min-h-11 items-center text-fg-2">个人中心</a>
-              <a href="/about/" class="flex min-h-11 items-center text-fg-2">关于我们</a>
-              <a href="/privacy/" class="flex min-h-11 items-center text-fg-2">隐私政策</a>
+            <nav class="c-drawer__more font-nav" aria-label="更多">
+              <a href="/me/">个人中心</a>
+              <a href="/about/">关于我们</a>
+              <a href="/privacy/">隐私政策</a>
             </nav>
           </div>
         </details>
       </div>
+      <div class="c-loadbar" aria-hidden="true"></div>
     </div>
-    <div class="c-loadbar" aria-hidden="true"></div>
   </header>
 </template>

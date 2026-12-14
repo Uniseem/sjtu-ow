@@ -31,6 +31,8 @@ web/packages/styles/dist/
 web/apps/site/dist/
 web/apps/admin/dist/
 web/apps/site/screenshot-home.png
+# Impeccable design-skill working files (briefs, review captures)
+.impeccable/
 
 # Environment
 .env

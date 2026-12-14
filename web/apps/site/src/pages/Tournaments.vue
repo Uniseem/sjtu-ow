@@ -66,46 +66,50 @@ useHead({ title: "活动 · SJTU-OW" })
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--picture">
+    <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="tournaments" :image-id="data.tournaments?.banner_image_id" />
       <div class="l-container"><h1>活动</h1></div>
+      <div v-if="!featuredEvent" class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
-    <div class="l-container flex flex-col gap-12 pt-8 pb-16 lg:pt-10">
-      <section v-if="featuredEvent" aria-labelledby="phase-open" data-phase="open">
-        <div class="c-sectionhead"><h2 id="phase-open">报名中</h2></div>
+    <section v-if="featuredEvent" class="l-stage is-night pt-2 lg:pt-4" aria-labelledby="phase-open" data-phase="open">
+      <div class="l-container">
+        <h2 id="phase-open" class="sr-only">报名中</h2>
         <article class="c-feature" data-event-card>
           <div class="c-feature__media">
             <img :src="featuredEvent.image ? imageUrl(featuredEvent.image, 'fill-960x540') : coverPlaceholder(featuredEvent.id, 'tournament')" class="c-feature__img" alt="" width="960" height="540" loading="lazy" decoding="async">
-            <span class="c-feature__badge c-feature__badge--live"><span class="c-live-dot" aria-hidden="true"></span>报名中</span>
+            <span class="c-feature__badge c-plate c-plate--live">报名中</span>
           </div>
           <div class="c-feature__body">
-            <div>
-              <h3 class="c-feature__title"><SLink :to="eventHref(featuredEvent)" class="c-stretch">{{ featuredEvent.title }}</SLink></h3>
-            </div>
+            <h3 class="c-feature__title"><SLink :to="eventHref(featuredEvent)" class="c-stretch">{{ featuredEvent.title }}</SLink></h3>
             <dl class="c-feature__metrics">
               <div><dt>活动时间</dt><dd>{{ eventDateTime(featuredEvent.start, true) }}</dd></div>
               <div><dt>报名截止</dt><dd>{{ eventDateTime(featuredEvent.deadline) }}</dd></div>
               <div><dt>参加条件</dt><dd class="is-accent">{{ featuredEvent.sjtuOnly ? "仅限交大" : "不限学校" }}</dd></div>
             </dl>
             <div class="c-feature__foot">
-              <span class="c-btn c-btn--primary c-btn--sm" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
+              <span class="c-btn c-btn--primary" aria-hidden="true">查看详情<CIcon name="arrow-right" /></span>
             </div>
           </div>
         </article>
-      </section>
+      </div>
+      <div class="c-seam c-seam--down" aria-hidden="true"></div>
+    </section>
+    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
       <section v-if="moreEvents.length" aria-labelledby="phase-more" data-phase="more">
-        <div class="c-sectionhead"><h2 id="phase-more">近期与往期活动</h2></div>
+        <div class="c-sectionhead c-sectionhead--stage"><h2 id="phase-more">近期与往期活动</h2></div>
         <div class="c-media-grid c-media-grid--3">
           <article v-for="event in moreEvents" :key="eventHref(event)" class="c-media" data-event-card>
             <div class="c-media__pic">
               <img :src="event.image ? imageUrl(event.image, 'fill-960x540') : coverPlaceholder(event.id, 'tournament')" alt="" width="960" height="540" loading="lazy" decoding="async">
               <div class="c-media__badges">
-                <span class="c-media__pill" :class="{ 'c-media__pill--primary': event.phase === 'open' || event.phase === 'upcoming' }">{{ phaseLabels[event.phase] }}</span>
-                <span v-if="event.sjtuOnly" class="c-media__pill">仅限交大</span>
-                <span v-if="event.start" class="c-media__pill ml-auto font-numeric">{{ eventDateTime(event.start) }}</span>
+                <span class="c-plate" :class="{ 'c-plate--live': event.phase === 'open' }">{{ phaseLabels[event.phase] }}</span>
               </div>
             </div>
             <h3 class="c-media__title"><SLink :to="eventHref(event)" class="c-stretch">{{ event.title }}</SLink></h3>
+            <p class="c-media__meta">
+              <span v-if="event.sjtuOnly" class="c-tag">仅限交大</span>
+              <span v-if="event.start" class="c-media__when">{{ eventDateTime(event.start) }}</span>
+            </p>
           </article>
         </div>
       </section>

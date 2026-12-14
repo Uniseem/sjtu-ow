@@ -97,7 +97,9 @@ test("the shell has no executable inline script and escapes state", async () => 
   expect(out.headers.vary).toBe("Cookie")
   expect(out.body).not.toContain('style="')
   expect(out.body.match(/charset/g)).toHaveLength(1)
-  expect(out.body.indexOf('src="/theme.js"')).toBeLessThan(out.body.indexOf("charset"))
+  // 325: one front-site palette; the colour-mode script is the back office's only.
+  expect(out.body).toContain('<html lang="zh-Hans" class="ow-front" data-theme="light">')
+  expect(out.body).not.toContain('src="/theme.js"')
   expect(out.body).toContain('src="/assets/entry-x.js"')
   expect(out.body).toContain('rel="stylesheet" href="/assets/entry-x.css"')
   expect(out.body).not.toContain("/src/entry-client.ts")

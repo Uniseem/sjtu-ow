@@ -99,10 +99,11 @@ export function coverPlaceholder(id: number, kind: "article" | "tournament" = "a
   return `/assets/ow/posters/poster-${String(slot).padStart(2, "0")}.webp`
 }
 
-export const SECTION_PICTURES: Record<Section, { light: string; dark: string }> = {
-  home: { light: "section-home-light.svg", dark: "cover-02.svg" },
-  news: { light: "section-news-light.svg", dark: "cover-20.svg" },
-  tournaments: { light: "section-tournaments-light.svg", dark: "cover-07.svg" },
-  teams: { light: "section-teams-light.svg", dark: "cover-01.svg" },
-  members: { light: "section-members-light.svg", dark: "cover-33.svg" },
-}
+// 325: the home page's default first viewport, the Overwatch site's own
+// heroes line-up (THIRD_PARTY_NOTICES). Section heads have no default picture.
+export const HOME_KEY_ART = {
+  src: "/assets/ow/key-art/heroes-lineup-2400.webp",
+  srcset: "/assets/ow/key-art/heroes-lineup-1280.webp 1280w, /assets/ow/key-art/heroes-lineup-2400.webp 2400w",
+  width: 2400,
+  height: 1108,
+} as const

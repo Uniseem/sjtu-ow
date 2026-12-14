@@ -95,7 +95,8 @@ test("the guards see what they should (each rule catches a known case)", () => {
   expect(unknownClasses('<template><p class="c-notice c-notice--err"></p></template>')).toEqual(["c-notice--err"])
   expect(unknownClasses('<template><p class="c-notice c-notice--error c-crumbs__sep"></p></template>')).toEqual([])
   expect(unknownClasses('<template><span :class="`c-hue-${n}`"></span></template>')).toEqual([])
-  expect(unknownClasses('<template><img class="c-pagehead__img c-scene c-scene--light"></template>')).toEqual([])
+  expect(unknownClasses('<template><img class="c-pagehead__img c-seam c-seam--down"></template>')).toEqual([])
+  expect(unknownClasses('<template><span class="c-seam c-seam--sideways"></span></template>')).toEqual(["c-seam--sideways"])
   expect(rules["any type"]("pages/Teams.vue")).toBe(false)
 })
 

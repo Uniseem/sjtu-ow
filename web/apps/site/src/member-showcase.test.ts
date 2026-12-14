@@ -186,7 +186,9 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     const html = mainOf(res.body)
     expect(html).not.toContain('aria-label="成员分组"')
     expect(html).toContain("c-mgrid c-mgrid--wide")
-    expect(html).toContain("c-mcard c-mcard--wide c-tone-hue-")
+    // 325: the Overwatch-site hero card, no tone wash and no #number.
+    expect(html).toContain('class="c-mcard c-mcard--wide"')
+    expect(html).not.toContain("c-mcard__no")
     expect(html).toContain("坦克")
     expect(html).toContain("支援")
     expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("钻石 1")
@@ -202,7 +204,8 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     const html = mainOf(unfiltered.body)
     expect(html).not.toContain('aria-label="成员分组"')
     expect(html).toContain("c-mgrid c-mgrid--poster")
-    expect(html).toContain("c-mcard c-mcard--poster c-tone-hue-")
+    expect(html).toContain('class="c-mcard c-mcard--poster"')
+    expect(html).toContain('<span class="c-mcard__tag">社长</span>')
     expect(html).not.toContain("按加入先后编号")
     expect(html).not.toContain("c-pagehead__meta")
 

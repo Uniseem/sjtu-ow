@@ -25,9 +25,8 @@ export function createApp(ssr: boolean) {
     meta: [
       { charset: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      // The browser bar takes the masthead's colour; theme.js repaints both.
-      { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#171a20", media: "(prefers-color-scheme: dark)" },
+      // The front site has one palette (design-next 325): the bar takes the night stage.
+      { name: "theme-color", content: "#151c2e" },
     ],
   })
   app.use(router)

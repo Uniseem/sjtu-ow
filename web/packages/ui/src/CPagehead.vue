@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { SECTION_PICTURES, type Section } from "@sjtu-ow/shared/pictures"
+import { HOME_KEY_ART, type Section } from "@sjtu-ow/shared/pictures"
+// 325: an uploaded banner when the back office set one; otherwise the home
+// page shows the heroes key art and the section heads stay a plain night stage.
 withDefaults(defineProps<{ section: Section; imageId?: number | null; imageClass?: string }>(), { imageClass: "c-pagehead__img" })
 </script>
 <template>
   <img v-if="imageId" :class="imageClass" :src="imageUrl(imageId, section === 'home' ? 'fill-2400x1350' : 'fill-2400x640')" alt="" :width="2400" :height="section === 'home' ? 1350 : 640">
-  <template v-else>
-    <img v-for="mode in (['light', 'dark'] as const)" :key="mode" :class="[imageClass, 'c-scene', mode === 'light' ? 'c-scene--light' : 'c-scene--dark']" :src="`/static/img/placeholders/${SECTION_PICTURES[section][mode]}`" alt="" :width="2400" :height="section === 'home' ? 1350 : 640">
-  </template>
+  <img v-else-if="section === 'home'" :class="imageClass" :src="HOME_KEY_ART.src" :srcset="HOME_KEY_ART.srcset" sizes="100vw" alt="" :width="HOME_KEY_ART.width" :height="HOME_KEY_ART.height" fetchpriority="high">
 </template>

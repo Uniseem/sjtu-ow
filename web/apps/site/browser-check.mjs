@@ -1,8 +1,8 @@
 // Drives headless Chromium over the DevTools protocol (Node's built-in
 // WebSocket, no extra packages) against a production build of the site and
 // reports what 12-architecture 6.2/6.9/6.10 promise: hydration works,
-// nothing is blocked by the strict CSP, client navigation works, the theme
-// menu and the context menu behave, and with no script the banner shows up
+// nothing is blocked by the strict CSP, client navigation works, the front
+// site keeps its one palette (325), the context menu behaves, and with no script the banner shows up
 // after 8 s. The API is a stub: /api/session says visitor — this checks the
 // front end, not the API.
 //
@@ -220,7 +220,7 @@ async function main() {
     account: [...document.querySelectorAll(".c-account a")].map((a) => a.textContent.trim()),
     stylesheet: !!document.querySelector('link[rel="stylesheet"]'),
     entryScript: document.querySelector("script[type=module]")?.getAttribute("src"),
-    themeHidden: document.querySelector(".c-theme")?.hasAttribute("hidden"),
+    themeMenu: !!document.querySelector(".c-theme"),
     banner: !!document.querySelector(".c-nojs"),
     replaced: window.__ssrReplaced,
   })`)
@@ -232,7 +232,7 @@ async function main() {
   if (home.account.join(",") !== "登录,注册") fail("账号区", home)
   if (!/\/assets\/.*\.js$/.test(home.entryScript ?? "")) fail("入口脚本不是构建产物", home)
   if (!home.stylesheet) fail("没有样式表", home)
-  if (home.themeHidden !== false) fail("主题菜单没有在激活后出现", home)
+  if (home.themeMenu !== false) fail("前台不应再有颜色模式菜单（325）", home)
   const homeMessages = noted().filter((line) => !/favicon/i.test(line))
   if (homeMessages.length) fail("首页报错/CSP 违规", homeMessages)
 
@@ -277,27 +277,22 @@ async function main() {
   const navMessages = noted().filter((line) => !/favicon/i.test(line))
   if (navMessages.length) fail("换页报错", navMessages)
 
-  // 4. the theme menu: pick 深色, then back to 跟随系统
-  const theme = await evaluate(`(async () => {
-    const menu = document.querySelector("details.c-theme");
-    menu.open = true;
-    const dark = [...menu.querySelectorAll("button")].find((b) => b.textContent.trim() === "深色");
-    dark.click();
-    await new Promise((r) => setTimeout(r, 400));
-    const picked = {
-      attr: document.documentElement.getAttribute("data-theme"),
-      stored: localStorage.getItem("ow-theme"),
-      pressed: dark.getAttribute("aria-pressed"),
-      closed: !menu.open,
-    };
-    menu.open = true;
-    const system = [...menu.querySelectorAll("button")].find((b) => b.textContent.trim() === "跟随系统");
-    system.click();
-    await new Promise((r) => setTimeout(r, 400));
-    return { ...picked, back: { attr: document.documentElement.getAttribute("data-theme"), stored: localStorage.getItem("ow-theme"), pressed: system.getAttribute("aria-pressed") } };
-  })()`)
-  if (theme.attr !== "dark" || theme.stored !== "dark" || theme.pressed !== "true" || theme.closed !== true) fail("主题选择", theme)
-  if (theme.back.attr !== null || theme.back.stored !== null || theme.back.pressed !== "true") fail("主题恢复系统", theme)
+  // 4. one palette (325): a dark system and a 深色 left by the back office
+  // (same ow-theme key) must not turn the front site dark.
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] })
+  await evaluate(`localStorage.setItem("ow-theme", "dark")`)
+  await go("/")
+  const palette = await evaluate(`({
+    attr: document.documentElement.getAttribute("data-theme"),
+    front: document.documentElement.classList.contains("ow-front"),
+    ground: getComputedStyle(document.body).backgroundColor,
+    bar: getComputedStyle(document.querySelector(".c-masthead__bar")).backgroundColor,
+  })`)
+  await evaluate(`localStorage.removeItem("ow-theme")`)
+  await send("Emulation.setEmulatedMedia", { features: [] })
+  if (palette.attr !== "light" || !palette.front || palette.ground !== "rgb(237, 240, 245)" || palette.bar !== "rgb(245, 247, 250)") fail("前台色板被深色模式改变", palette)
+  const paletteMessages = noted().filter((line) => !/favicon/i.test(line))
+  if (paletteMessages.length) fail("深色系统下首页报错", paletteMessages)
 
   // 5. the context menu on a link, closed by Escape
   const ctx = await evaluate(`(async () => {

@@ -22,23 +22,20 @@ const extraQuery = computed(() => (data?.category ? `category=${encodeURICompone
 </script>
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--picture">
+    <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="news" />
       <div class="l-container">
-        <div class="c-pagehead__row">
-          <div>
-            <h1>{{ data?.title ?? "新闻" }}</h1>
-          </div>
-        </div>
+        <h1>{{ data?.title ?? "新闻" }}</h1>
+        <!-- Category filter: links, so the list stays a plain GET page (13.7). -->
+        <nav class="c-tabs" aria-label="文章分类">
+          <a href="/news/" :aria-current="!data?.category ? 'page' : undefined">全部</a>
+          <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined">{{ cat.name }}</a>
+        </nav>
       </div>
+      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
 
-    <div class="l-container pt-8 pb-16 lg:pt-10 lg:pb-24">
-      <!-- Category filter: links, so the list stays a plain GET page (13.7). -->
-      <nav class="c-tabs mb-8" aria-label="文章分类">
-        <a href="/news/" :aria-current="!data?.category ? 'page' : undefined">全部</a>
-        <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined">{{ cat.name }}</a>
-      </nav>
+    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
       <template v-if="articles.length">
         <h2 class="sr-only">文章列表</h2>
         <div class="c-media-grid c-media-grid--3">

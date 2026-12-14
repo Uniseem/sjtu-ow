@@ -3,7 +3,7 @@ import { renderToString } from "vue/server-renderer"
 import { expect, test } from "vitest"
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { resolve } from "node:path"
-import { coverPlaceholder, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, TACTICAL_COVER_COUNT } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, TACTICAL_COVER_COUNT } from "@sjtu-ow/shared/pictures"
 import { ICONS } from "./icons"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -65,6 +65,13 @@ for (const [i, fixture] of fixtures.entries()) {
       if (!tournament.cover_image_id && !tournament.default_cover_image_id) {
         expected = expected.replace(/\/static\/img\/placeholders\/cover-\d+\.svg/, coverPlaceholder(tournament.id, "tournament"))
       }
+    }
+    // 325: section heads have no default scene (a plain night stage); the home
+    // page's default is the heroes key art (design-next 325).
+    if (fixture.component === "CPagehead" && !fixture.props.imageId) {
+      expected = fixture.props.section === "home"
+        ? `<img class="c-pagehead__img" src="${HOME_KEY_ART.src}" srcset="${HOME_KEY_ART.srcset}" sizes="100vw" alt="" width="2400" height="1108" fetchpriority="high">`
+        : ""
     }
     // 315: MeLayout waiting-letters reminder removed; strip legacy waiting prop & banner from fixture.
     let props = fixture.props

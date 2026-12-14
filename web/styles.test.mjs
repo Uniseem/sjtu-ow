@@ -48,9 +48,12 @@ test("dark values follow the visitor or the system, not a raw media query", () =
   assert.match(flat, new RegExp(chosen + darkBg));
 });
 
-test("decorative images use the fixed /static/img addresses", () => {
+test("decorative images use fixed absolute addresses", () => {
   assert.equal(css.includes('url("../img/'), false);
-  assert.ok(compiled.includes("/static/img/placeholders/ridge.svg"));
+  // 325: the ridge silhouette is gone; any picture the stylesheet still names
+  // is an absolute address or inline data, never a path relative to the CSS.
+  const pictures = [...compiled.matchAll(/url\(\s*["']?([^"')]+\.(?:svg|png|webp|jpe?g))["']?\s*\)/g)].map((m) => m[1]);
+  assert.deepEqual(pictures.filter((src) => !/^(?:\/static\/img\/|\/assets\/|data:)/.test(src)), []);
 });
 
 test("the stylesheet does not load daisyUI", () => {

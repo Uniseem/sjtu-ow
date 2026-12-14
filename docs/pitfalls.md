@@ -86,3 +86,5 @@
 - **转给上游的访客 IP 用 `{client_ip}`，不用 `{remote_host}`**（263）：正式站前面有用户的反代，`{remote_host}` 是反代的地址，Go 的限流和失败锁就成了全站共用一个计数。`{client_ip}` 认全局的 `trusted_proxies`
 - **「200 OK」不等于页面对**（261）：260 拿「公网实测渲染 200」当验收，文章页 404、半数页面只有标题都没发现。前台的完成要和旧站对拍（`docs/frontend-migration.md` 第 9 节）
 - **`page-data` 在 SPA 换页时先删旧键再填新值**（275）：`entry-client` 的换页是「删掉上一页的键、assign 新页的键」，旧页面组件在卸载前会重渲染，直接读键的 computed 会撞上 undefined（browser-check 抓到过 `reading 'stats'`）。页面的 inject 一律可空、computed 全程可选链或空形状兜底（`StandardPage.vue` 是写法样板）；守卫是 `browser-check.mjs` 的换页序列，改了页面数据读取就跑它
+- **Vue SSR 会把 `:class` 对象里的类排在静态 `class` 前面**（325）：`<span class="a b" :class="{ c: ok }">` 服务端输出的是 `class="c a b"`，`toContain('a b c')` 这种按书写顺序的断言会红。断言单个类或用先行断言的正则（`/class="(?=[^"]*\ba\b)(?=[^"]*\bc\b)[^"]*"/`）
+- **前台固定色板别只靠 `data-theme`**（325）：前台和后台共用 `site.css` 和 `localStorage` 的 `ow-theme`，在后台选了深色、或系统是深色时，旧的深色变体会落到前台。前台色板写在 `:root.ow-front`（特异度和深色变体相同，靠排在它后面生效，别把它挪到深色块前面），外壳同时固定 `data-theme="light"` 并不再加载 `theme.js`；`browser-check.mjs` 第 4 步在系统深色 + `ow-theme=dark` 下断言底色不变，拆掉 `ow-front` 会红

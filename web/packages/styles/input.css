@@ -172,6 +172,66 @@
   }
 }
 
+/* Front site (design-next 325): one palette measured from the Overwatch site,
+   no colour modes. server.ts marks the site's <html> with .ow-front and
+   data-theme="light", so the dark variant above never applies there; the
+   back office keeps the @theme values and its own mode switch. Light steel
+   is the default stage; .is-night and the night bands take the navy stage. */
+:root.ow-front {
+  color-scheme: light;
+  --color-bg: #edf0f5;
+  --color-surface: #ffffff;
+  --color-surface-2: #e2e7ef;
+  --color-line: #d2d8e3;
+  --color-control: #6a7590;
+  --color-fg: #1d253a;
+  --color-fg-2: #404b66;
+  --color-fg-3: #58637d;
+  --color-primary: #a2352f;
+  --color-primary-hover: #8a2b26;
+  --color-primary-text: #9a302a;
+  --color-primary-soft: #f2dedb;
+  --color-on-primary-soft: #6f201b;
+  --color-accent: #f7b538;
+  --color-accent-text: #7a5200;
+  --color-accent-display: #7a5200;
+  --color-accent-soft: #fbedc8;
+  --color-on-accent-soft: #5c3d00;
+  --color-toast: #1d253a;
+  --color-night: #151c2e;
+  --color-night-2: #27314d;
+  --color-night-surface: #1e2740;
+  --color-night-line: #33405f;
+  --color-night-control: #7d89a6;
+  --color-night-fg: #f2f4f8;
+  --color-night-fg-2: #c4cbda;
+  --color-night-fg-3: #9aa4bb;
+  --color-night-accent: #b23a33;
+  --color-night-primary-text: #f2a39a;
+  --color-night-primary-soft: #3a2230;
+  --color-night-on-primary-soft: #fbd1cc;
+  --color-night-accent-soft: #3a3320;
+  --color-night-on-accent-soft: #fde3a7;
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --shadow-card: 0 2px 10px rgb(16 24 40 / 0.08);
+  --shadow-card-hover: 0 2px 10px rgb(16 24 40 / 0.08);
+  --shadow-float: 0 10px 28px -10px rgb(13 18 32 / 0.38);
+  /* The masthead floats 12px (8px on phones) below the window's top. */
+  --masthead-h: 4.5rem;
+  --ow-yellow: #f7b538;
+  --ow-ink: #141a28;
+  --seam-rim: #4b5778;
+}
+
+@media (min-width: 640px) {
+  :root.ow-front {
+    --masthead-h: 5rem;
+  }
+}
+
 /* The fonts the utilities read (13.12). */
 @theme inline {
   --font-sans: var(--font-body);
@@ -511,7 +571,9 @@
      any picture and words only read on it darkened. Inside them the semantic
      tokens take their night values, so links, tags and rules follow. */
   .c-stage:not(.c-stage--plain),
-  .c-footer {
+  .c-footer,
+  .is-night,
+  .c-media {
     --color-bg: var(--color-night);
     --color-surface: var(--color-night-surface);
     --color-surface-2: var(--color-night-2);
@@ -645,31 +707,6 @@
 
   /* ---- Masthead (13.3) ------------------------------------------------------- */
 
-  .c-masthead {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background-color: color-mix(in oklab, var(--color-bg) 86%, transparent);
-    border-bottom: 1px solid var(--color-line);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    /* Its own layer when the page changes, so it does not fade (v6.4). */
-    view-transition-name: masthead;
-  }
-
-  /* Demo v2 signature tactical red -> solar fade hairline along masthead bottom. */
-  .c-masthead::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: -1px;
-    left: 0;
-    height: 2px;
-    background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 38%, transparent 100%);
-    opacity: 0.72;
-    pointer-events: none;
-  }
-
   /* The next page is on its way (design 13.2.4, v6.4): a thin bar along the
      masthead's lower edge from 150ms after the click (a page that is already
      prepared never shows it), quick at first and then creeping. It fades
@@ -753,153 +790,6 @@
     }
   }
 
-  .c-masthead__bar {
-    display: flex;
-    align-items: center;
-    gap: 2rem;
-    height: 4rem;
-  }
-
-  .c-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
-    color: var(--color-fg);
-    font-family: var(--font-figure);
-    font-size: 1.0625rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
-  }
-
-  .c-brand__mark {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  .c-nav {
-    display: none;
-  }
-
-  @media (min-width: 1024px) {
-    .c-nav {
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-      margin-inline: auto;
-    }
-
-    /* The brand, the links and the account area keep their width and stay
-       on one line; when the bar is short of room only the search box
-       narrows (112: Chinese breaks between any two characters, so a
-       shrinking link went down to one character a line, 「首/页」). */
-    .c-brand,
-    .c-nav,
-    .c-masthead__end {
-      flex-shrink: 0;
-    }
-
-    .c-nav a,
-    .c-masthead__end {
-      white-space: nowrap;
-    }
-  }
-
-  .c-nav a {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-sm);
-    color: var(--color-fg-2);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .c-nav a:hover {
-    color: var(--color-fg);
-    background-color: color-mix(in oklab, var(--color-fg) 6%, transparent);
-  }
-
-  .c-nav a[aria-current="page"] {
-    background-color: var(--color-primary-soft);
-    color: var(--color-on-primary-soft);
-    font-weight: 600;
-  }
-
-  .c-masthead__end {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
-  }
-
-  @media (min-width: 1024px) {
-    .c-masthead__end {
-      margin-left: 0;
-    }
-  }
-
-  /* From 1280px the bar is wide enough for a search box in its middle
-     (v5.2, YouTube-like); below that the magnifier icon goes to /search/. */
-  .c-masthead__search {
-    display: none;
-  }
-
-  @media (min-width: 1280px) {
-    .c-masthead__search {
-      display: flex;
-      flex: 0 1 36rem;
-      margin-inline: auto;
-    }
-
-    .c-masthead__search + .c-masthead__end {
-      margin-left: 0;
-    }
-
-    .c-masthead__end > .c-masthead__find {
-      display: none;
-    }
-  }
-
-  .c-masthead__search input {
-    flex: 1;
-    min-width: 0;
-    height: 2.5rem;
-    padding-inline: 1rem;
-    border: 1px solid var(--color-control);
-    border-right: 0;
-    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-    background-color: var(--color-bg);
-    color: var(--color-fg);
-    font-size: 0.9375rem;
-  }
-
-  .c-masthead__search input:focus {
-    outline-offset: -2px;
-  }
-
-  .c-masthead__search input::placeholder {
-    color: var(--color-fg-3);
-    opacity: 1;
-  }
-
-  .c-masthead__search button {
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
-    border: 1px solid var(--color-control);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    background-color: var(--color-surface-2);
-    color: var(--color-fg-2);
-    cursor: pointer;
-  }
-
-  .c-masthead__search button:hover {
-    color: var(--color-fg);
-  }
-
   .c-iconbtn {
     display: inline-grid;
     place-items: center;
@@ -928,27 +818,6 @@
   .c-iconbtn svg {
     width: 1.0625rem;
     height: 1.0625rem;
-  }
-
-  .c-account {
-    display: contents;
-  }
-
-  .c-account__link {
-    display: inline-flex;
-    align-items: center;
-    height: 2.25rem;
-    padding-inline: 0.75rem;
-    border-radius: var(--radius-sm);
-    color: var(--color-fg-2);
-    font-size: 0.875rem;
-    font-weight: 600;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
-  }
-
-  .c-account__link:hover {
-    background-color: color-mix(in oklab, var(--color-fg) 6%, transparent);
-    color: var(--color-fg);
   }
 
   /* Account menu: a <details>, no script. */
@@ -1152,220 +1021,6 @@
     pointer-events: none;
   }
 
-  /* A place's own moving scene comes twice (13.2.5, v5.1), by day and at
-     night; only the current mode's is shown. */
-  .c-scene--light {
-    @variant dark {
-      display: none;
-    }
-  }
-
-  .c-scene--dark {
-    display: none;
-
-    @variant dark {
-      display: block;
-    }
-  }
-
-  /* ---- Drawer (phones) -------------------------------------------------------- */
-
-  .c-drawer > summary {
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .c-drawer > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .c-drawer__close,
-  .c-drawer[open] .c-drawer__open {
-    display: none;
-  }
-
-  .c-drawer[open] .c-drawer__close {
-    display: inline;
-  }
-
-  .c-drawer__panel {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    max-height: calc(100vh - 4rem);
-    max-height: calc(100dvh - 4rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: 0.5rem 1rem 1.5rem;
-    background-color: var(--color-surface);
-    box-shadow: var(--shadow-float);
-  }
-
-  .c-drawer__nav {
-    display: grid;
-  }
-
-  .c-drawer__nav a {
-    display: flex;
-    align-items: center;
-    min-height: 3rem;
-    color: var(--color-fg-2);
-    font-size: 1.0625rem;
-    font-weight: 500;
-  }
-
-  .c-drawer__nav a[aria-current="page"] {
-    color: var(--color-primary-text);
-    font-weight: 600;
-  }
-
-  .c-drawer__search {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-
-  .c-drawer__search input {
-    flex: 1;
-    min-width: 0;
-    height: 2.75rem;
-    padding-inline: 0.875rem;
-    border: 1px solid var(--color-control);
-    border-radius: var(--radius-sm);
-    background-color: var(--color-surface);
-    color: var(--color-fg);
-  }
-
-  /* 颜色模式 on phones (13.2.1, v5.1): no room in the bar, so three buttons
-     in a row in the drawer; the one in use is raised. */
-  .c-drawer__theme {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.25rem;
-    margin-top: 0.75rem;
-    padding: 0.25rem;
-    border-radius: var(--radius-sm);
-    background-color: var(--color-surface-2);
-  }
-
-  .c-drawer__theme button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    min-height: 2.75rem;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    color: var(--color-fg-2);
-    font-size: 0.9375rem;
-    cursor: pointer;
-  }
-
-  .c-drawer__theme button svg {
-    width: 1.125rem;
-    height: 1.125rem;
-  }
-
-  .c-drawer__theme button[aria-pressed="true"] {
-    border-color: var(--color-line);
-    background-color: var(--color-surface);
-    color: var(--color-fg);
-    font-weight: 600;
-  }
-
-  /* ---- Footer ----------------------------------------------------------------- */
-
-  .c-footer {
-    position: relative;
-    margin-top: 4rem;
-    padding-block: 2.75rem;
-    background-color: color-mix(in oklab, var(--color-night) 74%, var(--color-black));
-    background-image: linear-gradient(
-      90deg,
-      #a2352f 0%,
-      #a2352f 65%,
-      #f59e36 65%,
-      #f59e36 82%,
-      #243044 82%,
-      #243044 100%
-    );
-    background-size: 100% 4px;
-    background-position: top;
-    background-repeat: no-repeat;
-  }
-
-  /* Keep ridge.svg reference for styles.test.mjs while hiding legacy wave silhouette. */
-  .c-footer::before {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 100%;
-    left: 0;
-    height: 0;
-    opacity: 0;
-    background: url("/static/img/placeholders/ridge.svg") bottom / 100% 100% no-repeat;
-    pointer-events: none;
-  }
-
-  .c-footer__grid {
-    display: grid;
-    gap: 2.5rem;
-  }
-
-  @media (min-width: 1024px) {
-    .c-footer__grid {
-      grid-template-columns: 20rem minmax(0, 1fr);
-      gap: 4rem;
-    }
-  }
-
-  .c-footer__statement {
-    max-width: 22rem;
-    margin-top: 0.75rem;
-    color: var(--color-fg-3);
-    font-size: 0.8125rem;
-    line-height: 1.65;
-  }
-
-  .c-footer__links {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
-  }
-
-  @media (min-width: 640px) {
-    .c-footer__links {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  .c-footer__col {
-    display: grid;
-    align-content: start;
-    gap: 0.625rem;
-  }
-
-  .c-footer__col a {
-    color: var(--color-fg-2);
-    font-size: 0.9375rem;
-  }
-
-  .c-footer__col a:hover {
-    color: var(--color-fg);
-  }
-
-  .c-footer__base {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    margin-top: 1.5rem;
-    padding-top: 0;
-    color: var(--color-fg-3);
-    font-size: 0.8125rem;
-  }
-
   /* ---- Banners above the masthead -------------------------------------------- */
 
   .c-banner {
@@ -1402,65 +1057,6 @@
 
   .c-crumbs a:hover {
     color: var(--color-fg);
-  }
-
-  /* A band under the masthead with the page's title (v5.1). */
-  .c-pagehead {
-    padding-block: 2.5rem 2.25rem;
-    background-color: var(--color-surface);
-  }
-
-  @media (min-width: 1024px) {
-    .c-pagehead {
-      padding-block: 3.5rem 3rem;
-    }
-  }
-
-  /* Section pages (资讯, 赛事, 内战, 战队, 成员): a picture behind the head,
-     veiled in the page's own ground most on the left where the words are, so
-     it is light on a light page and dark on a dark one (v5.1, 13.2.5). */
-  .c-pagehead--picture {
-    position: relative;
-    overflow: hidden;
-    padding-block: 2.5rem 2.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  @media (min-width: 1024px) {
-    .c-pagehead--picture {
-      padding-block: 3.25rem 2.75rem;
-    }
-  }
-
-  .c-pagehead__img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .c-pagehead--picture::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(
-        to right,
-        color-mix(in oklab, var(--color-bg) 90%, transparent) 0%,
-        color-mix(in oklab, var(--color-bg) 64%, transparent) 55%,
-        color-mix(in oklab, var(--color-bg) 26%, transparent) 100%
-      ),
-      linear-gradient(
-        to top,
-        color-mix(in oklab, var(--color-bg) 88%, transparent) 0%,
-        transparent 42%
-      );
-  }
-
-  .c-pagehead--picture > :not(.c-pagehead__img) {
-    position: relative;
-    z-index: 1;
   }
 
   .c-stage:not(.c-stage--plain) {
@@ -1540,40 +1136,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
-  }
-
-  .c-sectionhead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1.25rem;
-  }
-
-  /* Tactical dual-slash mark before section titles (313: SJTU crimson + OW solar). */
-  .c-sectionhead > h2 {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
-  }
-
-  .c-sectionhead > h2::before {
-    content: "";
-    flex: none;
-    width: 0.6875rem;
-    height: 1.125rem;
-    border-radius: 1.5px;
-    background: linear-gradient(
-      90deg,
-      var(--color-primary) 0%,
-      var(--color-primary) 56%,
-      transparent 56%,
-      transparent 72%,
-      var(--color-accent) 72%,
-      var(--color-accent) 100%
-    );
-    transform: skewX(-14deg);
   }
 
   /* ---- Buttons (Demo v2 cohesive tactical rounded-rectangle system) ----------- */
@@ -2207,59 +1769,6 @@
     }
   }
 
-  /* Demo v2 full-width section group: horizontal header with hairline divider above full-width grid. */
-  .c-group {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .c-group__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1rem 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .c-group__lead {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-
-  .c-group__titlebar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .c-group__titlebar .c-sectionhead {
-    margin-bottom: 0;
-  }
-
-  .c-group__head > .c-sectionhead {
-    margin-bottom: 0;
-  }
-
-  .c-group__about {
-    max-width: 44rem;
-    margin: 0;
-    color: var(--color-fg-2);
-    font-size: 0.9375rem;
-  }
-
-  .c-group__aside {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   /* A member in a group (design-details 4.2): picture first, a square of the
      person's base picture with the initial large, then name, posts, motto,
      positions and teams. */
@@ -2415,411 +1924,6 @@
   .c-tone-hue-5 {
     --tone-bg: rgb(62 34 88);
     --tone-mid: rgb(104 58 146);
-  }
-
-  .c-mgrid {
-    display: grid;
-    min-width: 0;
-    gap: 0.75rem;
-  }
-
-  .c-mgrid--poster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .c-mgrid--wide {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-
-  @media (min-width: 640px) {
-    .c-mgrid--poster {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.25rem;
-    }
-
-    .c-mgrid--wide {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .c-mgrid--poster {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .c-mgrid--wide-3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .c-mcard__slot {
-    position: absolute;
-    top: 0.875rem;
-    right: 0.875rem;
-    z-index: 3;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(10 14 22 / 0.58);
-    border: 1px solid rgb(255 255 255 / 0.18);
-    color: var(--color-white);
-    font-family: var(--font-figure);
-    font-size: 0.75rem;
-    font-weight: 700;
-    line-height: 1.3;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
-
-  .c-mcard {
-    position: relative;
-    min-width: 0;
-    overflow: hidden;
-    border-radius: 1rem;
-    background-color: var(--tone-bg);
-    color: var(--color-white);
-    box-shadow:
-      var(--shadow-card),
-      inset 0 0 0 1px color-mix(in oklab, var(--color-white) 16%, transparent);
-    transition:
-      --tone-bg 0.32s var(--ease-standard),
-      --tone-mid 0.32s var(--ease-standard);
-  }
-
-  .c-mcard__media {
-    position: absolute;
-    overflow: hidden;
-    pointer-events: none;
-    background: radial-gradient(circle at 58% 38%, var(--tone-mid) 0%, var(--tone-bg) 80%);
-  }
-
-  .c-mcard__img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center top;
-    transition: transform var(--duration-image) var(--ease-standard);
-  }
-
-  .c-mcard__initial {
-    position: absolute;
-    font-weight: 800;
-    line-height: 1;
-    color: color-mix(in oklab, var(--color-white) 86%, transparent);
-    text-shadow: 0 2px 12px color-mix(in oklab, var(--color-black) 42%, transparent);
-    user-select: none;
-  }
-
-  .c-mcard__wash {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .c-mcard__body {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  .c-mcard__name {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    color: var(--color-white);
-    font-size: 1.125rem;
-    font-weight: 700;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .c-mcard__motto {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    color: color-mix(in oklab, var(--color-white) 80%, transparent);
-    font-size: 0.875rem;
-    line-height: 1.45;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .c-mcard__tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-  }
-
-  .c-mcard__tag,
-  .c-mcard__more {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.125rem 0.5rem;
-    border-radius: 6px;
-    background-color: rgb(255 255 255 / 0.16);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
-    color: var(--color-white);
-    font-size: 0.75rem;
-    font-weight: 600;
-    line-height: 1.4;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-  }
-
-  .c-mcard__tags--heroes .c-mcard__tag {
-    background-color: rgb(0 0 0 / 0.26);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
-    font-weight: 500;
-  }
-
-  .c-mcard__more {
-    color: color-mix(in oklab, var(--color-white) 82%, transparent);
-  }
-
-  .c-mcard__tag--captain {
-    background-color: rgb(245 158 54 / 0.28);
-    box-shadow: inset 0 0 0 1px rgb(245 158 54 / 0.52);
-    color: #ffe0a8;
-  }
-
-  /* Demo v2 frosted role pills & amber-gold tactical rank badge on member cards. */
-  .c-mcard .c-play .c-role {
-    height: 1.5rem;
-    padding-inline: 0.4375rem 0.5rem;
-    border-radius: 6px;
-    border: 1px solid rgb(255 255 255 / 0.16);
-    background-color: rgb(255 255 255 / 0.15);
-    color: var(--color-white);
-    font-size: 0.75rem;
-    font-weight: 500;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-  }
-
-  .c-mcard .c-play .c-role--main {
-    font-weight: 600;
-  }
-
-  .c-mcard .c-play__rank {
-    align-items: center;
-    height: 1.5rem;
-    margin-left: 0;
-    padding-inline: 0.5rem;
-    border-radius: 6px;
-    background-color: rgb(245 158 54 / 0.24);
-    border: 1px solid rgb(245 158 54 / 0.48);
-  }
-
-  .c-mcard .c-play__rank .c-rank {
-    color: #ffe0ad;
-    font-family: var(--font-figure);
-    font-size: 0.75rem;
-    font-weight: 700;
-  }
-
-  .c-mcard .c-play__rank .c-rank__div {
-    font-size: 0.8125rem;
-  }
-
-  .c-mcard__no {
-    position: absolute;
-    top: 0.8125rem;
-    right: 0.875rem;
-    z-index: 2;
-    padding: 0.125rem 0.5rem;
-    border-radius: 6px;
-    background-color: rgb(10 14 22 / 0.54);
-    border: 1px solid rgb(255 255 255 / 0.18);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    color: var(--color-white);
-    font-family: var(--font-figure);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.35;
-  }
-
-  /* Poster card (member group sections): 1:1 uncropped square docked top,
-     alpha-masked smoothly into the dominant-color lower text zone (313). */
-  .c-mcard--poster {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    border-radius: 1.125rem;
-    aspect-ratio: 3 / 4.55;
-    min-height: 14rem;
-  }
-
-  @media (min-width: 640px) {
-    .c-mcard--poster {
-      aspect-ratio: 3 / 4.1;
-      min-height: 18rem;
-    }
-  }
-
-  .c-mcard--poster .c-mcard__media {
-    top: 0;
-    right: 0;
-    left: 0;
-    aspect-ratio: 1 / 1;
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000000 0%,
-      #000000 36%,
-      rgb(0 0 0 / 0.78) 60%,
-      rgb(0 0 0 / 0.28) 80%,
-      transparent 98.5%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000000 0%,
-      #000000 36%,
-      rgb(0 0 0 / 0.78) 60%,
-      rgb(0 0 0 / 0.28) 80%,
-      transparent 98.5%
-    );
-  }
-
-  .c-mcard--poster .c-mcard__initial {
-    top: 34%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: clamp(2.75rem, 5vw, 4rem);
-  }
-
-  .c-mcard--poster .c-mcard__wash {
-    background: linear-gradient(
-      to top,
-      var(--tone-bg) 0%,
-      color-mix(in oklab, var(--tone-bg) 64%, transparent) 30%,
-      transparent 56%
-    );
-  }
-
-  .c-mcard--poster .c-mcard__body {
-    align-items: flex-start;
-    gap: 0.375rem;
-    padding: 0.875rem 1rem 1rem;
-  }
-
-  @media (max-width: 29.99rem) {
-    .c-mcard--poster {
-      aspect-ratio: 3 / 4.25;
-      min-height: 12.75rem;
-    }
-
-    .c-mcard--poster .c-mcard__body {
-      padding: 0.75rem 0.8125rem 0.875rem;
-    }
-
-    .c-mcard--poster .c-mcard__name {
-      font-size: 1rem;
-    }
-
-    .c-mcard--poster .c-mcard__motto {
-      display: none;
-    }
-  }
-
-  @media (min-width: 640px) {
-    .c-mcard--poster .c-mcard__body {
-      padding: 1rem 1.125rem 1.125rem;
-    }
-  }
-
-  /* Wide card (all members & static squad roster): 1:1 uncropped square docked right,
-     alpha-masked smoothly leftwards into the dominant-color text zone (313). */
-  .c-mcard--wide {
-    display: flex;
-    align-items: stretch;
-    min-height: 10.5rem;
-  }
-
-  .c-mcard--wide .c-mcard__body {
-    justify-content: space-between;
-  }
-
-  .c-mcard--wide .c-mcard__media {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: auto;
-    aspect-ratio: 1 / 1;
-    background: radial-gradient(circle at 64% 40%, var(--tone-mid) 0%, var(--tone-bg) 78%);
-    -webkit-mask-image: linear-gradient(
-      to left,
-      #000000 0%,
-      #000000 22%,
-      rgb(0 0 0 / 0.84) 44%,
-      rgb(0 0 0 / 0.42) 66%,
-      rgb(0 0 0 / 0.10) 84%,
-      transparent 98.5%
-    );
-    mask-image: linear-gradient(
-      to left,
-      #000000 0%,
-      #000000 22%,
-      rgb(0 0 0 / 0.84) 44%,
-      rgb(0 0 0 / 0.42) 66%,
-      rgb(0 0 0 / 0.10) 84%,
-      transparent 98.5%
-    );
-  }
-
-  .c-mcard--wide .c-mcard__initial {
-    top: 50%;
-    right: 1.75rem;
-    transform: translateY(-50%);
-    font-size: 2.5rem;
-  }
-
-  .c-mcard--wide .c-mcard__wash {
-    background: linear-gradient(
-      to top,
-      color-mix(in oklab, var(--tone-bg) 48%, transparent) 0%,
-      transparent 36%
-    );
-  }
-
-  .c-mcard--wide .c-mcard__body {
-    flex: 1;
-    justify-content: center;
-    gap: 0.45rem;
-    max-width: 72%;
-    padding: 1.0625rem 1.1875rem;
-  }
-
-  .c-mcard .c-play {
-    justify-content: flex-start;
-  }
-
-  .c-mcard .c-role {
-    border-color: color-mix(in oklab, var(--color-white) 14%, transparent);
-    background-color: color-mix(in oklab, var(--color-white) 14%, transparent);
-    color: color-mix(in oklab, var(--color-white) 92%, transparent);
-    backdrop-filter: blur(4px);
-  }
-
-  .c-mcard .c-role--main {
-    border-color: color-mix(in oklab, var(--color-white) 32%, transparent);
-    background-color: color-mix(in oklab, var(--color-black) 26%, var(--tone-bg));
-    color: var(--color-white);
-  }
-
-  .c-mcard .c-rank {
-    color: color-mix(in oklab, var(--color-white) 95%, transparent);
-  }
-
-  .c-mcard .c-play__rank.is-stale .c-rank {
-    color: color-mix(in oklab, var(--color-white) 58%, transparent);
   }
 
   /* ---- Forms ----------------------------------------------------------------------- */
@@ -3969,457 +3073,6 @@
 
   /* ---- Homepage and the shared content blocks (design 5.2, 13.2.6; round 086) ---- */
 
-  /* Full screen under the 64px masthead (svh, so a phone's address bar does
-     not crop it), built like the section heads (v5.1; 5.2, 13.2.5): a
-     picture behind, veiled in the page's own ground most on the left, so it
-     is light on a light page and dark on a dark one; in the page width the
-     two-line title on the left and the SJTU emblem on the right; the
-     community's figures along the bottom edge. Phones: the emblem above, the
-     words below. */
-  .c-hero {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: max(34rem, calc(100svh - 4rem - 1px));
-    overflow: hidden;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .c-hero__img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center bottom;
-  }
-
-  /* Demo v2 directional 98deg veil + seamless bottom dissolve into --color-bg. */
-  .c-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      linear-gradient(
-        98deg,
-        color-mix(in oklab, var(--color-bg) 90%, transparent) 0%,
-        color-mix(in oklab, var(--color-bg) 74%, transparent) 40%,
-        color-mix(in oklab, var(--color-bg) 34%, transparent) 72%,
-        color-mix(in oklab, var(--color-bg) 18%, transparent) 100%
-      ),
-      linear-gradient(
-        to top,
-        var(--color-bg) 0%,
-        color-mix(in oklab, var(--color-bg) 68%, transparent) 14%,
-        transparent 40%
-      );
-  }
-
-  .c-hero__body {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    padding-block: 3rem 1.5rem;
-  }
-
-  @media (min-width: 1024px) {
-    .c-hero__body {
-      padding-block: 3.5rem 2rem;
-    }
-
-    .c-hero__copy {
-      position: relative;
-      z-index: 2;
-      max-width: 39rem;
-    }
-  }
-
-  /* Monumental vertically centered SJTU emblem scaled to the full-screen hero stage. */
-  .c-hero__emblem {
-    position: absolute;
-    top: 1.5rem;
-    right: -2.5rem;
-    z-index: 1;
-    width: 18rem;
-    aspect-ratio: 1;
-    opacity: 0.72;
-    pointer-events: none;
-  }
-
-  @media (min-width: 1024px) {
-    .c-hero__emblem {
-      top: 47%;
-      right: max(-1.5rem, calc((100% - var(--container-page)) / 2 - 0.5rem));
-      transform: translateY(-50%);
-      width: min(45rem, 45vw, calc(100svh - 9.5rem));
-      opacity: 1;
-    }
-  }
-
-  .c-hero__emblem > span {
-    position: absolute;
-    inset: 0;
-    -webkit-mask: url("/static/img/sjtu-emblem-body.svg") center / contain no-repeat;
-    mask: url("/static/img/sjtu-emblem-body.svg") center / contain no-repeat;
-    background-color: color-mix(in oklab, var(--color-fg) 24%, transparent);
-  }
-
-  .c-hero__emblem > .c-hero__emblem-gear {
-    -webkit-mask-image: url("/static/img/sjtu-emblem-gear.svg");
-    mask-image: url("/static/img/sjtu-emblem-gear.svg");
-    background-color: color-mix(in oklab, var(--color-primary) 62%, transparent);
-    animation: c-hero-gear 90s linear infinite;
-  }
-
-  @keyframes c-hero-gear {
-    to {
-      transform: rotate(1turn);
-    }
-  }
-
-  .c-hero__title {
-    font-size: 2.375rem;
-    font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -0.02em;
-  }
-
-  .c-hero__title span {
-    display: block;
-  }
-
-  /* 守望先锋社区 in Overwatch orange (Demo v2). */
-  .c-hero__title span + span {
-    margin-top: 0.375rem;
-    color: var(--color-accent-display);
-  }
-
-  @media (min-width: 1024px) {
-    .c-hero__title {
-      font-size: clamp(3.125rem, 4.6vw, 4.25rem);
-      line-height: 1.08;
-    }
-  }
-
-  .c-hero__lede {
-    max-width: 34rem;
-    margin-top: 1.25rem;
-    color: var(--color-fg-2);
-    font-size: 1.0625rem;
-    line-height: 1.65;
-  }
-
-  .c-hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-  }
-
-  /* Demo v2 frosted-glass 3-column stats card nested inside the hero bottom. */
-  .c-hero__foot {
-    position: relative;
-    z-index: 2;
-    padding-top: 1rem;
-    padding-bottom: clamp(1.75rem, 3.5svh, 2.75rem);
-  }
-
-  .c-stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    overflow: hidden;
-    border-radius: 1rem;
-    background-color: color-mix(in oklab, var(--color-surface) 80%, transparent);
-    border: 1px solid color-mix(in oklab, var(--color-fg) 16%, transparent);
-    box-shadow: var(--shadow-card);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-
-  .c-stats > div {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.9375rem 1.125rem;
-  }
-
-  .c-stats > div + div {
-    border-left: 1px solid var(--color-line);
-  }
-
-  .c-stats dt {
-    color: var(--color-fg-3);
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  .c-stats dd {
-    color: var(--color-fg);
-    font-family: var(--font-figure);
-    font-size: 1.5rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    line-height: 1.15;
-  }
-
-  .c-stats > div[data-figure="age"] dd {
-    color: var(--color-accent-display);
-  }
-
-  @media (min-width: 768px) {
-    .c-stats > div {
-      padding: 1.1875rem 1.75rem;
-    }
-
-    .c-stats dd {
-      font-size: 1.875rem;
-    }
-  }
-
-  /* 近期: the open tournament beside this week's scrims. */
-  .c-upcoming {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  @media (min-width: 1024px) {
-    .c-upcoming--two {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    }
-
-    /* v6.0: the scrims keep their own height (stretched to the
-       picture's, each row was mostly empty: 「空白太多了」); the picture follows
-       the list instead, with a floor so it stays a picture. */
-    .c-upcoming--two > .c-feature {
-      grid-column: 1;
-      aspect-ratio: auto;
-      min-height: 18rem;
-    }
-
-    /* v6.68: the list keeps the right column with no tournament beside it. */
-    .c-upcoming--two > .c-rows {
-      grid-column: 2;
-    }
-  }
-
-  /* Demo v2 split horizontal featured event card (left 16:9 tactical cover, right elevated surface). */
-  .c-feature {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    overflow: hidden;
-    border-radius: 16px;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-line);
-    box-shadow: var(--shadow-card);
-    color: var(--color-fg);
-  }
-
-  @media (min-width: 1024px) {
-    .c-feature {
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    }
-  }
-
-  .c-feature__media {
-    position: relative;
-    overflow: hidden;
-    background-color: var(--color-surface-2);
-  }
-
-  .c-feature__img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    background-color: var(--color-surface-2);
-    transition: transform var(--duration-image) var(--ease-standard);
-  }
-
-  .c-feature__badge {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-full);
-    background-color: rgb(15 20 30 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.16);
-    color: var(--color-white);
-    font-size: 0.75rem;
-    font-weight: 600;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-  }
-
-  .c-feature__badge--live {
-    border-color: rgb(247 158 46 / 0.42);
-    color: #ffe0a8;
-  }
-
-  .c-live-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: var(--radius-full);
-    background-color: var(--color-accent);
-    box-shadow: 0 0 0 3px rgb(247 158 46 / 0.24);
-  }
-
-  .c-feature__body {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding: 1.5rem;
-  }
-
-  @media (min-width: 768px) {
-    .c-feature__body {
-      padding: 1.75rem 2rem;
-    }
-  }
-
-  .c-feature__title {
-    margin-top: 0;
-    font-size: 1.375rem;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-
-  .c-feature__facts {
-    margin-top: 0.5rem;
-    color: var(--color-fg-2);
-    font-size: 0.9375rem;
-    line-height: 1.6;
-  }
-
-  .c-feature__metrics {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-    padding-block: 0.875rem;
-    border-top: 1px solid var(--color-line);
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .c-feature__metrics > div + div {
-    padding-left: 0.75rem;
-    border-left: 1px solid var(--color-line);
-  }
-
-  .c-feature__metrics dt {
-    color: var(--color-fg-3);
-    font-size: 0.75rem;
-  }
-
-  .c-feature__metrics dd {
-    margin-top: 0.25rem;
-    color: var(--color-fg);
-    font-family: var(--font-figure);
-    font-size: 0.875rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .c-feature__metrics dd.is-accent {
-    color: var(--color-accent-display);
-  }
-
-  .c-feature__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
-  }
-
-  .c-feature__note {
-    color: var(--color-fg-3);
-    font-size: 0.8125rem;
-  }
-
-  /* Demo v2 homepage deep-gradient squad banner card. */
-  .c-squad-banner {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.25rem;
-    border-radius: 1rem;
-    border: 1px solid color-mix(in oklab, var(--color-white) 12%, transparent);
-    background: linear-gradient(135deg, #2b181b 0%, #141c2b 100%);
-    box-shadow: var(--shadow-card);
-    color: var(--color-white);
-  }
-
-  .c-squad-banner--alt {
-    background: linear-gradient(135deg, #271e15 0%, #141c2b 100%);
-  }
-
-  .c-squad-banner__left {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    min-width: 0;
-  }
-
-  .c-squad-banner__mono {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    flex-shrink: 0;
-    border-radius: 0.75rem;
-    background-color: var(--color-primary);
-    border: 1px solid rgb(255 255 255 / 0.22);
-    color: var(--color-white);
-    font-family: var(--font-figure);
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-
-  .c-squad-banner--alt .c-squad-banner__mono {
-    background-color: rgb(245 158 54 / 0.24);
-    border-color: rgb(245 158 54 / 0.48);
-  }
-
-  .c-squad-banner__title {
-    color: var(--color-white);
-    font-size: 1rem;
-    font-weight: 700;
-  }
-
-  .c-squad-banner__meta {
-    margin-top: 0.25rem;
-    color: #c2cde0;
-    font-size: 0.8125rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .c-squad-banner__badge {
-    flex-shrink: 0;
-    padding: 0.25rem 0.625rem;
-    border-radius: 0.375rem;
-    background-color: rgb(255 255 255 / 0.14);
-    color: #f8fafc;
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
   @media (min-width: 640px) {
     .c-media-grid--two {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4539,75 +3192,6 @@
     }
   }
 
-  /* Picture cards fill the width (v5.2): as many columns as fit, none
-     narrower than 22rem, so a wider window shows more and bigger cards. */
-  .c-media-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-    gap: 2rem 1.5rem;
-  }
-
-  /* Demo v2 elevated media card (14px radius, hairline border, soft shadow, hover lift). */
-  .c-media {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: var(--radius-lg);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-line);
-    box-shadow: var(--shadow-card);
-    padding-bottom: 1.125rem;
-  }
-
-  .c-media > :not(.c-media__pic) {
-    padding-inline: 1.25rem;
-  }
-
-  .c-media__pic {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background-color: var(--color-surface-2);
-  }
-
-  .c-media__badges {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    left: 0.75rem;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-  }
-
-  .c-media__pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(15 20 30 / 0.76);
-    border: 1px solid rgb(255 255 255 / 0.16);
-    color: var(--color-white);
-    font-size: 0.75rem;
-    font-weight: 600;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
-
-  .c-media__pill--primary {
-    background-color: rgb(162 53 47 / 0.9);
-  }
-
-  .c-media__pic img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform var(--duration-image) var(--ease-standard);
-  }
-
 
   /* A picture from the 默认封面 pool (design 13.2.5, v6.7) drifts slowly,
      like a camera: four ways, picked by the object's id, so neighbours move
@@ -4681,80 +3265,6 @@
       scale: 1.05;
       translate: 1% -1%;
     }
-  }
-
-  .c-media__meta {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    left: 0.75rem;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-    margin-top: 0;
-    padding-inline: 0 !important;
-    color: var(--color-white);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
-  }
-
-  .c-media__meta .c-tag {
-    min-height: 1.5rem;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(15 20 30 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.16);
-    color: var(--color-white);
-    font-size: 0.75rem;
-    font-weight: 600;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
-
-  .c-media__meta .c-tag--accent {
-    background-color: rgb(162 53 47 / 0.92);
-    border-color: rgb(255 255 255 / 0.16);
-    color: var(--color-white);
-  }
-
-  .c-media__meta time {
-    margin-left: auto;
-    padding: 0.125rem 0.5rem;
-    border-radius: 0.375rem;
-    background-color: rgb(15 20 30 / 0.72);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    color: rgb(255 255 255 / 0.92);
-    font-family: var(--font-figure);
-    font-size: 0.75rem;
-    font-weight: 600;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
-
-  .c-media__title {
-    display: -webkit-box;
-    margin-top: 1.125rem;
-    overflow: hidden;
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.4;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-
-  .c-media__summary {
-    display: -webkit-box;
-    margin-top: 0.375rem;
-    margin-bottom: 0.875rem;
-    overflow: hidden;
-    color: var(--color-fg-2);
-    font-size: 0.875rem;
-    line-height: 1.6;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
   }
 
   /* Teams: logo, name, size, recruiting. */
@@ -5616,12 +4126,6 @@
     }
   }
 
-  /* Hidden in Round 324 while keeping PostCard/CTournamentCard SSR HTML intact for ui.test.ts. */
-  .c-media__byline,
-  .c-media__facts {
-    display: none;
-  }
-
   /* Tank / damage / support counts on a scrim. */
   .c-rolestats {
     display: grid;
@@ -5832,15 +4336,6 @@
   .c-check:has(input:disabled) {
     color: var(--color-fg-3);
     cursor: not-allowed;
-  }
-
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .c-feature:hover .c-feature__img,
-    .c-media:hover .c-media__pic img,
-    .c-teams__item:hover .c-teams__logo img,
-    .c-mcard:hover .c-mcard__img {
-      transform: scale(1.045);
-    }
   }
 
   @media (pointer: coarse) {
@@ -7123,6 +5618,1167 @@
       position: sticky;
       top: 4.5rem;
     }
+  }
+
+  /* ==== Front site: the Overwatch-site stage language (design-next 325) ======
+     Measured from overwatch.blizzard.com: full-bleed stages in navy and cool
+     steel that alternate down the page, a chamfered seam where they meet,
+     plain 2px controls with one soft shadow, cards that let the picture lead.
+     None of the cut corners, glow bars, light sweeps or slanted type of 321. */
+
+  /* ---- Stages and seams ------------------------------------------------------- */
+
+  .l-stage {
+    position: relative;
+    padding-block: 4rem;
+  }
+
+  @media (min-width: 1024px) {
+    .l-stage {
+      padding-block: 5.5rem;
+    }
+  }
+
+  /* The seam between a navy stage and a light one: a 6px rim along the edge
+     that steps 14px out at 45° over the middle 40% (the site's own joint).
+     Down hangs from a navy stage's foot, up rises from its head. */
+  .c-seam {
+    position: absolute;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    height: 6px;
+    background-color: var(--seam-rim);
+    pointer-events: none;
+  }
+
+  .c-seam::before,
+  .c-seam::after {
+    content: "";
+    position: absolute;
+  }
+
+  .c-seam::before {
+    right: 30%;
+    left: 30%;
+    height: 20px;
+    background-color: var(--seam-rim);
+  }
+
+  .c-seam::after {
+    right: calc(30% + 8.5px);
+    left: calc(30% + 8.5px);
+    height: 14px;
+    background-color: var(--color-bg);
+  }
+
+  .c-seam--down {
+    bottom: 0;
+  }
+
+  .c-seam--down::before {
+    top: 0;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 20px 100%);
+  }
+
+  .c-seam--down::after {
+    top: 0;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 14px 100%);
+  }
+
+  .c-seam--up {
+    top: 0;
+  }
+
+  .c-seam--up::before {
+    bottom: 0;
+    clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 100%, 0 100%);
+  }
+
+  .c-seam--up::after {
+    bottom: 0;
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+  }
+
+  @media (max-width: 639px) {
+    .c-seam::before {
+      right: 22%;
+      left: 22%;
+    }
+
+    .c-seam::after {
+      right: calc(22% + 8.5px);
+      left: calc(22% + 8.5px);
+    }
+  }
+
+  /* ---- Masthead: a light bar floating over the page ---------------------------- */
+
+  .c-masthead {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--masthead-h);
+    padding: 0.5rem;
+    pointer-events: none;
+    /* Its own layer when the page changes, so it does not fade (v6.4). */
+    view-transition-name: masthead;
+  }
+
+  @media (min-width: 640px) {
+    .c-masthead {
+      padding: 0.75rem;
+    }
+  }
+
+  .c-masthead__bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    max-width: 90rem;
+    height: 3.5rem;
+    margin-inline: auto;
+    padding-inline: 0.875rem 0.5rem;
+    border-radius: 4px;
+    background-color: #f5f7fa;
+    box-shadow: 0 2px 10px rgb(13 18 32 / 0.16), 0 0 0 1px rgb(13 18 32 / 0.06);
+    color: var(--color-fg);
+    pointer-events: auto;
+  }
+
+  .c-masthead__bar .c-loadbar {
+    border-radius: 0 0 4px 4px;
+    background-color: var(--color-primary);
+  }
+
+  .c-brand {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--color-fg);
+    font-family: var(--font-figure);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .c-brand__mark {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .c-nav {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .c-nav {
+      display: flex;
+      flex-shrink: 0;
+      align-self: stretch;
+      gap: 0.25rem;
+      margin-inline: auto;
+    }
+  }
+
+  .c-nav a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 1rem;
+    color: var(--color-fg-2);
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-nav a:hover {
+    color: var(--color-fg);
+  }
+
+  .c-nav a[aria-current="page"] {
+    color: var(--color-primary-text);
+  }
+
+  .c-nav a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    right: 1rem;
+    bottom: 0;
+    left: 1rem;
+    height: 3px;
+    background-color: var(--color-primary);
+  }
+
+  .c-masthead__end {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 1024px) {
+    .c-masthead__end {
+      margin-left: 0;
+    }
+  }
+
+  .c-account {
+    display: contents;
+  }
+
+  .c-account__link {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding-inline: 0.875rem;
+    color: var(--color-fg-2);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-account__link:hover {
+    color: var(--color-fg);
+  }
+
+  .c-masthead .c-menu > summary:hover,
+  .c-masthead .c-iconbtn:hover {
+    background-color: var(--color-surface-2);
+  }
+
+  /* ---- Drawer (phones) ------------------------------------------------------ */
+
+  /* Positioned against the bar, so the panel drops from its right edge. */
+  .c-drawer {
+    position: static;
+  }
+
+  .c-drawer > summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .c-drawer > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .c-drawer__close,
+  .c-drawer[open] .c-drawer__open {
+    display: none;
+  }
+
+  .c-drawer[open] .c-drawer__close {
+    display: inline;
+  }
+
+  .c-drawer__panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 50;
+    width: min(22rem, 100%);
+    padding: 0.5rem;
+    border-radius: 4px;
+    background-color: #f5f7fa;
+    box-shadow: var(--shadow-float), 0 0 0 1px rgb(13 18 32 / 0.06);
+  }
+
+  .c-drawer__nav {
+    display: grid;
+  }
+
+  .c-drawer__nav a {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-inline: 1rem;
+    border-radius: 2px;
+    color: var(--color-fg);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  .c-drawer__nav a:hover {
+    background-color: var(--color-surface-2);
+  }
+
+  .c-drawer__nav a[aria-current="page"] {
+    background-color: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+  }
+
+  .c-drawer__more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .c-drawer__more a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    color: var(--color-fg-2);
+    font-size: 0.9375rem;
+  }
+
+  .c-drawer__more a:hover {
+    color: var(--color-fg);
+  }
+
+  /* ---- Footer --------------------------------------------------------------- */
+
+  .c-footer {
+    --color-bg: #0c111d;
+    padding-block: 3.5rem 2rem;
+    background-color: #0c111d;
+  }
+
+  .c-footer__grid {
+    display: grid;
+    gap: 2.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .c-footer__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 4rem;
+    }
+  }
+
+  .c-footer__links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .c-footer__links {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .c-footer__col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.625rem;
+  }
+
+  .c-footer__head {
+    margin-bottom: 0.25rem;
+    color: var(--color-fg);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .c-footer__col a {
+    color: var(--color-fg-2);
+    font-size: 0.9375rem;
+    transition: color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-footer__col a:hover {
+    color: var(--color-fg);
+  }
+
+  .c-footer__legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1.5rem;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-line);
+    color: var(--color-fg-3);
+    font-size: 0.875rem;
+  }
+
+  /* ---- Controls on the front site -------------------------------------------- */
+
+  /* Plain blocks with a 2px corner and one soft shadow; no lift, no glass. */
+  .ow-front .c-btn {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 2px;
+    font-size: 0.9375rem;
+    box-shadow: none;
+  }
+
+  .ow-front .c-btn:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+  }
+
+  .ow-front .c-btn--primary {
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.14);
+  }
+
+  /* White with ink on either stage, as the site's secondary buttons. */
+  .ow-front .c-btn--secondary,
+  .ow-front .c-btn--light {
+    border-color: rgb(29 37 58 / 0.12);
+    background-color: #ffffff;
+    color: #1d253a;
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.12);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .ow-front .c-btn--secondary:hover:not(:disabled, [aria-disabled="true"]),
+  .ow-front .c-btn--light:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: rgb(29 37 58 / 0.2);
+    background-color: #e9edf4;
+  }
+
+  .ow-front .c-btn--quiet {
+    min-height: 2rem;
+    padding-inline: 0;
+    background-color: transparent;
+    color: var(--color-fg);
+    font-weight: 600;
+    box-shadow: none;
+  }
+
+  .ow-front .c-btn--quiet:hover:not(:disabled, [aria-disabled="true"]) {
+    color: var(--color-primary-text);
+  }
+
+  .ow-front .c-btn--sm {
+    min-height: 2.25rem;
+    padding: 0.375rem 1rem;
+    font-size: 0.875rem;
+  }
+
+  .ow-front .c-btn--sm.c-btn--quiet {
+    padding-inline: 0;
+  }
+
+  .ow-front .c-tabs {
+    gap: 0.375rem;
+  }
+
+  .ow-front .c-tabs a {
+    min-height: 2.5rem;
+    padding: 0.375rem 1.125rem;
+    font-size: 0.9375rem;
+  }
+
+  /* The site's yellow status plate (its 「全新」 tag): ink on yellow, ink edge. */
+  .c-plate {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.625rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 2px;
+    background-color: var(--color-surface-2);
+    color: var(--color-fg-2);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  /* On a picture: ink, so it reads on any cover. */
+  :is(.c-media__badges, .c-feature__media) .c-plate {
+    background-color: rgb(13 18 32 / 0.84);
+    color: #ffffff;
+  }
+
+  .c-plate.c-plate--live {
+    background-color: var(--ow-yellow);
+    color: var(--ow-ink);
+    box-shadow: inset 0 0 0 1.5px var(--ow-ink);
+  }
+
+  .c-live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    background-color: var(--ow-yellow);
+  }
+
+  /* ---- Section and page heads ------------------------------------------------- */
+
+  .c-sectionhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .c-sectionhead > h2 {
+    color: var(--color-fg);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /* A stage's own title: large and centred, as the site's 「最新消息」. */
+  .c-sectionhead--stage {
+    justify-content: center;
+    margin-bottom: 2.5rem;
+    text-align: center;
+  }
+
+  .c-sectionhead--stage > h2 {
+    font-size: clamp(2rem, 1.35rem + 2vw, 3rem);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .c-stage-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 2.5rem;
+  }
+
+  /* A plain page head (account centre, sign-up): a band on the first surface. */
+  .c-pagehead {
+    padding-block: 2rem 1.75rem;
+    border-bottom: 1px solid var(--color-line);
+    background-color: var(--color-surface);
+  }
+
+  @media (min-width: 1024px) {
+    .c-pagehead {
+      padding-block: 2.75rem 2.25rem;
+    }
+  }
+
+  /* A section's head: the navy stage from under the masthead, the title large
+     and centred; a banner from the back office lies under it, darkened. */
+  .c-pagehead--stage {
+    position: relative;
+    margin-top: calc(-1 * var(--masthead-h));
+    padding-block: calc(var(--masthead-h) + 2.75rem) 3.75rem;
+    border-bottom: 0;
+    background-color: var(--color-bg);
+    text-align: center;
+  }
+
+  @media (min-width: 1024px) {
+    .c-pagehead--stage {
+      padding-block: calc(var(--masthead-h) + 4rem) 4.75rem;
+    }
+  }
+
+  .c-pagehead--stage h1 {
+    color: var(--color-fg);
+    font-size: clamp(2.25rem, 1.4rem + 2.8vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .c-pagehead__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.38;
+  }
+
+  .c-pagehead--stage > .l-container {
+    position: relative;
+  }
+
+  .c-pagehead--stage .c-tabs {
+    justify-content: center;
+    margin-top: 1.75rem;
+  }
+
+  /* ---- Home: the first viewport --------------------------------------------- */
+
+  .c-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: max(36rem, 100svh);
+    margin-top: calc(-1 * var(--masthead-h));
+    background-color: var(--color-night);
+    color: #ffffff;
+  }
+
+  .c-hero__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+
+  /* Navy rising from the foot so the words read; a light veil at the head
+     keeps the floating bar apart from the sky. */
+  .c-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      to bottom,
+      rgb(21 28 46 / 0.4) 0%,
+      rgb(21 28 46 / 0) 20%,
+      rgb(21 28 46 / 0) 38%,
+      rgb(21 28 46 / 0.72) 66%,
+      rgb(21 28 46 / 0.96) 88%,
+      var(--color-night) 100%
+    );
+  }
+
+  .c-hero__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 3.25rem;
+    text-align: center;
+  }
+
+  .c-hero__title {
+    color: #ffffff;
+    font-size: clamp(2.5rem, 1.5rem + 4vw, 4.75rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+
+  .c-hero__title span {
+    display: block;
+  }
+
+  .c-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .ow-front .c-hero__actions .c-btn {
+    min-height: 3rem;
+    padding-inline: 2rem;
+    font-size: 1.0625rem;
+  }
+
+  /* The community's figures: one quiet line along the foot, label then figure. */
+  .c-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 2.75rem;
+    margin-top: 2.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  .c-stats > div {
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+  }
+
+  .c-stats dt {
+    color: rgb(255 255 255 / 0.78);
+    font-size: 0.9375rem;
+  }
+
+  .c-stats dd {
+    color: #ffffff;
+    font-family: var(--font-figure);
+    font-size: 1.375rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  /* ---- Featured event: picture left, words right, on the stage itself -------- */
+
+  .c-feature {
+    position: relative;
+    display: grid;
+    gap: 1.75rem;
+    align-items: center;
+  }
+
+  @media (min-width: 1024px) {
+    .c-feature {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 3.5rem;
+    }
+  }
+
+  .c-feature__media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border: 1px solid color-mix(in oklab, var(--color-fg) 26%, transparent);
+    border-radius: 4px;
+    background-color: var(--color-surface-2);
+  }
+
+  .c-feature__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-image) var(--ease-standard);
+  }
+
+  .c-feature__badge {
+    position: absolute;
+    top: 0.875rem;
+    left: 0.875rem;
+    z-index: 1;
+  }
+
+  .c-feature__title {
+    color: var(--color-fg);
+    font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .c-feature__metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-block: 1.75rem 2rem;
+    padding-block: 1.25rem;
+    border-block: 1px solid var(--color-line);
+  }
+
+  .c-feature__metrics dt {
+    color: var(--color-fg-3);
+    font-size: 0.875rem;
+  }
+
+  .c-feature__metrics dd {
+    margin-top: 0.375rem;
+    color: var(--color-fg);
+    font-family: var(--font-figure);
+    font-size: 1.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .c-feature__metrics dd.is-accent {
+    color: var(--color-accent-text);
+  }
+
+  .c-feature__foot {
+    display: flex;
+  }
+
+  /* ---- News and event cards: the picture over a navy body -------------------- */
+
+  .c-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .c-media-grid--3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .c-media {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #2c3754;
+    border-radius: 4px;
+    background-color: var(--color-night-surface);
+    color: var(--color-fg);
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.12);
+  }
+
+  .c-media__pic {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background-color: var(--color-surface-2);
+  }
+
+  .c-media__pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-image) var(--ease-standard);
+  }
+
+  .c-media__badges {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1;
+    display: flex;
+    gap: 0.375rem;
+  }
+
+  /* Words first, then the facts on the card's foot (the DOM keeps the old
+     order, so the fixtures of 13.2.6 still hold). */
+  .c-media__title {
+    order: 1;
+    display: -webkit-box;
+    overflow: hidden;
+    padding: 1.125rem 1.25rem 0;
+    color: var(--color-fg);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.45;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .c-media__summary {
+    order: 2;
+    display: -webkit-box;
+    overflow: hidden;
+    padding: 0.5rem 1.25rem 0;
+    color: var(--color-fg-2);
+    font-size: 0.9375rem;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .c-media__meta {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: auto;
+    padding: 1.125rem 1.25rem 1.25rem;
+    color: var(--color-fg-3);
+    font-size: 0.875rem;
+  }
+
+  .c-media__meta .c-tag {
+    min-height: 1.5rem;
+    background-color: var(--color-surface-2);
+    color: var(--color-fg-2);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .c-media__meta .c-tag--accent {
+    background-color: var(--ow-yellow);
+    color: var(--ow-ink);
+  }
+
+  .c-media__meta time,
+  .c-media__when {
+    margin-left: auto;
+    font-family: var(--font-figure);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 324: the byline and the facts line stay in the DOM (fixtures) unseen. */
+  .c-media__byline,
+  .c-media__facts {
+    display: none;
+  }
+
+  /* ---- Squads on the home page ------------------------------------------------ */
+
+  .c-squads {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .c-squads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .c-squad-plate {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background-color: var(--color-surface);
+  }
+
+  .c-squad-plate__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .c-squad-plate__name {
+    color: var(--color-fg);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .c-squad-plate__roster {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .c-squad-plate__slot {
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 2px solid #e6eaf3;
+    border-radius: 2px;
+    background-color: #c5d1e8;
+  }
+
+  .c-squad-plate__slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-image) var(--ease-standard);
+  }
+
+  /* ---- Groups on the roster pages ------------------------------------------- */
+
+  .c-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .c-group__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .c-group__lead {
+    min-width: 0;
+  }
+
+  .c-group__head .c-sectionhead {
+    margin-bottom: 0;
+  }
+
+  .c-group__titlebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .c-group__aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* ---- Roster cards: the site's hero cards ----------------------------------- */
+
+  .c-mgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+    gap: 1.25rem;
+  }
+
+  /* A group's posts: the full card size, as the squads. */
+  .c-mgrid--poster {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+  }
+
+  .c-mgrid--wide {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 479px) {
+    .c-mgrid,
+    .c-mgrid--wide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+  }
+
+  /* A light 3px frame, a square portrait on steel blue, the name plate under. */
+  .c-mcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 3px solid #ffffff;
+    border-radius: 4px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.1), 0 0 0 1px rgb(29 37 58 / 0.08);
+  }
+
+  .c-mcard__media {
+    overflow: hidden;
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background-color: #c5d1e8;
+  }
+
+  .c-mcard__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--duration-image) var(--ease-standard);
+  }
+
+  .c-mcard__tags {
+    position: absolute;
+    top: 0.375rem;
+    left: 0.375rem;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    max-width: calc(100% - 0.75rem);
+    pointer-events: none;
+  }
+
+  .c-mcard__tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 2px;
+    background-color: var(--ow-yellow);
+    color: var(--ow-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1.5px var(--ow-ink);
+  }
+
+  .c-mcard__more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding-inline: 0.375rem;
+    border-radius: 2px;
+    background-color: rgb(13 18 32 / 0.82);
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .c-mcard__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem 0.625rem;
+    color: #1d253a;
+    text-align: center;
+  }
+
+  .c-mcard__name {
+    max-width: 100%;
+    overflow: hidden;
+    color: #1d253a;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .c-mcard--poster .c-mcard__name {
+    font-size: 1.125rem;
+  }
+
+  /* The full list runs a size smaller, so more fit in a row. */
+  .c-mcard--wide .c-mcard__name {
+    font-size: 1rem;
+  }
+
+  .c-mcard .c-play {
+    justify-content: center;
+  }
+
+  .c-mcard .c-role {
+    height: 1.5rem;
+    background-color: #e8ecf3;
+    color: #404b66;
+    font-size: 0.8125rem;
+  }
+
+  .c-mcard .c-play .c-role--main {
+    background-color: #dfe5ef;
+    color: #1d253a;
+  }
+
+  .c-mcard .c-rank {
+    color: #1d253a;
+    font-size: 0.8125rem;
+  }
+
+  .c-mcard__heroes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 0.625rem;
+    color: #58637d;
+    font-size: 0.875rem;
+  }
+
+  .c-mcard__id {
+    color: #404b66;
+    font-family: var(--font-code);
+    font-size: 0.875rem;
+  }
+
+  /* ---- Pictures answer the pointer; the boxes stay still (324) --------------- */
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .c-feature:hover .c-feature__img,
+    .c-media:hover .c-media__pic img,
+    .c-teams__item:hover .c-teams__logo img,
+    .c-mcard:hover .c-mcard__img,
+    .c-squad-plate:hover .c-squad-plate__slot img {
+      transform: scale(1.045);
+    }
+  }
+
+  /* A navy card on a light stage: the ring takes the light stage's red, not
+     the card's own night tokens (too pale against the steel ground). */
+  .ow-front .c-media:has(.c-stretch:focus-visible) {
+    outline-color: #a2352f;
+  }
+
+  :is(.c-squad-plate, .c-feature):has(.c-stretch:focus-visible) {
+    outline: 2px solid var(--color-primary-text);
+    outline-offset: 4px;
+  }
+
+  :is(.c-squad-plate, .c-feature) .c-stretch:focus-visible {
+    outline: none;
   }
 }
 

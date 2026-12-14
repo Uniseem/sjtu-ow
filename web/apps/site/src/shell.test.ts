@@ -111,12 +111,12 @@ test("a session without a nickname counts as a visitor", async () => {
   expect(html).toContain('href="/accounts/login/"')
 })
 
-test("the theme menu and the WeChat banner are painted hidden", async () => {
+test("no colour-mode menu on the front site; the WeChat banner is painted hidden", async () => {
   const html = await paint("/", null)
-  expect(html).toMatch(/<details[^>]*class="c-theme[^"]*"[^>]*hidden/)
+  // 325: the stages carry light and dark; the masthead has no mode switch.
+  expect(html).not.toContain("c-theme")
+  expect(html).not.toContain("跟随系统")
   expect(html).toMatch(/class="c-banner c-banner--hint"[^>]*hidden/)
-  expect(html).toContain("跟随系统")
-  expect(html).toContain("深色")
 })
 
 test("the built assets replace the source entry", () => {
@@ -144,10 +144,11 @@ test("the built assets replace the source entry", () => {
   // 开发态（没有清单）：仍指源码入口，交给 Vite 的中间件
   const dev = documentHTML({ head: "", html: "", state: { data: null, viewer: { user: null } }, assets: null })
   expect(dev).toContain('src="/src/entry-client.ts"')
-  // 错误页（state null）：有样式、theme.js 还在，但没有数据块和入口脚本
+  // 错误页（state null）：有样式和前台色板标记，但没有数据块和入口脚本（325 起前台不加载 theme.js）
   const bare = documentHTML({ head: "", html: "<main></main>", state: null, assets })
   expect(bare).toContain('<link rel="stylesheet" href="/assets/entry-a1.css">')
-  expect(bare).toContain('src="/theme.js"')
+  expect(bare).toContain('class="ow-front" data-theme="light"')
+  expect(bare).not.toContain('src="/theme.js"')
   expect(bare).not.toContain('type="module"')
   expect(bare).not.toContain('id="ow-state"')
   expect(bare).not.toContain("c-nojs")

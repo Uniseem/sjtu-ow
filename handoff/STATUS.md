@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 324 本地完成并推送（锁定 320 轮 Demo v2 + 首屏 100svh 视觉基线：移除全站卡片悬停上浮改为仅内部图片平滑缩放 1.045，全面清除页面、卡片、页脚与 20 张战术矢量封面中的所有小字与可见间隔号 ·，暂未部署）；正式站当前运行 312-e19ec16。
-round: 324-f-hover-zoom-and-no-small-text（已完成并推送，自查通过，未部署）
-next_frontend: 本地预览 http://127.0.0.1:3000/ 已更新至 324 轮定稿态；待用户验收确认或授权部署至 BeroHost-DE。
+milestone: 325 本地完成并推送（按用户要求参照 OW 官网实测做法重做前台视觉语言：交大红为唯一行动色、海军蓝/冷灰白整屏舞台交替与斜切台阶接缝、悬浮顶栏、满屏英雄群像首屏、深色新闻/活动卡、OW 名录式成员卡，前台取消亮暗切换；本轮覆盖全站壳+首页+活动/新闻/成员/战队列表页，暂未部署）；正式站当前运行 312-e19ec16。
+round: 325-f-ow-stage-language（已完成并推送，自查通过，未部署）
+next_frontend: 本地预览 http://127.0.0.1:3000/ 为 325 状态；待用户验收首页与四个列表页，满意后再铺到详情页、账号与个人中心（325 report「需要确认」两项：活动默认封面、栏目页头横幅）。
 next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
-updated: 2026-12-13
+updated: 2026-12-14
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**325 本地完成、自查通过（未部署）**。用户认为 324 定稿「很难看」，要求「稍微模仿下 ow 官网的那种风格，每一个组件都要精心打磨，但是不能有 ai 味」，并拍板四项：交大红做主色、首页英雄群像主视觉、前台改为官网式明暗交替（取消主题切换）、先做首页与四个列表页。先实测 `overwatch.blizzard.com`（2px 圆角纯色按钮、600 字重大标题、整屏舞台与斜切台阶接缝、白框英雄名录卡；没有 321 用过的斜切按钮、发光、扫光、倾斜字），更新 `docs/design-next.md`「OW 官网式舞台视觉（325）」后实现：前台 `<html class="ow-front" data-theme="light">` 专属令牌（后台色板与主题切换不变），删除前台主题菜单与 `theme.js` 加载；悬浮浅色顶栏、手机抽屉、最深海军蓝页脚（恢复暴雪版权等五句站点声明）；首页满屏 OW2 官网首屏图（本地 WebP，后台首页大图优先）+ 活动/新闻/战队舞台；四个栏目页头为海军蓝舞台加接缝，新闻/活动深色卡、成员与战队 OW 名录卡（黄牌头衔/队长，去掉编号与取色渐变）。`cd web && pnpm test`（站点 201/201、根 19/19、后台 9/9、首页壳 gzip 93318 字节）、`browser-check.mjs`（`BROWSER-CHECK-OK`，新增「系统深色与后台深色不改前台色板」并做变异验证）、`impeccable detect`（改动文件与五页两档视口实时扫描均 0）、Go 段整组与 1440/390 实机截图通过。详情页、账号与个人中心仅继承新色板与壳，待用户验收后再做。见 [325 报告](rounds/325-f-ow-stage-language/report.md)。
 
 **324 本地完成、自查通过（未部署）**。按用户锁定 320 轮视觉基线并提出「去除那种上浮，鼠标放上面的时候改成仅图片会缩放响应。然后去除所有的小字和·」的指令，先行更新 `docs/design-next.md` 后完成交互与版面精简：① 移除 `.c-mcard`、`.c-feature`、`.c-media`、`.c-squad-banner`、`.c-teams__item` 的 `translateY(-2px)` 悬停上浮、阴影扩张、边框变色与标题变色/下划线，统一改为外壳静止、仅内部图片在 `@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)` 下做 `transform: scale(1.045)` 平滑缩放（与 `.c-drift` 独立叠加）；② 清除 20 张战术矢量活动封面 `event-01..20.svg` 内全部细小英文图注及 `·`，移除首页（Hero 副标题、`我的安排` 元信息小字、主打活动事实行与左下小注、新闻卡片摘要与底栏作者时长小字、战队横幅标语小字）、活动页与详情页（主打活动事实行与左下小注、活动卡摘要与底栏小字并将日期移入封面右上角胶囊、详情横幅摘要、报名栏 `text-xs` 说明与关联文章日期小字）、新闻页（页头导语与卡片摘要/底栏小字）、成员与战队页（分组描述、人数统计小字与卡片底部宣言附注）、页脚（品牌简介与底部版权免责声明小字）及注册页协议链接间的 `·`（隐藏 `.c-media__byline`/`.c-media__facts` 以保持 `@sjtu-ow/ui` 73 组 SSR 契约夹具兼容）。`cd web && pnpm test`、`site/browser-check.mjs`（`BROWSER-CHECK-OK`）、`impeccable detect --json --changed`（`[]`）及 `http://127.0.0.1:3000/` 全套实机截图与鼠标悬停实测（全页面 `dots: 0`、`deltaTop: 0`、`imgTransform: scale(1.045)`、`heroBottom: 900`、`inlineStyles: 0`、`overflow: false`）全部通过。见 [324 报告](rounds/324-f-hover-zoom-and-no-small-text/report.md)。
 
@@ -243,14 +245,14 @@ blocked_on: 公网真实账号第三方授权未代做
 
 ## 最近轮次
 
+**325（2026-12-14，已完成未部署）**：按用户要求参照 OW 官网实测做法重做前台视觉语言（交大红行动色、海军蓝/冷灰白舞台交替与斜切接缝、悬浮顶栏、满屏英雄群像首屏、深色卡与 OW 名录卡，取消前台亮暗切换），覆盖全站壳、首页与四个列表页，Web/Go 整组、真浏览器（含变异）、设计检测与实机截图通过。见 [325 报告](rounds/325-f-ow-stage-language/report.md)。
+
 **316（2026-12-13，已完成未部署）**：全面拉齐 Demo v2 完整视觉底座——内置同源 `Chakra Petch` 战术数字字体、浅暖纸白/深冷蓝黑语义色板与毛玻璃吸顶顶栏、全局 `14px` 浮卡边框阴影与悬停微浮、首页 Hero 黄金比例与毛玻璃数据条、左右分栏战术主打活动大卡及两列校队大卡，全 Web 测试、真浏览器与亮暗实图核对均通过。见 [316 报告](rounds/316-f-demo-v2-visual-parity/report.md)。
 
 **315（2026-12-13，已完成未部署）**：按用户拍板完成全站功能大减法（移除字体库/排版、站内发信与邮件样张、ICS 日历与退订、自动审核与头像队列、全站搜索与顶栏搜索框、评论系统、投稿独立页、文章修订与图片集合、后台数据/日志/手册、旧 301 与公开样式指南；将个人中心合并为「个人资料」与「我的报名与账号」两页，净删 9,500+ 行代码，保持 SQLite 迁移兼容不删表），前后端整组、真浏览器、3 项变异与生产态截图验收全绿。见 [315 报告](rounds/315-f-feature-trim/report.md)。
-
-**314（2026-12-13，已完成未部署）**：执行 `impeccable` 去 AI 评审与落地修改，全面清空前后台冗余解释性小字、空闲自动保存常驻提示、重复人数、抽屉眉标与静态校队伪荣誉/伪编号，统一「活动 / 新闻」术语并清理已退役战队措辞，清零 80 组实时 DOM 检测出的 `web/` 53 处对比度、色彩调和、标题层级与窄屏版式问题，整组与前后台真浏览器验收通过。见 [314 报告](rounds/314-f-de-ai-and-copy-distill/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 [314 摘要](archive/status-recent-314.md)、[313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。

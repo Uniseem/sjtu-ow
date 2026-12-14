@@ -170,9 +170,10 @@ test("the news list: tabs with the current one marked, the intro, cards, pager",
   const { status, plain: body } = await page("/news/?category=guides&page=2", { "/api/page/news": { body: data } })
   expect(status).toBe(200)
   expect(body).toContain("<title>新闻 · SJTU-OW</title>")
-  // The column banner waits for Go (BE-5): the scene placeholders paint, as
-  // the old pagehead_picture.html does without one.
-  expect(body).toContain('src="/static/img/placeholders/section-news-light.svg"')
+  // 325: without a column banner the head is the plain night stage, the
+  // category tabs under its title; no day/night scene any more.
+  expect(body).toContain('<header class="c-pagehead c-pagehead--stage is-night">')
+  expect(body).not.toContain("/static/img/placeholders/section-news")
   expect(body).not.toContain("c-pagehead__lede")
   expect(body).toContain('<a href="/news/" aria-current="undefined">全部</a>'.replace(" aria-current=\"undefined\"", ""))
   expect(body).toContain('<a href="/news/?category=guides" aria-current="page">攻略</a>')
@@ -230,7 +231,7 @@ test("the home page paints the real blocks and the member's agenda", async () =>
   expect(body).toContain("<dt>注册成员</dt><dd>41</dd>")
   expect(body).toContain("6 年 350 天")
   expect(body).toContain('<a href="https://qm.qq.com/x" class="c-btn c-btn--secondary" rel="noopener" data-quick="qq">加入 QQ 群</a>')
-  expect(body).toContain('c-feature__badge--live')
+  expect(body).toMatch(/<span class="(?=[^"]*\bc-feature__badge\b)(?=[^"]*\bc-plate--live\b)[^"]*">/)
   expect(body).toContain('报名中')
   expect(body).toContain("24 人")
   expect(body).not.toContain("c-feature__facts")

@@ -32,14 +32,15 @@ function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | 
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--picture">
+    <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="members" :image-id="data.roster.banner_image_id" />
       <div class="l-container">
         <h1>成员展示</h1>
       </div>
+      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
-    <div class="l-container pt-8 pb-16 lg:pt-10 lg:pb-24">
-      <div class="flex flex-col gap-14">
+    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
+      <div class="flex flex-col gap-16">
         <template v-if="!data.roster.filtering">
           <section v-for="section in data.roster.sections" :id="'group-' + section.id" :key="section.id" class="c-group scroll-mt-24" data-member-group :aria-labelledby="'group-title-' + section.id">
             <div class="c-group__head">
@@ -56,7 +57,7 @@ function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | 
         <section id="all-members" class="c-group scroll-mt-24" aria-labelledby="all-members-title">
           <div class="c-group__head">
             <div class="c-group__lead">
-              <div class="c-sectionhead mb-0"><h2 id="all-members-title">全部成员</h2></div>
+              <div class="c-sectionhead"><h2 id="all-members-title">全部成员</h2></div>
             </div>
             <nav ref="filterStrip" class="c-tabs" aria-label="按常用位置筛选" data-member-filter>
               <SLink :to="memberFilter('')" :current="!data.roster.role">全部位置</SLink>

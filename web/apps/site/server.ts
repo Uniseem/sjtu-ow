@@ -86,9 +86,8 @@ ${
 }
 <p class="c-nojs">页面脚本没有加载成功，部分按钮暂时用不了，请刷新</p>`
   return `<!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-Hans" class="ow-front" data-theme="light">
 <head>
-<script src="/theme.js"></script>
 ${parts.head}
 ${links}</head>
 <body class="flex min-h-screen flex-col">
