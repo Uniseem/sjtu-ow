@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from "vue"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
-import CRank from "@sjtu-ow/ui/CRank.vue"
+import CRankEmblem from "@sjtu-ow/ui/CRankEmblem.vue"
 import { PLAY_ROLES } from "../personal"
 import type { GameAccount } from "../pending-api"
 
@@ -67,9 +67,9 @@ const labels = {
         :class="index === 0 ? 'py-3 pr-3' : 'border-l border-line py-3 pl-3'"
       >
         <dt class="inline-flex items-center gap-1.5 text-sm text-fg-2">
-          <CIcon :name="role.icon" class="size-4" />{{ role.label }}
+          <span :class="['c-roleicon', `c-roleicon--${role.value}`]" aria-hidden="true"></span>{{ role.label }}
         </dt>
-        <dd class="mt-1"><CRank :label="account[labels[role.value]]" /></dd>
+        <dd class="mt-2"><CRankEmblem :label="account[labels[role.value]]" /></dd>
       </div>
     </dl>
     <div class="c-panel__actions">

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import CField from "@sjtu-ow/ui/CField.vue"
-import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import type { ProfileValues } from "../pending-api"
 import { PLAY_ROLES, joinRoles, parseRoles } from "../personal"
 
@@ -107,7 +106,7 @@ function toggleRole(role: string, event: Event): void {
           :disabled="disabled"
           @change="toggleRole(role.value, $event)"
         >
-        <CIcon :name="`role-${role.value}`" class="size-4" />
+        <span :class="['c-roleicon', `c-roleicon--${role.value}`]" aria-hidden="true"></span>
         <span>{{ role.label }}</span>
       </label>
     </div>

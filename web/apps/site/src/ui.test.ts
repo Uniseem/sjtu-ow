@@ -80,6 +80,8 @@ for (const [i, fixture] of fixtures.entries()) {
       const { waiting: _w, ...rest } = fixture.props
       props = rest
       expected = expected.replace(/<div class="c-notice c-notice--info" role="status" data-held-reminder>[\s\S]*?<\/div>\s*<\/div>/, "")
+      // 327: the content column carries the hook for its white section sheets.
+      expected = expected.replace('class="flex min-w-0 flex-col gap-10"', 'class="c-me__main flex min-w-0 flex-col gap-6"')
     }
     expect(canonical(await paint(components[fixture.component], props, fixture))).toBe(canonical(expected))
   })

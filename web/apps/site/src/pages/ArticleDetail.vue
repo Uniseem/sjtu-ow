@@ -24,7 +24,7 @@ import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CTournamentCard from "@sjtu-ow/ui/CTournamentCard.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { coverPlaceholder } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, heroBanner } from "@sjtu-ow/shared/pictures"
 import { owDate, owISO, owMd } from "@sjtu-ow/shared/time"
 import { usePageMeta } from "../meta"
 
@@ -96,6 +96,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
           </li>
         </ul>
       </div>
+      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
 
     <div class="c-reading" :class="{ 'c-reading--toc': toc.length }">
@@ -117,15 +118,16 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
         <!-- Go's Markdown renderer cleans body_html (content/markdown, I8). -->
         <div class="c-prose" v-html="article.body_html"></div>
 
-        <aside v-if="article.author" class="c-author" aria-label="作者">
-          <CAvatar :person="{ id: article.author.user_id, nickname: article.author.nickname, is_active: article.author.is_active, avatar_image_id: article.author.avatar_image_id }" size="md" />
-          <div class="min-w-0">
+        <aside v-if="article.author" class="c-author c-namecard c-namecard--author" aria-label="作者">
+          <img class="c-namecard__art" :src="heroBanner(article.author.user_id || 0)" alt="" width="1200" height="351" loading="lazy">
+          <span class="c-namecard__icon"><CAvatar :person="{ id: article.author.user_id, nickname: article.author.nickname, is_active: article.author.is_active, avatar_image_id: article.author.avatar_image_id }" size="lg" plain /></span>
+          <div class="c-namecard__id">
+            <p class="c-namecard__title">作者<span v-if="article.author_article_count" class="c-author__meta"><span class="font-numeric">{{ article.author_article_count }}</span> 篇文章</span></p>
             <p class="c-author__name">
-              <a v-if="article.author.user_id" :href="`/members/${article.author.user_id}/`">{{ article.author.nickname }}</a>
-              <template v-else>{{ article.author.nickname }}</template>
+              <a v-if="article.author.user_id" :href="`/members/${article.author.user_id}/`" class="c-namecard__name c-stretch">{{ article.author.nickname }}</a>
+              <span v-else class="c-namecard__name">{{ article.author.nickname }}</span>
             </p>
             <p v-if="article.author.motto" class="c-author__motto">“{{ article.author.motto }}”</p>
-            <p v-if="article.author_article_count" class="c-author__meta"><span class="font-numeric">{{ article.author_article_count }}</span> 篇文章</p>
           </div>
         </aside>
 

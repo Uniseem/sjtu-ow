@@ -72,7 +72,7 @@ onUnmounted(() => reader?.abort())
 </script>
 
 <template>
-  <section aria-labelledby="me-avatar" class="max-w-xl">
+  <section aria-labelledby="me-avatar">
     <SectionHead title="头像" heading-id="me-avatar" />
     <div class="flex flex-col gap-5">
       <div class="c-faces">

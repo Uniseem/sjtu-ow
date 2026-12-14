@@ -46,7 +46,7 @@ watch(() => [props.current, props.nav], async () => {
           </ul>
           <div ref="mobileTabs" class="c-tabs lg:hidden"><template v-for="item in nav" :key="item.href"><a v-if="item.available" :href="item.href" :aria-current="current === item.href ? 'page' : undefined">{{ item.label }}</a></template></div>
         </nav>
-        <div class="flex min-w-0 flex-col gap-10">
+        <div class="c-me__main flex min-w-0 flex-col gap-6">
           <div id="profile-incomplete">
             <div v-if="gaps.length" class="c-notice c-notice--warn" role="status">
               <CIcon name="alert" /><div class="c-notice__body"><p class="font-semibold">资料尚未完整，报名活动前需要补全：</p><ul class="mt-1 list-[square] pl-5"><li v-for="gap in gaps" :key="gap.href"><a :href="gap.href">{{ gap.label }}</a><span class="text-fg-2"> — {{ gap.hint }}</span></li></ul></div>

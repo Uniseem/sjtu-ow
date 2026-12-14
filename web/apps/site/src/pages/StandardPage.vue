@@ -34,16 +34,22 @@ usePageMeta(() => ({ title: data?.title ?? "", description: page.value?.search_d
 </script>
 <template>
   <main id="main" class="flex-1">
-    <article v-if="page" class="c-article">
-      <header class="c-article__head">
-        <nav class="c-tabs" aria-label="关于本站">
-          <a v-for="tab in tabs" :key="tab.href" :href="tab.href" :aria-current="`/${page.slug}/` === tab.href ? 'page' : undefined">{{ tab.title }}</a>
-        </nav>
-        <h1 class="c-article__title">{{ page.title }}</h1>
-        <p v-if="updated" class="c-article__meta">最后更新 <time class="font-numeric" :datetime="owISO(updated)">{{ owDate(updated) }}</time></p>
+    <template v-if="page">
+      <header class="c-pagehead">
+        <div class="l-container l-container--narrow">
+          <nav class="c-tabs" aria-label="关于本站">
+            <a v-for="tab in tabs" :key="tab.href" :href="tab.href" :aria-current="`/${page.slug}/` === tab.href ? 'page' : undefined">{{ tab.title }}</a>
+          </nav>
+          <h1 class="c-article__title">{{ page.title }}</h1>
+          <p v-if="updated" class="c-article__meta">最后更新 <time class="font-numeric" :datetime="owISO(updated)">{{ owDate(updated) }}</time></p>
+        </div>
       </header>
-      <!-- Go's Markdown renderer cleans body_html (content/markdown, I8). -->
-      <div class="c-prose" v-html="page.body_html"></div>
-    </article>
+      <div class="l-container l-container--narrow c-sheetwrap">
+        <article class="c-article c-sheet">
+          <!-- Go's Markdown renderer cleans body_html (content/markdown, I8). -->
+          <div class="c-prose" v-html="page.body_html"></div>
+        </article>
+      </div>
+    </template>
   </main>
 </template>
