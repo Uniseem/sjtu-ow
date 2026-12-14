@@ -27,6 +27,9 @@ type env struct {
 	svc     *Service
 	handler http.Handler
 	seq     int64
+	// 335: no administrator accounts; an "admin" here acts through the
+	// deployment's admin key.
+	admins map[int64]bool
 }
 
 func newEnv(t *testing.T) *env {
@@ -79,6 +82,10 @@ func (e *env) user(nick string, sjtu, admin bool) (uid int64, gaID int64) {
 	}
 	if admin {
 		isSuper = 1
+		if e.admins == nil {
+			e.admins = map[int64]bool{}
+		}
+		e.admins[uid] = true
 	}
 	email := fmt.Sprintf("u%d@sjtu.example", uid)
 	e.exec(`INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,is_superuser,created_at,updated_at)
@@ -93,6 +100,9 @@ func (e *env) ctxFor(uid int64, now time.Time) *app.Ctx {
 	var v *app.Viewer
 	if uid > 0 {
 		v, _ = e.svc.viewers(context.Background(), uid)
+		if v != nil && e.admins[uid] {
+			v.Superuser, v.Via = true, app.ViaAdminKey
+		}
 	}
 	return &app.Ctx{Context: context.Background(), Clock: clock.Fixed(now), Viewer: v}
 }

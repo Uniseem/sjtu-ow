@@ -1,11 +1,13 @@
 // 由 sjtuow apigen 生成。不要手改。
 
 export const nav: { section: string; tab: string; method: string; path: string }[] = [
+  { section: "account", tab: "api-keys", method: "DELETE", path: "/api/admin/api-keys/{id}" },
   { section: "members", tab: "groups", method: "DELETE", path: "/api/admin/member-group-people/{id}" },
   { section: "members", tab: "groups", method: "DELETE", path: "/api/admin/member-groups/{id}" },
   { section: "members", tab: "roles", method: "DELETE", path: "/api/admin/roles/{id}/restrictions/{rule}" },
   { section: "tournaments", tab: "list", method: "DELETE", path: "/api/admin/tournaments/{id}" },
   { section: "members", tab: "users", method: "DELETE", path: "/api/admin/users/{id}/feature-rules/{rule}" },
+  { section: "account", tab: "api-keys", method: "GET", path: "/api/admin/api-keys" },
   { section: "content", tab: "articles", method: "GET", path: "/api/admin/articles" },
   { section: "content", tab: "articles", method: "GET", path: "/api/admin/articles/new" },
   { section: "content", tab: "article_edit", method: "GET", path: "/api/admin/articles/{id}" },
@@ -43,6 +45,7 @@ export const nav: { section: string; tab: string; method: string; path: string }
   { section: "settings", tab: "site", method: "PATCH", path: "/api/admin/settings/backup" },
   { section: "tournaments", tab: "list", method: "PATCH", path: "/api/admin/tournaments/{id}" },
   { section: "members", tab: "users", method: "PATCH", path: "/api/admin/users/{id}" },
+  { section: "account", tab: "api-keys", method: "POST", path: "/api/admin/api-keys" },
   { section: "content", tab: "pages", method: "POST", path: "/api/admin/home-pins/publish" },
   { section: "content", tab: "images", method: "POST", path: "/api/admin/images/upload" },
   { section: "content", tab: "articles", method: "POST", path: "/api/admin/markdown/preview" },

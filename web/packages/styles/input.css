@@ -5382,6 +5382,17 @@
     font-size: 0.875rem;
   }
 
+  /* 336: a config snippet to copy (the API key page's MCP guide). */
+  pre.b-mono {
+    margin: 0.375rem 0 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-2);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
   /* A letter shown before it is sent. */
   .b-letter {
     padding: 1.25rem;

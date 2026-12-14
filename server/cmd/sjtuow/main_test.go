@@ -66,7 +66,8 @@ func TestBackupRestoreReconcileSuperuserAndPrune(t *testing.T) {
 	if err := db.Migrate(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	if err := CreateSuperuser(context.Background(), d, SuperuserOptions{Email: "admin@sjtu.edu.cn", Nickname: "站长", Password: "ComplexPassword!2026", IsSJTU: true}); err != nil {
+	// 335: no createsuperuser any more; an old superuser row still counts.
+	if err := d.ExecTx(context.Background(), `INSERT INTO users (email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_superuser,created_at,updated_at) VALUES ('admin@sjtu.edu.cn','admin@sjtu.edu.cn','!','站长',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z',1,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
 	rec, err := Reconcile(context.Background(), d)

@@ -34,6 +34,10 @@ pnpm test
 
 现行站冻结。pytest、ruff、迁移、生产配置、错误页、Docker 镜像不进每次推送，测试机上的整组也不跑。前端这一段要先有 `node24/bin` 在 PATH 最前。
 
+## 本地管理密钥与 MCP（335 起）
+
+本地预览要用管理功能：`sjtuow admin-key` 在 `DATA_DIR` 下写 `admin-api-key`，之后带 `Authorization: Bearer <该文件内容>` 调用接口或连 `http://127.0.0.1:3000/api/mcp`（3000 端口的 SSR 会把 `/api/*` 原样转给 Go）。个人密钥在后台「API 密钥」页生成（后台 SPA 本地要经模拟 Caddy 的转发访问）。MCP 是无状态 JSON-RPC：`initialize` → `tools/list` → `tools/call`；测试见 `server/internal/mcp/mcp_test.go`。
+
 ## 前台浏览器
 
 Web整组的 `pnpm test` 先执行 `pnpm typecheck`（`vue-tsc --noEmit`），统一 `web/tsconfig.json` 的strict/strictTemplates覆盖site、UI/shared/API和TS配置/测试；只有node_modules及构建产物不作源文件入口。`vue-tsc 3.3.12`/TypeScript 6.0.3/Node开发类型固定在锁文件；保留pnpm发布保护，不加最低发布时间豁免。单独验类型仍经 `remote-check.sh run bash -c 'cd web && pnpm typecheck'` 后台运行。

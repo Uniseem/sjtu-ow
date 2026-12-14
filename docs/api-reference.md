@@ -4,9 +4,9 @@
 
 ## 1. 架构概览与指标
 
-- **注册接口总数**：117 个
+- **注册接口总数**：120 个
 - **公开访问接口 (Public)**：20 个
-- **登录会员接口 (Member / Verified / Feature)**：29 个
+- **登录会员接口 (Member / Verified / Feature)**：32 个
 - **干部管理接口 (Cap / Superuser)**：68 个
 - **限流保护**：全量写接口均显式声明 `ratelimit.Decl` 集中限流规则，杜绝内联魔法数字；
 - **查询预算**：关键列表接口显式声明 `api.Budget(n)` 查询上限，防范 N+1 慢查询。
@@ -15,6 +15,7 @@
 
 | 方法 | 路径 | 准入门禁 (Gate) | 限流规则 (Rate Limits) | 查询预算 | 后台分类/标签 |
 |---|---|---|---|---|---|
+| `DELETE` | `/api/admin/api-keys/{id}` | Member（登录成员） | 不限流 (只能撤销自己的密钥) | - | account/api-keys |
 | `DELETE` | `/api/admin/categories/{id}` | Cap(article_categories.manage) | 不限流 (删除分类无需限流) | - | - |
 | `DELETE` | `/api/admin/member-group-people/{id}` | Cap(member_groups.manage) | 不限流 (后台，有能力的门) | - | members/groups |
 | `DELETE` | `/api/admin/member-groups/{id}` | Cap(member_groups.manage) | 不限流 (后台，有能力的门) | - | members/groups |
@@ -28,6 +29,7 @@
 | `DELETE` | `/api/me/contacts/{id}` | Member（登录成员） | 不限流 (删除联系方式无需限流) | - | - |
 | `DELETE` | `/api/me/game-accounts/{id}` | Member（登录成员） | 不限流 (删除游戏ID无需限流) | - | - |
 | `DELETE` | `/api/tournaments/{id}/signup` | Member（登录成员） | 不限流 (只能取消自己的) | - | - |
+| `GET` | `/api/admin/api-keys` | Member（登录成员） | 默认 | - | account/api-keys |
 | `GET` | `/api/admin/articles` | Cap(admin.enter) | 默认 | - | content/articles |
 | `GET` | `/api/admin/articles/new` | Cap(admin.enter) | 默认 | - | content/articles |
 | `GET` | `/api/admin/articles/{id}` | Cap(admin.enter) | 默认 | - | content/article_edit |
@@ -90,6 +92,7 @@
 | `PATCH` | `/api/me/contacts/{id}` | Member（登录成员） | 不限流 (编辑本人联系方式按版本逐组保存) | - | - |
 | `PATCH` | `/api/me/game-accounts/{id}` | Member（登录成员） | 不限流 (更新段位无需限流) | - | - |
 | `PATCH` | `/api/me/profile` | Member（登录成员） | 不限流 (修改个人资料无需限流) | - | - |
+| `POST` | `/api/admin/api-keys` | Member（登录成员） | 不限流 (每人最多 10 把有效密钥，只能在登录后生成) | - | account/api-keys |
 | `POST` | `/api/admin/categories` | Cap(article_categories.manage) | 不限流 (创建分类无需限流) | - | - |
 | `POST` | `/api/admin/home-pins/publish` | Cap(site_pages.manage) | 不限流 (发布首页置顶) | - | content/pages |
 | `POST` | `/api/admin/images/upload` | Cap(images.contribute) | 不限流 (上传图片) | - | content/images |

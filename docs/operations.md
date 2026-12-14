@@ -29,6 +29,17 @@ curl --fail --silent http://127.0.0.1:22887/healthz
 
 导入快照保持文件600、宿主父目录700；其文件所有权供UID10001读取，导出的副本转为DELETE journal，避免只读单文件挂载初始化WAL/SHM。真实旧库保持原模式，只做SQLite backup，不覆盖。两项运行权限要求与回归见301轮。
 
+## 管理密钥与 API 密钥（335 起）
+
+站点没有管理员账号：网站登录只有投稿者权限，旧的超级管理员标记和角色分配不再生效。**管理权限只能用部署机上的管理密钥文件**：
+
+- 位置：数据卷里的 `/srv/sjtuow/data/admin-api-key`（容器内路径；可用 `ADMIN_API_KEY_FILE` 改），一行至少 32 字符，权限 600、属 UID 10001。文件不存在时没有任何人能管理。
+- 生成（只在部署机上做，明文只在这次输出里出现一次，不进仓库、聊天或日志）：
+  `docker compose -p sjtu-ow-next -f /etc/contabo-apps/sjtu-ow-next.compose.json --env-file /dev/null exec -T server /srv/sjtuow/sjtuow admin-key`
+  已存在时不覆盖；换新加 `-rotate`（旧密钥随文件变化立即失效）。
+- 使用：`Authorization: Bearer <管理密钥>` 调用 `/api/...` 管理接口，或连 MCP `https://<站点>/api/mcp`（管理密钥能看到并调用全部管理工具），身份为系统账号「站务」（首次使用时创建，不能登录、不在成员页）。
+- 个人 API 密钥（`owk_…`）由每个人在后台「API 密钥」页生成、撤销，权限等于本人登录；账号停用或注销时自动作废。
+
 ## 测试机
 
 **2026-11-09 入口更正**：下述旧 `sjtu-ow-test` 别名和 Bero 测试目录是历史配置，不能继续作为测试入口。机器角色、当前 SSH 别名与凭据以私有 `Uniseem/machine-management` 的 `AGENTS.md`、`README.md`、`SSH密钥.md` 和对应机器文档为准；Bero 已是业务机，编译和测试选择该仓库列明的 worker。项目工作区放 `/srv/build/sjtu-ow/`，通过 `CHECK_HOST`、`CHECK_DIR` 指定 `remote-check.sh` 的 worker 与工作目录，不改 SSH/防火墙，也不把私有凭据复制到本站仓库。用户本轮要求编译测试全部在 VPS 后台进行，并授权空间不足时清理；先查看占用，只清可重建构建内容，业务数据、系统服务和其他项目在用内容不作缓存处理。

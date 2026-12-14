@@ -467,9 +467,6 @@ func CanUse(user *User, feature app.Feature, userRules map[app.Feature]bool, rol
 	if !IsValidFeature(feature) {
 		return false, fmt.Errorf("unknown feature: %s", feature)
 	}
-	if user.IsSuperuser {
-		return true, nil
-	}
 	if allowed, ok := userRules[feature]; ok {
 		return allowed, nil
 	}
@@ -481,7 +478,7 @@ func CanUse(user *User, feature app.Feature, userRules map[app.Feature]bool, rol
 	return true, nil
 }
 func RunsAdmin(user *User, viewer *app.Viewer) bool {
-	return user != nil && user.IsActive && viewer != nil && !viewer.Disabled && (user.IsSuperuser || viewer.Superuser || viewer.HasCap(CapAdminEnter))
+	return user != nil && user.IsActive && viewer != nil && !viewer.Disabled && (viewer.Superuser || viewer.HasCap(CapAdminEnter))
 }
 func ParseRoles(value string) []string {
 	wanted := map[string]bool{}
@@ -1435,7 +1432,10 @@ func (s *Service) BuildViewer(ctx context.Context, userID int64) (*app.Viewer, e
 	}
 	canSubmit, _ := CanUse(u, FeatureArticleSubmit, userRules, roleRestrs, storedRoles)
 	caps, rolesMap, deniedMap := map[app.Cap]struct{}{}, map[string]struct{}{}, map[app.Feature]struct{}{}
-	for _, r := range append(append([]string(nil), storedRoles...), DerivedRoles(u.IsSJTU, u.IsActive, u.EmailVerified(), canSubmit)...) {
+	// 335: no administrators. A signed-in person only has the derived roles
+	// (SJTU/external + contributor); stored roles and is_superuser stay in
+	// the database but grant nothing. Management goes through the admin key.
+	for _, r := range DerivedRoles(u.IsSJTU, u.IsActive, u.EmailVerified(), canSubmit) {
 		rolesMap[r] = struct{}{}
 		for _, c := range CapsForRole(r) {
 			caps[c] = struct{}{}
@@ -1446,7 +1446,7 @@ func (s *Service) BuildViewer(ctx context.Context, userID int64) (*app.Viewer, e
 			deniedMap[feat] = struct{}{}
 		}
 	}
-	return &app.Viewer{ID: u.ID, Nickname: u.Nickname, Email: visibleAccountEmail(u.Email), EmailVerified: u.EmailVerified(), Superuser: u.IsSuperuser, Caps: caps, Roles: rolesMap, FeatureDenied: deniedMap}, nil
+	return &app.Viewer{ID: u.ID, Nickname: u.Nickname, Email: visibleAccountEmail(u.Email), EmailVerified: u.EmailVerified(), Caps: caps, Roles: rolesMap, FeatureDenied: deniedMap}, nil
 }
 func (s *Service) Reauthenticate(ctx *app.Ctx, in ReauthInput) (*ActionOut, error) {
 	u, err := s.requireActiveViewer(ctx)
@@ -2037,6 +2037,7 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*ActionOut
 		st.Exec(`DELETE FROM email_codes WHERE email_norm=?`, u.EmailNorm)
 		st.Exec(`DELETE FROM account_code_flows WHERE email_norm=?`, NormalizeEmail(u.EmailNorm))
 		st.Exec(`UPDATE users SET email=?,email_norm=?,password_hash='!',nickname='已注销用户',is_sjtu=0,is_active=0,is_superuser=0,deactivation_note='用户自行注销',last_login_at=NULL,motto='',main_role='',flex_roles='',show_rank=0,show_contacts=0,avatar_image_id=NULL,namecard='',version=version+1,updated_at=? WHERE id=?`, del, del, db.FormatUTC(now), u.ID)
+		st.Exec(`UPDATE api_keys SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL`, db.FormatUTC(now), u.ID)
 		st.Exec(`DELETE FROM held_letters WHERE actor_id=? AND batch<>?`, u.ID, keepBatch)
 		st.Exec(`DELETE FROM moderation_items WHERE target_type IN('nickname','motto') AND target_id=?`, u.ID)
 		st.Exec(`DELETE FROM images WHERE id IN(SELECT image_id FROM avatar_submissions WHERE user_id=? AND image_id IS NOT NULL)`, u.ID)
@@ -2186,6 +2187,7 @@ func (s *Service) DeactivateUser(ctx *app.Ctx, in DeactivateUserInput) (*ActionO
 	return api.Action("账号已停用。", s.d.WriteTx(ctx.Context, func(c context.Context, tx *db.Tx) error {
 		st := tx.Step(c)
 		st.Exec(`UPDATE users SET is_active=0,deactivation_note=?,updated_at=? WHERE id=?`, reason, db.FormatUTC(s.clock.Now().UTC()), int64(in.ID))
+		st.Exec(`UPDATE api_keys SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL`, db.FormatUTC(s.clock.Now().UTC()), int64(in.ID))
 		if s.sessions != nil {
 			st.Do(func() error { return s.sessions.DeleteAllTx(c, tx, int64(in.ID)) })
 		}

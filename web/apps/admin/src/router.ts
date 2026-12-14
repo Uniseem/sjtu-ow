@@ -5,11 +5,13 @@ import { showReadError } from "./core/read-error"
 import { contentRoutes } from "./pages/content/routes"
 import { activitiesRoutes } from "./pages/activities/routes"
 import { managementRoutes } from "./pages/management/routes"
+import { accountRoutes } from "./pages/account/routes"
 
 export const ADMIN_ROUTES: RouteRecordRaw[] = [
   ...contentRoutes,
   ...activitiesRoutes,
   ...managementRoutes,
+  ...accountRoutes,
   { path: "/admin/:pathMatch(.*)*", component: () => import("./pages/NotFound.vue") },
 ]
 

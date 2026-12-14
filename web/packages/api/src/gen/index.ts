@@ -33,6 +33,14 @@ export interface ApiContentComment_8d1690 {
   edited_at: string | null;
 }
 
+export interface DeleteApiAdminApiKeysIdOut {
+  result: string;
+}
+
+export function deleteApiAdminApiKeysId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminApiKeysIdOut> {
+  return r<DeleteApiAdminApiKeysIdOut>("DELETE", "/api/admin/api-keys/{id}", { ...extras, params: { id } })
+}
+
 export interface DeleteApiAdminCategoriesIdOut {
   result: string;
 }
@@ -141,6 +149,16 @@ export interface DeleteApiTournamentsIdSignupOut {
 
 export function deleteApiTournamentsIdSignup(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiTournamentsIdSignupOut> {
   return r<DeleteApiTournamentsIdSignupOut>("DELETE", "/api/tournaments/{id}/signup", { ...extras, params: { id } })
+}
+
+export interface GetApiAdminApiKeysOut {
+  keys: ({   id: number;   name: string;   prefix: string;   created_at: string;   last_used_at: string | null; })[];
+  max_active: number;
+  mcp_path: string;
+}
+
+export function getApiAdminApiKeys(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminApiKeysOut> {
+  return r<GetApiAdminApiKeysOut>("GET", "/api/admin/api-keys", { ...extras })
 }
 
 export interface GetApiAdminArticlesQuery {
@@ -1075,6 +1093,19 @@ export interface PatchApiMeProfileOut {
 
 export function patchApiMeProfile(r: Requester, body: PatchApiMeProfileIn, extras: CallExtras = {}): Promise<PatchApiMeProfileOut> {
   return r<PatchApiMeProfileOut>("PATCH", "/api/me/profile", { ...extras, body })
+}
+
+export interface PostApiAdminApiKeysIn {
+  name: string;
+}
+
+export interface PostApiAdminApiKeysOut {
+  key: {   id: number;   name: string;   prefix: string;   created_at: string;   last_used_at: string | null; };
+  plaintext: string;
+}
+
+export function postApiAdminApiKeys(r: Requester, body: PostApiAdminApiKeysIn, extras: CallExtras = {}): Promise<PostApiAdminApiKeysOut> {
+  return r<PostApiAdminApiKeysOut>("POST", "/api/admin/api-keys", { ...extras, body })
 }
 
 export interface PostApiAdminCategoriesIn {

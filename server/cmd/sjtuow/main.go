@@ -2,7 +2,6 @@ package main
 
 import (
 	"archive/tar"
-	"bufio"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -30,9 +29,11 @@ import (
 	_ "time/tzdata"
 
 	"github.com/Uniseem/sjtu-ow/server/internal/accounts"
+	"github.com/Uniseem/sjtu-ow/server/internal/apikeys"
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
 	"github.com/Uniseem/sjtu-ow/server/internal/backoffice"
 	"github.com/Uniseem/sjtu-ow/server/internal/content"
+	"github.com/Uniseem/sjtu-ow/server/internal/mcp"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/auth"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/crypto"
@@ -108,10 +109,10 @@ func loadConfig(getenv func(string) string) (*Config, error) {
 func main() {
 	cmds := map[string]func() error{
 		"migrate": runMigrate, "serve": runServe, "worker": runWorker, "apigen": runApigen, "verify-email": runVerifyEmail,
-		"backup": runBackup, "restore": runRestore, "createsuperuser": runCreateSuperuser, "reconcile": runReconcile, "seed": runSeed, "session": runSession,
+		"backup": runBackup, "restore": runRestore, "admin-key": runAdminKey, "reconcile": runReconcile, "seed": runSeed, "session": runSession,
 	}
 	if len(os.Args) < 2 || cmds[os.Args[1]] == nil {
-		fmt.Fprintln(os.Stderr, "用法：sjtuow <migrate|serve|worker|apigen|verify-email|backup|restore|createsuperuser|reconcile|seed|session>")
+		fmt.Fprintln(os.Stderr, "用法：sjtuow <migrate|serve|worker|apigen|verify-email|backup|restore|admin-key|reconcile|seed|session>")
 		os.Exit(2)
 	}
 	if err := cmds[os.Args[1]](); err != nil {
@@ -129,11 +130,17 @@ type stack struct {
 	content                              *content.Service
 	media                                *media.Service
 	tournaments                          *tournaments.Service
+	keys                                 *apikeys.Service
+	mcp                                  *mcp.Server
 }
 
 func (st stack) registry() *api.Registry {
 	reg := &api.Registry{}
 	accounts.NewModule(st.acct).Routes(reg)
+	apikeys.NewModule(st.keys).Routes(reg)
+	if st.mcp != nil {
+		st.mcp.Routes(reg)
+	}
 	cm := content.NewModule(st.content)
 	cm.SetPreviewResolver(st.resolve)
 	cm.SetPreviewStylesheet("/static/css/reader.css")
@@ -186,7 +193,13 @@ func runServe() error {
 		trn := tournaments.NewService(d, cfg.SiteURL).WithSigningKey(cfg.SigningKey)
 		trn.SetViewerBuilder(acct.BuildViewer)
 		store := auth.NewStore(d, nil)
+		keys := apikeys.NewService(d, nil, apikeys.AdminFile(os.Getenv, cfg.DataDir), acct.BuildViewer)
 		resolve := func(r *http.Request) *app.Viewer {
+			// 335: an API key (personal or the admin key file) speaks for
+			// the request; the session cookie is then not looked at.
+			if v, ok := keys.Resolve(r); ok {
+				return v
+			}
 			if c, err := r.Cookie(auth.CookieName); err == nil {
 				if s, err := store.Lookup(r.Context(), c.Value); err == nil && s != nil {
 					v, _ := acct.BuildViewer(r.Context(), s.UserID)
@@ -195,12 +208,17 @@ func runServe() error {
 			}
 			return nil
 		}
-		reg := stack{
+		st := stack{
 			d: d, mediaDir: cfg.MediaDir, dataDir: cfg.DataDir, siteURL: cfg.SiteURL, fieldKey: cfg.FieldEncryptionKey, testEnv: cfg.TestEnvironment, resolve: resolve,
-			acct: acct, content: cnt, media: med, tournaments: trn,
-		}.registry()
+			acct: acct, content: cnt, media: med, tournaments: trn, keys: keys,
+			// 336: the MCP endpoint lists and calls the routes registered here.
+			mcp: mcp.New(resolve, "336"),
+		}
+		reg := st.registry()
+		st.mcp.Bind(reg)
 		acct.OIDCRoutes(reg)
 		h := api.ServeMux(d, cfg.DataDir, reg, resolve, api.WithTrustedProxies(cfg.TrustedProxies), api.WithLimiter(api.NewLimiter(d, nil)), api.WithIdempotency(api.NewIdemStore(d, nil)), api.WithSecureCookies(cfg.Prod))
+		st.mcp.SetDispatcher(h)
 		addr := api.If(os.Getenv("SJTUOW_HTTP_ADDR") != "", os.Getenv("SJTUOW_HTTP_ADDR"), ":8080")
 		fmt.Printf("监听 %s\n", addr)
 		return http.ListenAndServe(addr, h)
@@ -322,29 +340,29 @@ func runRestore() error {
 	}
 	return err
 }
-func runCreateSuperuser() error {
-	return withDB(func(_ *Config, d *db.DB) error {
-		fs := flag.NewFlagSet("createsuperuser", flag.ContinueOnError)
-		email, nickname, password, isSJTU := fs.String("email", "", "超级管理员邮箱"), fs.String("nickname", "", "昵称"), fs.String("password", "", "登录密码"), fs.Bool("is-sjtu", true, "是否交大校内人员")
-		if err := fs.Parse(os.Args[2:]); err != nil {
+
+// admin-key writes the deployment's admin key file (design-next 335): the
+// only way to manage the site. Run it on the server; the key is printed once.
+func runAdminKey() error {
+	fs := flag.NewFlagSet("admin-key", flag.ContinueOnError)
+	rotate, file := fs.Bool("rotate", false, "换一把新的（旧的立即失效）"), fs.String("file", "", "密钥文件路径（默认 ADMIN_API_KEY_FILE 或数据目录下 admin-api-key）")
+	if err := fs.Parse(os.Args[2:]); err != nil {
+		return err
+	}
+	path := strings.TrimSpace(*file)
+	if path == "" {
+		cfg, err := loadConfig(os.Getenv)
+		if err != nil {
 			return err
 		}
-		rd := bufio.NewReader(os.Stdin)
-		ask := func(val, label, def string) string {
-			if val = strings.TrimSpace(val); val == "" {
-				fmt.Print(label)
-				line, _ := rd.ReadString('\n')
-				val = api.If(strings.TrimSpace(line) == "", def, strings.TrimSpace(line))
-			}
-			return val
-		}
-		targetEmail := ask(*email, "邮箱: ", "")
-		if err := CreateSuperuser(context.Background(), d, SuperuserOptions{Email: targetEmail, Nickname: ask(*nickname, "昵称 (默认: 超级管理员): ", "超级管理员"), Password: ask(*password, "密码: ", ""), IsSJTU: *isSJTU}); err != nil {
-			return err
-		}
-		fmt.Printf("超级管理员 %s 创建成功。\n", targetEmail)
-		return nil
-	})
+		path = apikeys.AdminFile(os.Getenv, cfg.DataDir)
+	}
+	key, err := apikeys.WriteAdminKey(path, *rotate)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("管理密钥已写入 %s（权限 600）。只显示这一次：\n%s\n用法：Authorization: Bearer <管理密钥>\n", path, key)
+	return nil
 }
 func runReconcile() error {
 	return withDB(func(_ *Config, d *db.DB) error {
@@ -388,6 +406,7 @@ func runSeed() error {
 			st.Exec(`INSERT INTO contacts (id,user_id,type,value,created_at,updated_at) VALUES (1,1,'qq','123456789',?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr)
 			st.Exec(`INSERT INTO tournaments (id,title,summary,status,starts_at,registration_opens_at,registration_closes_at,created_at,updated_at) VALUES (1,'秋季校内娱乐赛','面向全体社员的周末娱乐对抗活动','published',?,?,?,?,?) ON CONFLICT(id) DO NOTHING`, tomorrowStr, db.FormatUTC(now.Add(-2*time.Hour)), tomorrowStr, nowStr, nowStr)
 			st.Exec(`INSERT INTO article_categories (id,name,slug,description,sort_order,created_at,updated_at) VALUES (1,'公告','notice','社区重要通知',1,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr)
+			st.Exec(`INSERT INTO article_categories (id,name,slug,description,sort_order,created_at,updated_at) VALUES (4,'暴雪官方','blizzard','',4,?,?) ON CONFLICT DO NOTHING`, nowStr, nowStr)
 			st.Exec(`INSERT INTO pages (id,parent_id,slug,title,kind,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (2,1,'news','新闻','news_index',1,1,0,?,?,?,?),(3,1,'about','关于我们','site_page',1,1,1,?,?,?,?),(4,1,'terms','用户协议','site_page',1,1,1,?,?,?,?),(5,1,'privacy','隐私政策','site_page',1,1,1,?,?,?,?),(10,2,'welcome','欢迎来到交大守望先锋社区','article',1,1,1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET parent_id=excluded.parent_id`, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr)
 			st.Exec(`INSERT INTO news_index (page_id,intro) VALUES (2,'社区动态、活动战报与版本攻略。') ON CONFLICT(page_id) DO NOTHING; INSERT INTO site_pages (page_id,body_md,body_html,body_plain) VALUES (3,'上海交通大学守望先锋玩家社区。','<p>上海交通大学守望先锋玩家社区。</p>','上海交通大学守望先锋玩家社区。'),(4,'请遵守社区公约与友善交流规范。','<p>请遵守社区公约与友善交流规范。</p>','请遵守社区公约与友善交流规范。'),(5,'仅保存社区运行必需的账号与报名信息。','<p>仅保存社区运行必需的账号与报名信息。</p>','仅保存社区运行必需的账号与报名信息。') ON CONFLICT(page_id) DO NOTHING`)
 			st.Exec(`INSERT INTO articles (page_id,category_id,author_id,summary,body_md,body_html,body_plain,reading_time) VALUES (10,1,4,'交大守望先锋社区正式起航。','欢迎加入交大守望先锋大家庭！','<p>欢迎加入交大守望先锋大家庭！</p>','欢迎加入交大守望先锋大家庭！',2) ON CONFLICT(page_id) DO NOTHING`)
@@ -719,10 +738,6 @@ type (
 		IntegrityOK, FKCheckOK, DryRun bool
 		FilesRestored                  int
 	}
-	SuperuserOptions struct {
-		Email, Nickname, Password string
-		IsSJTU                    bool
-	}
 	ReconcileResult struct {
 		IntegrityOK  bool             `json:"integrity_ok"`
 		FKCheckOK    bool             `json:"fk_check_ok"`
@@ -1030,26 +1045,6 @@ func (r *ReconcileResult) FormatReport() string {
 		fmt.Fprintf(&sb, "  %-22s: %d\n", k, v)
 	}
 	return sb.String()
-}
-func CreateSuperuser(ctx context.Context, d *db.DB, opts SuperuserOptions) error {
-	email, nickname := strings.TrimSpace(opts.Email), api.If(strings.TrimSpace(opts.Nickname) == "", "超级管理员", strings.TrimSpace(opts.Nickname))
-	if d == nil || email == "" || !strings.Contains(email, "@") || opts.Password == "" {
-		return fmt.Errorf("参数无效（数据库、邮箱或密码缺失）")
-	}
-	if msgs := auth.Validate(opts.Password, email, nickname); len(msgs) > 0 {
-		return fmt.Errorf("密码不满足安全要求：%s", strings.Join(msgs, "；"))
-	}
-	hash, err := auth.Hash(ctx, opts.Password)
-	if err != nil {
-		return fmt.Errorf("计算密码哈希失败: %w", err)
-	}
-	norm, nowStr := accounts.NormalizeEmail(email), db.FormatUTC(time.Now().UTC())
-	return d.WriteTx(ctx, func(txCtx context.Context, tx *db.Tx) error {
-		if n, err := db.Count(txCtx, tx, "SELECT COUNT(*) FROM users WHERE email_norm = ?", norm); err != nil || n > 0 {
-			return api.ErrOr(err, fmt.Errorf("邮箱已被注册：%s", email))
-		}
-		return db.Exec(txCtx, tx, `INSERT INTO users (email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,password_changed_at,version,is_active,is_superuser,deactivation_note,motto,main_role,flex_roles,show_rank,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,NULL,1,1,1,'','','','',0,?,?)`, email, norm, hash, nickname, db.BoolInt(opts.IsSJTU), nowStr, nowStr, nowStr, nowStr, nowStr)
-	})
 }
 func CompleteBackup(ctx context.Context, opts OffsiteOptions) (*BackupStatus, error) {
 	now := api.If(opts.Now.IsZero(), time.Now().UTC(), opts.Now)

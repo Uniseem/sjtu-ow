@@ -203,6 +203,7 @@ var (
 		{"members", "成员", "users", "用户与权限", "/admin/users/", []string{"users/list", "users/edit", "users/roles"}},
 		{"members", "成员", "groups", "成员分组", "/admin/member-groups/", []string{"member-groups/list", "members/groups"}},
 		{"settings", "设置", "site", "全站设置", "/admin/settings/", []string{"settings/site"}},
+		{"account", "账号", "api-keys", "API 密钥", "/admin/api-keys/", nil},
 	}
 )
 

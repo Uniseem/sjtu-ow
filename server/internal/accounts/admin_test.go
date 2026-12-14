@@ -56,6 +56,12 @@ func TestAdminUserManagementRolesRulesAndPrivacy(t *testing.T) {
 	if r := e.call("GET", "/api/admin/users/2", nil, memCookie); r.Code != http.StatusForbidden {
 		t.Fatalf("expected 403 for member on admin users, got %d", r.Code)
 	}
+	// 335: no administrators — a former superuser's session is refused too;
+	// management goes through the admin key.
+	if r := e.call("GET", "/api/admin/users/2", nil, superCookie); r.Code != http.StatusForbidden {
+		t.Fatalf("a former superuser's session must not manage, got %d", r.Code)
+	}
+	superCookie = adminKey
 
 	// Assign roles & verify single-user feature rules + role restrictions in BuildViewer
 	if r := e.call("PATCH", "/api/admin/users/2/roles", UpdateUserRolesInput{Roles: []string{RoleTournamentAdmin}}, superCookie); r.Code != http.StatusOK {
@@ -73,10 +79,18 @@ func TestAdminUserManagementRolesRulesAndPrivacy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// BuildViewer reflects assigned role cap and denied features
+	// BuildViewer: a stored role grants nothing any more (335); denied
+	// features still apply.
 	v, err := e.svc.BuildViewer(context.Background(), member.ID)
-	if err != nil || !v.HasCap(CapTournamentsManage) || v.CanUse(FeatureArticleComment) || v.CanUse(FeatureArticleSubmit) {
-		t.Fatalf("BuildViewer did not reflect roles/rules/restrictions: %+v err=%v", v, err)
+	if err != nil || v.HasCap(CapTournamentsManage) || v.Superuser || v.CanUse(FeatureArticleComment) || v.CanUse(FeatureArticleSubmit) {
+		t.Fatalf("BuildViewer did not reflect no-admin/rules/restrictions: %+v err=%v", v, err)
+	}
+	root, err := queryUser(context.Background(), e.d.ReadPool(), "email_norm", "root@sjtu.edu.cn")
+	if err != nil || root == nil || !root.IsSuperuser {
+		t.Fatalf("the old superuser flag stays in the database: %+v %v", root, err)
+	}
+	if rv, err := e.svc.BuildViewer(context.Background(), root.ID); err != nil || rv.Superuser || rv.HasCap(CapMemberGroups) || !rv.HasCap(CapArticlesPublishOwn) {
+		t.Fatalf("a former superuser is a contributor like everyone: %+v err=%v", rv, err)
 	}
 
 	// User detail JSON never leaks PasswordHash

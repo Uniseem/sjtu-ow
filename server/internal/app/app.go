@@ -15,9 +15,13 @@ type (
 		Nickname, Email         string
 		Disabled, EmailVerified bool
 		Superuser               bool
-		Caps                    map[Cap]struct{}
-		Roles                   map[string]struct{}
-		FeatureDenied           map[Feature]struct{}
+		// Via is how the request proved who it is (335): "" for a browser
+		// session, ViaKey for a personal API key, ViaAdminKey for the
+		// deployment's admin key file.
+		Via           string
+		Caps          map[Cap]struct{}
+		Roles         map[string]struct{}
+		FeatureDenied map[Feature]struct{}
 	}
 	LetterBatch struct {
 		Key     string
@@ -50,6 +54,15 @@ type (
 		clearSessionCookie bool
 	}
 )
+
+const (
+	ViaKey      = "api_key"
+	ViaAdminKey = "admin_key"
+)
+
+// ByKey reports a request made with an API key (personal or admin) rather
+// than a signed-in browser.
+func (v *Viewer) ByKey() bool { return v != nil && v.Via != "" }
 
 func (v *Viewer) HasRole(r string) bool {
 	if v == nil || v.Disabled {

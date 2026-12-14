@@ -56,6 +56,10 @@ func newEnv(t *testing.T) *testEnv {
 	reg := &api.Registry{}
 	NewModule(svc).Routes(reg)
 	env.handler = reg.Handler(func(r *http.Request) *app.Viewer {
+		// 335: what the deployment's admin key resolves to (apikeys).
+		if r.Header.Get("Authorization") == "Bearer test-admin-key" {
+			return &app.Viewer{ID: 1, Nickname: "站务", EmailVerified: true, Superuser: true, Via: app.ViaAdminKey}
+		}
 		s, err := sess.Lookup(r.Context(), auth.TokenFromRequest(r))
 		if err != nil || s == nil {
 			return nil
@@ -65,6 +69,10 @@ func newEnv(t *testing.T) *testEnv {
 	}, api.WithLimiter(lim), api.WithLetters(d, "https://sjtu.example"))
 	return env
 }
+
+// adminKey is the cookie-shaped marker call() turns into the admin key's
+// Authorization header (335: management only through the admin key).
+var adminKey = &http.Cookie{Name: "test-admin-key"}
 
 func (e *testEnv) call(method, path string, body any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
 	e.t.Helper()
@@ -84,7 +92,9 @@ func (e *testEnv) call(method, path string, body any, cookies ...*http.Cookie) *
 	}
 	req.RemoteAddr = "203.0.113.10:12345"
 	for _, c := range cookies {
-		if c != nil {
+		if c == adminKey {
+			req.Header.Set("Authorization", "Bearer test-admin-key")
+		} else if c != nil {
 			req.AddCookie(c)
 		}
 	}
