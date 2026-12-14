@@ -144,3 +144,13 @@ test("HarmonyOS Sans is Huawei's files byte for byte, with the licence, and the 
   assert.match(css, /--font-body: var\(--font-harmony\), var\(--font-fallback\);/);
 });
 
+test("no side-to-side fades over art: an even veil instead (333)", () => {
+  // The user (2026-12-14), pointing at a section head: 「这种地方，不要用左右的渐变」.
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal(/linear-gradient\(\s*(90deg|270deg|-90deg|to (left|right))/.test(rules), false);
+  for (const sel of [".c-pagehead--stage::after", ".c-career::after", ".c-namecard::before"]) {
+    const block = rules.slice(rules.indexOf(sel + " {"));
+    assert.match(block.slice(0, block.indexOf("}")), /background-color: var\(--(art|card)-veil/, `${sel} lost its even veil`);
+  }
+});
+

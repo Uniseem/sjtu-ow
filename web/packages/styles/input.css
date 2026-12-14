@@ -346,6 +346,12 @@
      329). Light falls one way, from the upper left, as a linear sheen (no
      spotlight glow): navy brightens toward blue there and sinks to the lower
      right; steel goes white there, cool grey to the lower right. */
+  /* 333: art under words takes one even veil, never a side-to-side fade
+     (the user: 「这种地方，不要用左右的渐变」). Wide heads a little deeper
+     than cards; the words carry a soft shadow for the bright spots. */
+  --art-veil: rgb(21 28 46 / 0.56);
+  --card-veil: rgb(13 18 32 / 0.5);
+  --art-text-shadow: 0 1px 2px rgb(8 11 20 / 0.55), 0 2px 18px rgb(8 11 20 / 0.45);
   --wings-rim-dark: #34406a;
   --wings-rim-light: #757fa5;
   --light-night:
@@ -5740,6 +5746,25 @@
       linear-gradient(180deg, #0f1525 0%, #0a0e18 100%);
   }
 
+  /* Words straight on art (333): the even veil plus a soft shadow, so the
+     bright spots of a picture never take the words away. */
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career, .c-namecard) :is(h1, h2, p, a, span, li, dt, dd, time) {
+    text-shadow: var(--art-text-shadow);
+  }
+
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career, .c-namecard) :is(.c-btn, .c-tag, .c-tabs a, .c-stage__pill, .c-stage__facts *, .c-career__ranks *, .c-namecard__roles *) {
+    text-shadow: none;
+  }
+
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career) .c-crumbs,
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career) .c-crumbs a {
+    color: #dfe4ee;
+  }
+
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career) .c-crumbs a:hover {
+    color: #ffffff;
+  }
+
   /* ---- Masthead: a light bar floating over the page ---------------------------- */
 
   .c-masthead {
@@ -6433,9 +6458,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image:
-      linear-gradient(90deg, rgb(21 28 46 / 0.94) 0%, rgb(21 28 46 / 0.78) 34%, rgb(21 28 46 / 0.2) 70%, rgb(21 28 46 / 0.05) 100%),
-      linear-gradient(to top, var(--color-bg) 0%, rgb(21 28 46 / 0) 46%);
+    background-color: var(--art-veil, rgb(21 28 46 / 0.56));
   }
 
   .c-pagehead--stage > .l-container {
@@ -6445,14 +6468,6 @@
 
   .c-pagehead--stage .c-tabs {
     margin-top: 1.75rem;
-  }
-
-  @media (max-width: 767px) {
-    .c-pagehead--stage::after {
-      background-image:
-        linear-gradient(90deg, rgb(21 28 46 / 0.9) 0%, rgb(21 28 46 / 0.55) 100%),
-        linear-gradient(to top, var(--color-bg) 0%, rgb(21 28 46 / 0) 50%);
-    }
   }
 
   /* ---- Home: the first viewport --------------------------------------------- */
@@ -7183,7 +7198,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: linear-gradient(90deg, rgb(13 18 32 / 0.95) 0%, rgb(13 18 32 / 0.84) 40%, rgb(13 18 32 / 0.28) 74%, rgb(13 18 32 / 0.08) 100%);
+    background-color: var(--card-veil, rgb(13 18 32 / 0.5));
   }
 
   .c-namecard__icon {
@@ -7334,9 +7349,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background-image:
-      linear-gradient(90deg, rgb(21 28 46 / 0.95) 0%, rgb(21 28 46 / 0.8) 40%, rgb(21 28 46 / 0.3) 78%, rgb(21 28 46 / 0.15) 100%),
-      linear-gradient(to top, var(--color-bg) 0%, rgb(21 28 46 / 0) 42%);
+    background-color: var(--art-veil, rgb(21 28 46 / 0.56));
   }
 
   .c-career__body {
@@ -7656,9 +7669,8 @@
   }
 
   .ow-front .c-cover::after {
-    background-image:
-      linear-gradient(90deg, rgb(21 28 46 / 0.95) 0%, rgb(21 28 46 / 0.8) 40%, rgb(21 28 46 / 0.3) 78%, rgb(21 28 46 / 0.15) 100%),
-      linear-gradient(to top, var(--color-night) 0%, rgb(21 28 46 / 0) 46%);
+    background-color: var(--art-veil);
+    background-image: none;
   }
 
   .ow-front .c-cover__body {
@@ -7849,9 +7861,8 @@
   }
 
   .ow-front .c-stage:not(.c-stage--plain)::after {
-    background-image:
-      linear-gradient(90deg, rgb(21 28 46 / 0.95) 0%, rgb(21 28 46 / 0.82) 40%, rgb(21 28 46 / 0.3) 78%, rgb(21 28 46 / 0.15) 100%),
-      linear-gradient(to top, var(--color-night) 0%, rgb(21 28 46 / 0) 46%);
+    background-color: var(--art-veil);
+    background-image: none;
   }
 
   .ow-front .c-stage__pill {
@@ -8166,15 +8177,14 @@
     transition: transform var(--duration-image) var(--ease-standard);
   }
 
-  /* The hero's name over a short navy fade on the left, as on the card. */
+  /* The hero's name on a small flat plate in the corner (333: no fades). */
   .c-namepick__name {
     position: absolute;
-    inset: 0 auto 0 0;
-    display: flex;
-    align-items: flex-end;
-    width: 70%;
-    padding: 0.25rem 0.5rem;
-    background-image: linear-gradient(90deg, rgb(13 18 32 / 0.85), rgb(13 18 32 / 0));
+    bottom: 0.25rem;
+    left: 0.25rem;
+    padding: 0.0625rem 0.375rem;
+    border-radius: 2px;
+    background-color: rgb(13 18 32 / 0.78);
     color: #ffffff;
     font-size: 0.8125rem;
     font-weight: 600;
