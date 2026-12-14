@@ -183,6 +183,7 @@ const MIME: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
 }
 
 const staticMem = new Map<string, { body: Buffer; type: string; cache: string; etag: string }>()

@@ -25,22 +25,85 @@
 
 /* ---- Tokens ------------------------------------------------------------------ */
 
+/* HarmonyOS Sans for every script (design-next 330, the user's choice). The
+   HarmonyOS Sans Fonts License allows embedding unmodified copies only, so
+   these are Huawei's own files, byte for byte (no subsetting, no woff2;
+   Caddy compresses font/* on the way). Latin, digits and punctuation take
+   the small Latin faces; Chinese takes the SC faces (Regular for 400 and
+   500, Bold for 600 and 700), fetched only when Chinese is on the page. Each
+   weight declares both halves with the same descriptor: Chrome only joins
+   unicode-range faces whose descriptors match. An installed copy is used
+   first. The notice is in the footer and THIRD_PARTY_NOTICES. */
 @font-face {
-  font-family: "Chakra Petch";
+  font-family: "HarmonyOS Sans Web";
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400;
   font-display: swap;
-  src: url("/assets/fonts/chakra-petch-600.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F;
+  src: local("HarmonyOS Sans"), local("HarmonyOS_Sans"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Regular.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
 }
 
 @font-face {
-  font-family: "Chakra Petch";
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Regular.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local("HarmonyOS Sans Medium"), local("HarmonyOS_Sans_Medium"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Medium.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Regular.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("HarmonyOS Sans Semibold"), local("HarmonyOS_Sans_Semibold"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Semibold.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/assets/fonts/chakra-petch-700.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F;
+  src: local("HarmonyOS Sans Bold"), local("HarmonyOS_Sans_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Bold.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
 @theme {
@@ -268,8 +331,11 @@
     -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC",
     "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
     "Source Han Sans SC", "Noto Sans SC", sans-serif;
+  /* 330: HarmonyOS Sans for Chinese and Latin alike; the system faces only
+     stand in while it loads, or for scripts it does not carry. */
+  --font-harmony: "HarmonyOS Sans Web", "HarmonyOS Sans SC", "HarmonyOS Sans";
   --font-mono-fallback: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-  --font-body: var(--font-fallback);
+  --font-body: var(--font-harmony), var(--font-fallback);
   --font-body-weight: 400;
   --font-body-size: 1rem;
   --font-body-line-height: 1.7;
@@ -296,10 +362,10 @@
   --font-h4-letter-spacing: normal;
   --font-nav: var(--font-body);
   --font-button: var(--font-body);
-  --font-numeric: "Chakra Petch", var(--font-body);
+  --font-numeric: var(--font-body);
   --font-code: var(--font-mono-fallback);
-  /* Display figures (13.2.3): tactical Chakra Petch numerals + CJK fallback. */
-  --font-figure: "Chakra Petch", var(--font-body);
+  /* Display figures (13.2.3): HarmonyOS Sans too since 330 (was Chakra Petch). */
+  --font-figure: var(--font-body);
   /* Headings shrink to 85% on phones (design 13.12.3). */
   --font-heading-mobile-scale: 0.85;
 }

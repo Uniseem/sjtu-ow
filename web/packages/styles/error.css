@@ -4,16 +4,62 @@
  * office. Standalone — no site stylesheet, no script. Served at the fixed
  * address /static/css/error.css (deploy/Dockerfile.web copies this file
  * there); the old site's frozen static/css/error.css is not this file.
- * Values follow the front site's palette (input.css :root.ow-front).
+ * Values follow the front site's palette (input.css :root.ow-front); the
+ * type is the site's HarmonyOS Sans (design-next 330), the same files.
  */
 
 @font-face {
-  font-family: "Chakra Petch";
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("HarmonyOS Sans"), local("HarmonyOS_Sans"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Regular.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Regular.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("HarmonyOS Sans Semibold"), local("HarmonyOS_Sans_Semibold"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Semibold.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("/assets/fonts/chakra-petch-700.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F;
+  src: local("HarmonyOS Sans Bold"), local("HarmonyOS_Sans_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Bold.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
 :root {
@@ -27,7 +73,7 @@
   --red-hover: #b53b34;
   --red-press: #8a2b26;
   --font:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC",
+    "HarmonyOS Sans Web", "HarmonyOS Sans SC", "HarmonyOS Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC",
     "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
     "Source Han Sans SC", "Noto Sans SC", sans-serif;
 }
@@ -91,7 +137,7 @@ header .brand {
   align-items: center;
   gap: 0.625rem;
   color: var(--ink);
-  font-family: "Chakra Petch", var(--font);
+  font-family: var(--font);
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -118,7 +164,7 @@ main {
 /* The code: plain numerals above the title, readable, not a backdrop. */
 .code {
   color: var(--fg-3);
-  font-family: "Chakra Petch", var(--font);
+  font-family: var(--font);
   font-size: clamp(3.5rem, 12vw, 5.5rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

@@ -65,6 +65,8 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
   expect(html).not.toContain("我的报名")
   expect(html).not.toContain('href="/accounts/logout/"')
   expect(html).toContain('class="c-footer"')
+  // 330: the HarmonyOS Sans Fonts License asks for a prominent notice.
+  expect(html).toContain("<span>字体使用 HarmonyOS Sans</span>")
   expect(html).not.toContain("c-footer__statement")
   expect(html).not.toContain("c-footer__base")
 })

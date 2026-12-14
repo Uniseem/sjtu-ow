@@ -53,6 +53,7 @@ const viewer = useViewer()
         <span>不是上海交通大学官方网站</span>
         <span>与游戏开发商、运营商无关</span>
         <span>游戏图片版权归暴雪娱乐所有</span>
+        <span>字体使用 HarmonyOS Sans</span>
       </div>
     </div>
   </footer>
