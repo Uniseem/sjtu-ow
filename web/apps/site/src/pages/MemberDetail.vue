@@ -74,7 +74,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
 <template>
   <main id="main" class="flex-1">
     <header class="c-career is-night" data-member-head>
-      <img class="c-career__art" :src="heroBanner(member.user_id)" alt="" width="1200" height="351">
+      <img class="c-career__art" :src="heroBanner(member.user_id, member.namecard)" alt="" width="1200" height="351">
       <div class="l-container l-container--narrow c-career__body">
         <nav class="c-crumbs" aria-label="位置">
           <SLink to="/">首页</SLink><span class="c-crumbs__sep">/</span><SLink to="/members/">成员</SLink><span class="c-crumbs__sep">/</span><span>{{ member.nickname }}</span>
@@ -103,7 +103,6 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
           </div>
         </dl>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
     <div class="l-container l-container--narrow pt-14 pb-20 lg:pt-20 lg:pb-24">
       <div class="flex flex-col gap-14">

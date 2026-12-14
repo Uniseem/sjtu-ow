@@ -36,6 +36,20 @@ export function staticImgRoot(): string {
   return ""
 }
 
+// The error pages' stylesheet (design-next 328): the new stack's own
+// web/packages/styles/error.css. In the image it sits at
+// /app/static/css/error.css (deploy/Dockerfile.web), the old place.
+export function errorCssFile(imgRoot: string): string {
+  const starts = [fileURLToPath(new URL(".", import.meta.url)), process.cwd()]
+  for (const start of starts) {
+    for (const rel of ["../../packages/styles/error.css", "../../../packages/styles/error.css", "../../../../packages/styles/error.css"]) {
+      const file = resolve(start, rel)
+      if (existsSync(file)) return file
+    }
+  }
+  return imgRoot ? resolve(imgRoot, "../css/error.css") : ""
+}
+
 export function staticImgPath(urlPath: string, root: string): string | null {
   if (!root) return null
   let pathname: string
@@ -213,7 +227,7 @@ function serveStatic(req: import("node:http").IncomingMessage, res: import("node
   if (imgRoot) {
     const imgFile = staticImgPath(req.url ?? "/", imgRoot)
     if (imgFile) return sendStaticFile(req, res, imgFile, MIME[extname(imgFile)] ?? "application/octet-stream", STATIC_IMG_CACHE)
-    if (pathname === ERROR_CSS) return sendStaticFile(req, res, resolve(imgRoot, "../css/error.css"), "text/css", STATIC_IMG_CACHE)
+    if (pathname === ERROR_CSS) return sendStaticFile(req, res, errorCssFile(imgRoot), "text/css", STATIC_IMG_CACHE)
   }
   if (pathname !== "/theme.js" && !pathname.startsWith("/assets/")) return false
   const file = resolve(join(dist, decodeURIComponent(pathname.slice(1))))

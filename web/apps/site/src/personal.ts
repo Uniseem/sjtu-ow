@@ -80,6 +80,7 @@ export function profileValues(profile: PersonalProfile): ProfileValues {
     flex_roles: profile.flex_roles,
     show_rank: profile.show_rank,
     show_contacts: Boolean(profile.show_contacts),
+    namecard: typeof profile.namecard === "string" ? profile.namecard : "",
   }
 }
 
@@ -154,6 +155,7 @@ export function readProfileCurrent(value: unknown): SaveCurrent<ProfileValues> |
       flex_roles: values.flex_roles,
       show_rank: values.show_rank,
       show_contacts: Boolean(values.show_contacts),
+      namecard: typeof values.namecard === "string" ? values.namecard : "",
     },
   }
 }

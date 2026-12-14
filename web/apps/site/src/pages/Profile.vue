@@ -20,11 +20,14 @@ import CMutationError from "@sjtu-ow/ui/CMutationError.vue"
 import PersonalLayout from "../components/PersonalLayout.vue"
 import ProfileFields from "../components/ProfileFields.vue"
 import AvatarPanel from "../components/AvatarPanel.vue"
+import NamecardPicker from "../components/NamecardPicker.vue"
 import GameAccountCard from "../components/GameAccountCard.vue"
 import GameAccountCreate from "../components/GameAccountCreate.vue"
 import GameAccountEditor from "../components/GameAccountEditor.vue"
 import ContactCreate from "../components/ContactCreate.vue"
 import ContactEditor from "../components/ContactEditor.vue"
+import { imageUrl } from "@sjtu-ow/shared/media"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import { useApi } from "../api"
 import { useAutosave } from "../use-autosave"
 import { useMutation } from "../use-mutation"
@@ -50,6 +53,11 @@ const person = computed(() => ({
   nickname: save.values.value.nickname,
   avatar_image_id: profile.avatar_image_id,
 }))
+// The face on the name card preview: the uploaded avatar or the pool's.
+const cardFace = computed(() => {
+  const face = profile.avatar_image_id || profile.default_avatar_image_id
+  return face ? imageUrl(face, "fill-288x288") : heroAvatarPlaceholder(profile.id)
+})
 const enhanced = ref(false)
 onMounted(() => { enhanced.value = true })
 const loginHref = "/accounts/login/?next=" + encodeURIComponent("/me/")
@@ -172,6 +180,29 @@ function deleteContact(id: number): void {
           <button type="submit" class="c-btn c-btn--primary" data-autosave-button :hidden="enhanced" :disabled="save.pending.value">保存</button>
         </div>
       </form>
+    </section>
+
+    <section id="namecard" class="scroll-mt-24" aria-labelledby="me-namecard" data-namecard>
+      <SectionHead title="名片背景" heading-id="me-namecard" />
+      <CAutosave
+        class="contents"
+        :state="save.snapshot.value.state"
+        :message="save.snapshot.value.message"
+        :dirty="save.dirty.value"
+        :pending="save.pending.value"
+        :login-required="save.snapshot.value.loginRequired"
+        :login-href="loginHref"
+        @retry="save.save"
+      />
+      <NamecardPicker
+        :value="save.values.value.namecard"
+        :user-id="profile.id"
+        :nickname="save.values.value.nickname"
+        :avatar-src="cardFace"
+        :disabled="!validVersion(profile.version)"
+        @choose="(slug) => choose({ namecard: slug })"
+      />
+      <p v-for="(error, index) in save.fields.value.namecard ?? []" :key="index" class="c-field__error" role="alert">{{ error }}</p>
     </section>
 
     <section id="game-accounts" class="scroll-mt-24" aria-labelledby="me-games">

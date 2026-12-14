@@ -32,7 +32,7 @@ function rankOf(code: RoleCode) {
 
 <template>
   <li :class="['c-namecard', `c-namecard--${size}`]" data-member>
-    <img class="c-namecard__art" :src="heroBanner(member.user_id)" alt="" width="1200" height="351" loading="lazy">
+    <img class="c-namecard__art" :src="heroBanner(member.user_id, member.namecard)" alt="" width="1200" height="351" loading="lazy">
     <span class="c-namecard__icon"><img :src="avatarSrc" alt="" width="288" height="288" loading="lazy"></span>
     <div class="c-namecard__id">
       <p v-if="allTitles.length" class="c-namecard__title" :title="allTitles.join('、')">{{ allTitles[0] }}<span v-if="allTitles.length > 1" class="c-namecard__more">+{{ allTitles.length - 1 }}</span></p>

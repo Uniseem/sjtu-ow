@@ -77,3 +77,17 @@ test("button arrows are found by the icons' own first stroke (326)", () => {
   }
 });
 
+test("the new stack's maintenance page carries error.css, less the web font (328)", () => {
+  const error = readFileSync(new URL("./packages/styles/error.css", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../deploy/error_pages_new/maintenance.html", import.meta.url), "utf8");
+  const rules = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@font-face\s*\{[^}]*\}/g, "").replace(/\s+/g, " ").trim();
+  const inline = page.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(inline, "maintenance.html has no <style>");
+  assert.equal(rules(inline[1]), rules(error));
+  assert.equal(inline[1].includes("@font-face"), false);
+  // The old site's frozen sheet is not the one the new image ships.
+  const dockerfile = readFileSync(new URL("../deploy/Dockerfile.web", import.meta.url), "utf8");
+  assert.ok(dockerfile.includes("/app/web/packages/styles/error.css /app/static/css/error.css"));
+  assert.equal(/COPY static\/css\/error\.css/.test(dockerfile), false);
+});
+

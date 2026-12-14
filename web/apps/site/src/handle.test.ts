@@ -225,7 +225,8 @@ test("an error page is its own document: error.css, the old wording, no script",
   expect(out.body).toContain('<link rel="stylesheet" href="/static/css/error.css">')
   expect(out.body).toContain('<p class="code" aria-hidden="true">404</p>')
   expect(out.body).toContain("内容可能已经下线，或者网址有误。")
-  expect(out.body).toContain("学生社团自办网站 · 不是上海交通大学官方网站")
+  // 328: same two statements, no interpunct (324), each its own line.
+  expect(out.body).toContain("<footer><span>学生社团自办网站</span><span>不是上海交通大学官方网站</span></footer>")
   expect(out.body).not.toContain("<script")
   expect(out.body).not.toContain("/assets/entry-x.css")
   expect(out.body).not.toContain('style="')

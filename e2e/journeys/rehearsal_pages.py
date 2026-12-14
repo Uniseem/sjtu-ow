@@ -51,7 +51,7 @@ def main(binary, work):
     try:
         processes.append(subprocess.Popen([binary,'serve'],env=env,stdout=(work/'private-api.log').open('w'),stderr=subprocess.STDOUT))
         processes.append(subprocess.Popen(['node','dist/server/server.js'],cwd=root/'web/apps/site',env={**os.environ,'NODE_ENV':'production','PORT':str(ssr),'API_BASE':f'http://127.0.0.1:{api}'},stdout=(work/'private-ssr.log').open('w'),stderr=subprocess.STDOUT))
-        subprocess.run(['docker','run','-d','--name',container,'--network','host','-e',f'CADDY_SITE_ADDRESS=:{caddy}','-e',f'API_UPSTREAM=127.0.0.1:{api}','-e',f'SSR_UPSTREAM=127.0.0.1:{ssr}','-v',f'{root}/deploy/Caddyfile.new:/etc/caddy/Caddyfile:ro','-v',f'{root}/deploy/error_pages:/srv/error_pages:ro','-v',f'{assets}:/var/assets:ro','-v',f'{env["MEDIA_DIR"]}:/var/media:ro','caddy:2.10-alpine'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        subprocess.run(['docker','run','-d','--name',container,'--network','host','-e',f'CADDY_SITE_ADDRESS=:{caddy}','-e',f'API_UPSTREAM=127.0.0.1:{api}','-e',f'SSR_UPSTREAM=127.0.0.1:{ssr}','-v',f'{root}/deploy/Caddyfile.new:/etc/caddy/Caddyfile:ro','-v',f'{root}/deploy/error_pages_new:/srv/error_pages:ro','-v',f'{assets}:/var/assets:ro','-v',f'{env["MEDIA_DIR"]}:/var/media:ro','caddy:2.10-alpine'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         parity.screens.wait_for(base+'/robots.txt')
         subprocess.run(['node',str(root/'e2e/journeys/rehearsal-pages.mjs'),str(config)],cwd=root,check=True)
     finally:

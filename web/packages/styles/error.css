@@ -1,0 +1,224 @@
+/*
+ * Error pages of the new stack (design-next 328): 403, 404, 429, 500, 503,
+ * from SSR (shared/error-page.ts), Go (api.LegacyErrorPage) and the back
+ * office. Standalone — no site stylesheet, no script. Served at the fixed
+ * address /static/css/error.css (deploy/Dockerfile.web copies this file
+ * there); the old site's frozen static/css/error.css is not this file.
+ * Values follow the front site's palette (input.css :root.ow-front).
+ */
+
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/assets/fonts/chakra-petch-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #151c2e;
+  --fg: #f2f4f8;
+  --fg-2: #c4cbda;
+  --fg-3: #9aa4bb;
+  --ink: #1d253a;
+  --red: #a2352f;
+  --red-hover: #b53b34;
+  --red-press: #8a2b26;
+  --font:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC",
+    "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC",
+    "Source Han Sans SC", "Noto Sans SC", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  min-height: 100%;
+  background-color: var(--night);
+}
+
+body {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  padding: 0.5rem;
+  background-color: var(--night);
+  background-image:
+    linear-gradient(to bottom, rgb(21 28 46 / 0.8), rgb(21 28 46 / 0.92) 55%, var(--night)),
+    url("/assets/ow/key-art/heroes-lineup-1280.webp");
+  background-position: center 30%;
+  background-size: cover;
+  color: var(--fg);
+  font-family: var(--font);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 640px) {
+  body {
+    padding: 0.75rem;
+  }
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The site's floating light bar, with only the brand on it. */
+header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 90rem;
+  height: 3.5rem;
+  margin-inline: auto;
+  padding-inline: 0.875rem;
+  border-radius: 4px;
+  background-color: #f5f7fa;
+  box-shadow: 0 2px 10px rgb(13 18 32 / 0.16), 0 0 0 1px rgb(13 18 32 / 0.06);
+}
+
+header .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink);
+  font-family: "Chakra Petch", var(--font);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+header .mark {
+  width: 2rem;
+  height: 2rem;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: 3rem 1rem 4rem;
+  text-align: center;
+}
+
+/* The code: plain numerals above the title, readable, not a backdrop. */
+.code {
+  color: var(--fg-3);
+  font-family: "Chakra Petch", var(--font);
+  font-size: clamp(3.5rem, 12vw, 5.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+h1 {
+  margin-top: 0.75rem;
+  color: #ffffff;
+  font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+main p {
+  max-width: 32rem;
+  margin-top: 0.75rem;
+  color: var(--fg-2);
+  font-size: 1.0625rem;
+}
+
+main h1 + p {
+  margin-top: 1rem;
+}
+
+.request-id {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 2px;
+  background-color: rgb(15 21 36 / 0.7);
+  color: var(--fg);
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+/* The site's buttons: red first, white for the others. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background-color: var(--red);
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 10px rgb(16 24 40 / 0.16);
+  transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.actions a:hover {
+  background-color: var(--red-hover);
+  box-shadow: 0 6px 18px -4px rgb(16 24 40 / 0.32);
+}
+
+.actions a:active {
+  background-color: var(--red-press);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
+}
+
+.actions a.secondary {
+  border-color: rgb(29 37 58 / 0.14);
+  background-color: #ffffff;
+  color: var(--ink);
+}
+
+.actions a.secondary:hover {
+  background-color: #f6f8fb;
+}
+
+.actions a.secondary:active {
+  background-color: #e9edf4;
+  box-shadow: inset 0 2px 0 rgb(29 37 58 / 0.08);
+}
+
+.actions a:focus-visible,
+header .brand:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  padding: 1.5rem 1rem 1rem;
+  color: var(--fg-3);
+  font-size: 0.875rem;
+}

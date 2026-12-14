@@ -87,7 +87,7 @@ services:
       - "${PORT:-22887}:80"
     volumes:
       - ./Caddyfile.new:/etc/caddy/Caddyfile:ro
-      - ./error_pages:/srv/error_pages:ro
+      - ./error_pages_new:/srv/error_pages:ro
       - sjtuow_media:/var/media:ro
       - sjtuow_assets:/var/assets:ro
     depends_on:

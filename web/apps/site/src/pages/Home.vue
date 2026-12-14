@@ -121,7 +121,6 @@ function featureCover(): string {
           <a href="/tournaments/" class="c-btn c-btn--quiet">全部活动<CIcon name="arrow-right" /></a>
         </div>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </section>
 
     <section v-if="news.length" class="l-stage" aria-labelledby="home-news">
@@ -139,7 +138,6 @@ function featureCover(): string {
     </section>
 
     <section class="l-stage is-night" aria-labelledby="home-teams">
-      <div class="c-seam c-seam--up" aria-hidden="true"></div>
       <div class="l-container">
         <div class="c-sectionhead c-sectionhead--stage">
           <h2 id="home-teams">战队</h2>

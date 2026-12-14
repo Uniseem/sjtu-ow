@@ -32,7 +32,6 @@ const extraQuery = computed(() => (data?.category ? `category=${encodeURICompone
           <a v-for="cat in categories" :key="cat.slug" :href="`/news/?category=${cat.slug}`" :aria-current="data?.category === cat.slug ? 'page' : undefined">{{ cat.name }}</a>
         </nav>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
 
     <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">

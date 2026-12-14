@@ -70,6 +70,8 @@ bash scripts/remote-check.sh attach           # 本机这边断了，接着看�
 
 改了错误页模板或 `static/css/error.css` 后跑 `uv run python manage.py render_error_pages` 并提交 `deploy/error_pages/`。改了 `core/placeholders.py`（占位图的画法和动画）后跑 `uv run python manage.py render_placeholders` 并提交 `static/img/placeholders/`。换了校徽文件 `static/img/sjtu-emblem.svg` 后跑 `uv run python manage.py render_emblem_layers` 并提交两张图层。改了网站图标的画法（`core/icons.py`，171 起，照 `static/img/favicon.svg` 的形状）后跑 `uv run python manage.py render_icons` 并提交 `static/img/` 下的 `favicon.ico`、`apple-touch-icon.png`、`icon-192.png`、`icon-512.png`；只改 SVG 不会自动跟着变。改了邮件页头的图（`core/email_art.py`，200 起：站点标志反色、两道山脊，照站点的地平线和图标的数字画）或者它借用的地平线、图标数字后跑 `uv run python manage.py render_email_art` 并提交 `static/img/email/`；信里的图是随信内嵌的（`core.mail.LetterMessage`），邮箱不显示 SVG。改了 `locale/` 下的 `.po`（后台中文，117 起）后跑 `uv run python manage.py compile_translations` 并提交 `.mo`。
 
+新栈的错误页样式（328 起）是 `web/packages/styles/error.css`（镜像里放到 `/static/css/error.css`），新栈维护页是 `deploy/error_pages_new/maintenance.html`，其中的内联样式是 `error.css` 去掉字体声明后的副本；改了 `error.css` 要同步维护页，`web/styles.test.mjs` 会比对两者。上面那条旧站命令只管旧站。
+
 ## 旧站分层
 
 仅用于获用户授权的旧站修复，旧站冻结范围见 [OWNERSHIP](../handoff/OWNERSHIP.md)。

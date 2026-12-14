@@ -242,3 +242,42 @@ func TestMembersShowcaseDetailAndAdminGroups(t *testing.T) {
 		t.Fatalf("detail=%+v err=%v", page, err)
 	}
 }
+
+// 328: a member picks the name card background from the official hero
+// banners; anything off the list is a field error and keeps the old value,
+// and the choice shows on the member wall, the member page and the export.
+func TestNamecardChoiceIsValidatedAndShownOnTheCards(t *testing.T) {
+	e := newEnv(t)
+	u, _, cookie := e.createVerifiedUser("card@sjtu.edu.cn", "名片", "PlayerPass123!", true, false)
+	prof := e.call("GET", "/api/me/profile", nil, cookie)
+	if prof.Code != http.StatusOK || !strings.Contains(prof.Body.String(), `"namecard":""`) {
+		t.Fatalf("a new profile picks its card by number: %d %s", prof.Code, prof.Body.String())
+	}
+	ok := e.call("PATCH", "/api/me/profile", map[string]any{"base_version": 1, "changes": map[string]any{"namecard": "tracer"}}, cookie)
+	if ok.Code != http.StatusOK || !strings.Contains(ok.Body.String(), `"saved":["namecard"]`) || !strings.Contains(ok.Body.String(), `"namecard":"tracer"`) {
+		t.Fatalf("choosing an official banner should save: %d %s", ok.Code, ok.Body.String())
+	}
+	bad := e.call("PATCH", "/api/me/profile", map[string]any{"base_version": 2, "changes": map[string]any{"namecard": "../../etc/passwd"}}, cookie)
+	if !strings.Contains(bad.Body.String(), `"namecard":["请选择列表中的名片背景。"]`) || !strings.Contains(bad.Body.String(), `"namecard":"tracer"`) || strings.Contains(bad.Body.String(), `"saved":["namecard"]`) {
+		t.Fatalf("a slug off the list must be refused and leave the choice: %d %s", bad.Code, bad.Body.String())
+	}
+	page, err := e.svc.MemberDetail(&app.Ctx{Context: context.Background(), Clock: e.clk}, u.ID)
+	if err != nil || page.Card.Namecard != "tracer" {
+		t.Fatalf("member page card=%+v err=%v", page, err)
+	}
+	wall, err := e.svc.ShowcaseMembers(context.Background(), ShowcaseInput{}, e.clk.Now().Add(time.Minute))
+	if err != nil || len(wall.Members) != 1 || wall.Members[0].Namecard != "tracer" {
+		t.Fatalf("member wall=%+v err=%v", wall, err)
+	}
+	if back := e.call("PATCH", "/api/me/profile", map[string]any{"base_version": 2, "changes": map[string]any{"namecard": ""}}, cookie); !strings.Contains(back.Body.String(), `"namecard":""`) {
+		t.Fatalf("empty goes back to picking by number: %s", back.Body.String())
+	}
+	for _, slug := range NamecardBanners {
+		if !ValidNamecard(slug) {
+			t.Fatalf("listed banner %q refused", slug)
+		}
+	}
+	if len(NamecardBanners) != 41 || ValidNamecard("Tracer") || ValidNamecard("tracer ") {
+		t.Fatalf("the list is the 41 lower-case slugs, exact match only")
+	}
+}

@@ -40,7 +40,6 @@ function showRoleBadge(member: SquadMember): boolean {
       <div class="l-container">
         <h1>战队</h1>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
     <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
       <div class="flex flex-col gap-16">

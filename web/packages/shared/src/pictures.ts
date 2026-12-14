@@ -105,13 +105,35 @@ export const HOME_KEY_ART = {
   height: 1108,
 } as const
 
-// 326: the Overwatch site's own hero banners (THIRD_PARTY_NOTICES), the
-// ground of a member's name card; a member always gets the same one.
-export const HERO_BANNERS = ["ana", "dva", "genji", "kiriko", "lucio", "mercy", "reinhardt", "sojourn", "tracer", "winston"] as const
+// The Overwatch site's own hero banners (THIRD_PARTY_NOTICES): a member's
+// name card background (326), chosen by the member since 328. The server
+// accepts exactly these slugs (accounts.NamecardBanners, same order); ""
+// means the card is picked by member number.
+export const HERO_BANNERS = ["ana", "ashe", "baptiste", "bastion", "brigitte", "cassidy", "doomfist", "dva", "echo", "freja", "genji", "hanzo", "hazard", "illari", "junker-queen", "junkrat", "juno", "kiriko", "lucio", "mauga", "mei", "mercy", "moira", "orisa", "pharah", "ramattra", "reaper", "reinhardt", "roadhog", "sigma", "sojourn", "soldier-76", "sombra", "symmetra", "torbjorn", "tracer", "widowmaker", "winston", "wrecking-ball", "zarya", "zenyatta"] as const
+export type HeroBanner = (typeof HERO_BANNERS)[number]
 
-export function heroBanner(id: number): string {
+export function isHeroBanner(slug: unknown): slug is HeroBanner {
+  return typeof slug === "string" && (HERO_BANNERS as readonly string[]).includes(slug)
+}
+
+export function heroBannerSlug(id: number, chosen?: string | null): HeroBanner {
+  if (isHeroBanner(chosen)) return chosen
   const n = Math.abs(Math.trunc(id))
-  return `/assets/ow/banners/${HERO_BANNERS[(n * 3 + 1) % HERO_BANNERS.length]}-1200.webp`
+  return HERO_BANNERS[(n * 3 + 1) % HERO_BANNERS.length]
+}
+
+export function heroBanner(id: number, chosen?: string | null): string {
+  return `/assets/ow/banners/${heroBannerSlug(id, chosen)}-1200.webp`
+}
+
+export function heroBannerThumb(slug: HeroBanner): string {
+  return `/assets/ow/banners/${slug}-400.webp`
+}
+
+// The hero's Chinese name for a banner (the picker's labels).
+export function heroBannerName(slug: HeroBanner): string {
+  const found = Object.entries(HERO_NAME_MAP).find(([, value]) => value === slug)
+  return found ? found[0] : slug
 }
 
 // A section head without a banner from the back office (design-next 326).

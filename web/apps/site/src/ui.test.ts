@@ -107,7 +107,12 @@ test("the official art the site ships exists locally under public/assets/ow", ()
   expect(coverPlaceholder(3, "tournament")).toMatch(/^\/assets\/ow\/posters\/poster-\d{2}\.webp$/)
   expect(coverPlaceholder(3, "tournament")).not.toBe(coverPlaceholder(3, "article"))
   expect(existsSync(resolve(pub, "assets/ow/tactical"))).toBe(false)
-  for (const slug of HERO_BANNERS) present(`/assets/ow/banners/${slug}-1200.webp`, 5000)
+  // 328: the 41 banners a member may pick, each with its card and picker sizes.
+  expect(HERO_BANNERS.length).toBe(41)
+  for (const slug of HERO_BANNERS) {
+    present(`/assets/ow/banners/${slug}-1200.webp`, 5000)
+    present(`/assets/ow/banners/${slug}-400.webp`, 1000)
+  }
   for (const src of Object.values(SECTION_BANNERS)) present(src, 20000)
   present(HOME_KEY_ART.src, 20000)
   for (const role of ["tank", "damage", "support", "open"]) present(`/assets/ow/roles/${role}.svg`)

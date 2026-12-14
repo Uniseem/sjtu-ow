@@ -69,7 +69,6 @@ useHead({ title: "活动 · SJTU-OW" })
     <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="tournaments" :image-id="data.tournaments?.banner_image_id" />
       <div class="l-container"><h1>活动</h1></div>
-      <div v-if="!featuredEvent" class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
     <section v-if="featuredEvent" class="l-stage is-night pt-2 lg:pt-4" aria-labelledby="phase-open" data-phase="open">
       <div class="l-container">
@@ -92,7 +91,6 @@ useHead({ title: "活动 · SJTU-OW" })
           </div>
         </article>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </section>
     <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
       <section v-if="moreEvents.length" aria-labelledby="phase-more" data-phase="more">

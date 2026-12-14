@@ -47,7 +47,6 @@ async function refresh(): Promise<void> {
         <h1 class="c-stage__title">{{ tournament.title }}</h1>
         <dl class="c-stage__facts" data-key-facts><div v-if="page.phase === 'upcoming' && tournament.registration_opens_at"><dt>报名开放</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_opens_at) }}</dd></div><div><dt>报名截止</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_closes_at) }}</dd></div><div><dt>活动时间</dt><dd class="font-numeric">{{ eventDateTime(tournament.starts_at) }}</dd></div><div><dt>已报名</dt><dd class="font-numeric is-accent">{{ page.pool?.total || 0 }} 人</dd></div></dl>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
     <div class="l-container l-container--narrow l-section">
       <div v-if="tournament.status === 'cancelled'" class="c-notice c-notice--warn mb-10" role="status"><CIcon name="alert" /><div class="c-notice__body">这项活动已取消。</div></div>

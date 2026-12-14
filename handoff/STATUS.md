@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 327 本地完成并推送（把 325/326 的舞台视觉铺到文章与活动详情、活动报名、关于页、账号页与个人中心：舞台页头与接缝、白色正文版面、作者名片、报名名单官方位置图标、游戏 ID 卡官方段位徽章、表单控件统一；错误页因用冻结旧站样式未改，暂未部署）；正式站当前运行 312-e19ec16。
-round: 327-f-detail-account-pages（已完成并推送，自查通过，未部署）
-next_frontend: 前台页面已全部换成新视觉（错误页除外），本地预览 http://127.0.0.1:3000/ 为 327 状态；待用户整体验收后决定是否部署到 BeroHost-DE。待用户决定：成员自选名片背景（需后端字段）、错误页样式是否迁出冻结目录。
-next_backend: 311 后端 1/3 收敛、Go 1.26.12、00038_show_contacts（schema 38）与 312 分组空名过滤已上线运行。
+milestone: 328 本地完成并推送（斜切接缝全站只留首页首屏一处；错误页与维护页换成新栈自己的样式，旧站冻结文件不动；成员可从 41 张官方英雄横幅中自选名片背景，新增迁移 00039_namecard，暂未部署）；正式站当前运行 312-e19ec16。
+round: 328-namecard-seam-errors（已完成并推送，自查通过，未部署）
+next_frontend: 前台与错误页已全部换成新视觉，本地预览 http://127.0.0.1:3000/ 为 328 状态；待用户整体验收后决定是否部署到 BeroHost-DE（部署含迁移 00039 与 deploy/error_pages_new/ 挂载）。
+next_backend: 正式站 schema 38；本地新增 00039_namecard（users.namecard，个人资料版本化保存、成员与文章作者投影带 namecard），随下次部署执行。
 updated: 2026-12-14
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**328 本地完成、自查通过（未部署）**。用户看过 327 后指出斜切台阶接缝「太泛滥」，并要求改错误页、加成员自选名片背景（先写 `docs/design-next.md`「接缝收敛、错误页与自选名片背景（328）」）：接缝全站只留首页首屏与活动舞台交界一处（守护测试锁定）；错误页样式迁到新栈 `web/packages/styles/error.css`（镜像里仍在 `/static/css/error.css`，旧站冻结文件不动），新栈专用维护页 `deploy/error_pages_new/maintenance.html`；名片背景可从 41 张官方英雄横幅中选择（迁移 `00039_namecard`、白名单校验、个人资料页选择器、成员墙/主页/作者名片显示）。`pnpm test`（201/21/9）、`browser-check.mjs`、Go 段、两处变异、本地端到端点选与截图通过。见 [328 报告](rounds/328-namecard-seam-errors/report.md)。
 
 **327 本地完成、自查通过（未部署）**。用户看过 326 后说「继续做吧」，把舞台视觉铺到其余前台页面（先写 `docs/design-next.md`「详情页、账号页与个人中心（327）」）：文章详情去掉弧形封面改为舞台页头（封面在右、左对齐标题、黄牌分类、无胶囊信息行、接缝），正文白色版面，作者卡改名片，上下篇白色版块；活动详情舞台页头与生涯页式数据条，报名名单白框方形头像 + 官方位置图标；活动报名、个人中心、关于页改为海军蓝紧凑页头（自身边框画接缝），关于页正文白色版面；账号页以压暗主视觉作底、白色表单版面；个人中心分区白色版面、侧栏平直条目，位置选择与游戏 ID 卡用官方图标与段位徽章；表单控件统一。错误页使用旧站冻结的 `static/css/error.css`，本轮不改。`cd web && pnpm test`（198/20/9、首页壳 gzip 96256 字节）、`browser-check.mjs`、Go 段、`impeccable detect`（改动文件与 5 个访客页两档视口均 0）与访客/成员会话 1440/390 截图通过。见 [327 报告](rounds/327-f-detail-account-pages/report.md)。
 
@@ -249,14 +251,14 @@ blocked_on: 公网真实账号第三方授权未代做
 
 ## 最近轮次
 
+**328（2026-12-14，已完成未部署）**：接缝只留首页一处；错误页与维护页换新栈样式；成员自选名片背景（41 张官方横幅、迁移 00039）；Web/Go 整组、真浏览器、变异与端到端通过。见 [328 报告](rounds/328-namecard-seam-errors/report.md)。
+
 **327（2026-12-14，已完成未部署）**：文章与活动详情、活动报名、关于页、账号页、个人中心换成舞台视觉（作者名片、报名名单官方图标、游戏 ID 卡官方徽章、表单控件统一）；错误页因冻结样式未改；Web/Go 整组、真浏览器、设计检测与双身份截图通过。见 [327 报告](rounds/327-f-detail-account-pages/report.md)。
 
 **326（2026-12-14，已完成未部署）**：成员游戏名片、生涯页式成员主页、官方段位徽章/位置图标/英雄横幅与官方海报封面，前台按钮与控件全套交互状态；Web/Go 整组、真浏览器、变异、按钮状态实测与设计检测通过。见 [326 报告](rounds/326-f-namecard-and-detail-craft/report.md)。
-
-**325（2026-12-14，已完成未部署）**：按用户要求参照 OW 官网实测做法重做前台视觉语言（交大红行动色、海军蓝/冷灰白舞台交替与斜切接缝、悬浮顶栏、满屏英雄群像首屏、深色卡与 OW 名录卡，取消前台亮暗切换），覆盖全站壳、首页与四个列表页，Web/Go 整组、真浏览器（含变异）、设计检测与实机截图通过。见 [325 报告](rounds/325-f-ow-stage-language/report.md)。
 
 只保留最近 3 轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
 ## 历史记录
 
-移出的最近轮次摘要见 [316 摘要](archive/status-recent-316.md)、[315 摘要](archive/status-recent-315.md)、[314 摘要](archive/status-recent-314.md)、[313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。
+移出的最近轮次摘要见 [325 摘要](archive/status-recent-325.md)、[316 摘要](archive/status-recent-316.md)、[315 摘要](archive/status-recent-315.md)、[314 摘要](archive/status-recent-314.md)、[313 摘要](archive/status-recent-313.md)、[312 摘要](archive/status-recent-312.md)、[311 摘要](archive/status-recent-311.md)、[310 摘要](archive/status-recent-310.md)、309 报告 [309 报告](rounds/309-social-login/report.md)、[308 摘要](archive/status-recent-308.md)、[307 至 305 摘要](archive/status-recent-307-to-305.md)、[304 摘要](archive/status-recent-304.md)、[303 摘要](archive/status-recent-303.md)、[302 摘要](archive/status-recent-302.md)、[301 摘要](archive/status-recent-301.md)、[300 摘要](archive/status-recent-300.md)、[299 摘要](archive/status-recent-299.md)、[298 摘要](archive/status-recent-298.md)、[297 摘要](archive/status-recent-297.md)、[296 摘要](archive/status-recent-296.md)、[295 摘要](archive/status-recent-295.md)、[294 摘要](archive/status-recent-294.md)、[293 摘要](archive/status-recent-293.md)、[292 摘要](archive/status-recent-292.md)、[291 摘要](archive/status-recent-291.md)、[290 摘要](archive/status-recent-290.md)、[289 摘要](archive/status-recent-289.md)、[288 摘要](archive/status-recent-288.md)、[286 摘要](archive/status-recent-286.md)、[285 摘要](archive/status-recent-285.md)、[284 摘要](archive/status-recent-284.md)和[此前近期历史](archive/status-recent-through-279.md)。277 以前迁出的叙述、旧里程碑表与轮次总表见 [状态历史](archive/status-through-277.md)，每轮证据见 [rounds/](rounds/)。历史快照不再更新成进度；查当前下一步只看本文件头部与交接表。

@@ -37,7 +37,7 @@ function memberPage(): GetApiMembersIdOut {
       avatar_image_id: null, default_avatar_image_id: null,
       user_id: 42, number: 2, nickname: "另一成员", motto: "公开宣言", main_role: "tank",
       roles: ["tank"], ranks: { tank: zeroRank, damage: hiddenRank, support: hiddenRank },
-      groups: ["活动组"], titles: ["队员"],
+      groups: ["活动组"], titles: ["队员"], namecard: "",
     },
     groups: [{ id: 2, name: "活动组", titles: ["队员"] }],
     articles: [], game_accounts: [], contacts: [], article_count: 0, is_owner: false,

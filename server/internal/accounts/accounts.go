@@ -56,7 +56,7 @@ const (
 	Top500Score, emeraldStart, emeraldEnd  = 40, 41, 45
 	Top500Tier, UnrankedLabel, Top500Label = "top500", "未定级", "前 500"
 
-	userColumns     = `id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,password_changed_at,version,is_active,is_superuser,deactivation_note,motto,main_role,flex_roles,show_rank,show_contacts,avatar_image_id,created_at,updated_at`
+	userColumns     = `id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,password_changed_at,version,is_active,is_superuser,deactivation_note,motto,main_role,flex_roles,show_rank,show_contacts,avatar_image_id,created_at,updated_at,namecard`
 	gameAccountCols = `id,user_id,battletag,battletag_norm,rank_tank,rank_damage,rank_support,ranks_updated_at,created_at,updated_at,version`
 	contactCols     = `id,user_id,type,value,created_at,updated_at,version`
 )
@@ -86,6 +86,7 @@ type (
 		Email, EmailNorm                                         string
 		PasswordHash                                             string `json:"-"`
 		Nickname, DeactivationNote, Motto, MainRole, FlexRoles   string
+		Namecard                                                 string
 		IsSJTU, IsActive, IsSuperuser, ShowRank, ShowContacts    bool
 		AgreedTermsAt, AgreedCrossBorderAt, CreatedAt, UpdatedAt time.Time
 		EmailVerifiedAt, PasswordChangedAt                       *time.Time
@@ -293,6 +294,7 @@ type (
 		FlexRoles    *string `json:"flex_roles,omitempty"`
 		ShowRank     *bool   `json:"show_rank,omitempty"`
 		ShowContacts *bool   `json:"show_contacts,omitempty"`
+		Namecard     *string `json:"namecard,omitempty"`
 	}
 	ProfileValues struct {
 		Nickname     string `json:"nickname"`
@@ -302,6 +304,7 @@ type (
 		FlexRoles    string `json:"flex_roles"`
 		ShowRank     bool   `json:"show_rank"`
 		ShowContacts bool   `json:"show_contacts"`
+		Namecard     string `json:"namecard"`
 	}
 	ProfileResult struct {
 		PersonalContext
@@ -428,7 +431,15 @@ func IsProfileComplete(g, c int) bool    { return g >= 1 && c >= 1 }
 func CapsForRole(role string) []app.Cap  { return append([]app.Cap(nil), roleCaps[role]...) }
 func ValidRankScore(score int) bool      { return score >= 0 && score <= emeraldEnd }
 func validRole(role string) bool         { _, ok := RoleLabels[role]; return ok }
-func NewModule(svc *Service) *Module     { return &Module{svc: svc} }
+
+// NamecardBanners are the official hero banners a member may pick as the
+// name card background (design-next 328). The front end ships one picture
+// per slug (web/packages/shared/src/pictures.ts HERO_BANNERS, same order);
+// "" means the card is picked by member number.
+var NamecardBanners = []string{"ana", "ashe", "baptiste", "bastion", "brigitte", "cassidy", "doomfist", "dva", "echo", "freja", "genji", "hanzo", "hazard", "illari", "junker-queen", "junkrat", "juno", "kiriko", "lucio", "mauga", "mei", "mercy", "moira", "orisa", "pharah", "ramattra", "reaper", "reinhardt", "roadhog", "sigma", "sojourn", "soldier-76", "sombra", "symmetra", "torbjorn", "tracer", "widowmaker", "winston", "wrecking-ball", "zarya", "zenyatta"}
+
+func ValidNamecard(slug string) bool { return slug == "" || slices.Contains(NamecardBanners, slug) }
+func NewModule(svc *Service) *Module { return &Module{svc: svc} }
 func NewService(d *db.DB, c clock.Clock, siteURL string, sessions *auth.Store, limiter *api.LimitEnforcer) *Service {
 	if c == nil {
 		c = clock.System{}
@@ -600,7 +611,7 @@ func scanUser(row db.Scanner) (*User, error) {
 	var emailVerified, passwordChanged sql.NullString
 	var avatarID sql.NullInt64
 	err := row.Scan(&u.ID, &u.Email, &u.EmailNorm, &u.PasswordHash, &u.Nickname, &isSJTU, &agreedTerms, &agreedCB, &emailVerified, &passwordChanged,
-		&u.Version, &isActive, &isSuperuser, &u.DeactivationNote, &u.Motto, &u.MainRole, &u.FlexRoles, &showRank, &showContacts, &avatarID, &created, &updated)
+		&u.Version, &isActive, &isSuperuser, &u.DeactivationNote, &u.Motto, &u.MainRole, &u.FlexRoles, &showRank, &showContacts, &avatarID, &created, &updated, &u.Namecard)
 	if errors.Is(err, sql.ErrNoRows) || err != nil {
 		return nil, api.If(errors.Is(err, sql.ErrNoRows), nil, err)
 	}
@@ -1629,7 +1640,7 @@ func (s *Service) submitProfileModeration(ctx context.Context, userID int64, old
 	}
 }
 func profileValsOf(u *User) ProfileValues {
-	return ProfileValues{Nickname: u.Nickname, IsSJTU: u.IsSJTU, Motto: u.Motto, MainRole: u.MainRole, FlexRoles: u.FlexRoles, ShowRank: u.ShowRank, ShowContacts: u.ShowContacts}
+	return ProfileValues{Nickname: u.Nickname, IsSJTU: u.IsSJTU, Motto: u.Motto, MainRole: u.MainRole, FlexRoles: u.FlexRoles, ShowRank: u.ShowRank, ShowContacts: u.ShowContacts, Namecard: u.Namecard}
 }
 func loadUserItems(ctx context.Context, rd db.DBTX, uid int64, withContacts bool) (gas []GameAccount, cs []ContactResult, err error) {
 	var gmap map[int64][]GameAccount
@@ -1693,6 +1704,11 @@ func (s *Service) UpdateProfile(ctx *app.Ctx, in api.BodyPatchFor[ProfileChanges
 				*bf.dst, out.Saved = *bf.src, append(out.Saved, bf.name)
 			}
 		}
+		if ch.Namecard != nil {
+			if nc := strings.TrimSpace(*ch.Namecard); !f.AddIf(!ValidNamecard(nc), "namecard", "请选择列表中的名片背景。") {
+				after.Namecard, out.Saved = nc, append(out.Saved, "namecard")
+			}
+		}
 		if ch.MainRole != nil || ch.FlexRoles != nil {
 			main, flex := before.MainRole, before.FlexRoles
 			if ch.MainRole != nil {
@@ -1718,8 +1734,8 @@ func (s *Service) UpdateProfile(ctx *app.Ctx, in api.BodyPatchFor[ProfileChanges
 		out.Version, out.Values = u.Version, &after
 		if len(out.Saved) > 0 {
 			out.Version++
-			return db.Exec(c, tx, `UPDATE users SET nickname=?,motto=?,main_role=?,flex_roles=?,show_rank=?,show_contacts=?,is_sjtu=?,version=version+1,updated_at=? WHERE id=?`,
-				after.Nickname, after.Motto, after.MainRole, after.FlexRoles, db.BoolInt(after.ShowRank), db.BoolInt(after.ShowContacts), db.BoolInt(after.IsSJTU), db.FormatUTC(now), u.ID)
+			return db.Exec(c, tx, `UPDATE users SET nickname=?,motto=?,main_role=?,flex_roles=?,show_rank=?,show_contacts=?,is_sjtu=?,namecard=?,version=version+1,updated_at=? WHERE id=?`,
+				after.Nickname, after.Motto, after.MainRole, after.FlexRoles, db.BoolInt(after.ShowRank), db.BoolInt(after.ShowContacts), db.BoolInt(after.IsSJTU), after.Namecard, db.FormatUTC(now), u.ID)
 		}
 		return nil
 	}); err != nil {
@@ -2019,7 +2035,7 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*ActionOut
 		}
 		st.Exec(`DELETE FROM email_codes WHERE email_norm=?`, u.EmailNorm)
 		st.Exec(`DELETE FROM account_code_flows WHERE email_norm=?`, NormalizeEmail(u.EmailNorm))
-		st.Exec(`UPDATE users SET email=?,email_norm=?,password_hash='!',nickname='已注销用户',is_sjtu=0,is_active=0,is_superuser=0,deactivation_note='用户自行注销',last_login_at=NULL,motto='',main_role='',flex_roles='',show_rank=0,show_contacts=0,avatar_image_id=NULL,version=version+1,updated_at=? WHERE id=?`, del, del, db.FormatUTC(now), u.ID)
+		st.Exec(`UPDATE users SET email=?,email_norm=?,password_hash='!',nickname='已注销用户',is_sjtu=0,is_active=0,is_superuser=0,deactivation_note='用户自行注销',last_login_at=NULL,motto='',main_role='',flex_roles='',show_rank=0,show_contacts=0,avatar_image_id=NULL,namecard='',version=version+1,updated_at=? WHERE id=?`, del, del, db.FormatUTC(now), u.ID)
 		st.Exec(`DELETE FROM held_letters WHERE actor_id=? AND batch<>?`, u.ID, keepBatch)
 		st.Exec(`DELETE FROM moderation_items WHERE target_type IN('nickname','motto') AND target_id=?`, u.ID)
 		st.Exec(`DELETE FROM images WHERE id IN(SELECT image_id FROM avatar_submissions WHERE user_id=? AND image_id IS NOT NULL)`, u.ID)
@@ -2264,6 +2280,7 @@ type (
 		Ranks                PublicRanksResult `json:"ranks"`
 		Groups               []string          `json:"groups"`
 		Titles               []string          `json:"titles"`
+		Namecard             string            `json:"namecard"`
 	}
 	MemberSectionEntry struct {
 		Titles []string   `json:"titles"`
@@ -2405,12 +2422,12 @@ func (s *Service) ShowcaseMembers(ctx context.Context, in ShowcaseInput, now tim
 			func() error {
 				_, e := db.QueryAll(ctx, rd, func(r db.Scanner) (int64, error) {
 					c, flex, show := MemberCard{}, "", 0
-					if e := r.Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID); e != nil {
+					if e := r.Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID, &c.Namecard); e != nil {
 						return 0, e
 					}
 					c.Number, order, cards[c.UserID], flexes[c.UserID], shows[c.UserID] = len(order)+1, append(order, c.UserID), &c, flex, show == 1
 					return c.UserID, nil
-				}, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id FROM users u WHERE `+memberJoinedWhere+` ORDER BY u.created_at, u.id`)
+				}, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id, u.namecard FROM users u WHERE `+memberJoinedWhere+` ORDER BY u.created_at, u.id`)
 				return e
 			},
 			func() (e error) { pool, e = media.LoadPool(ctx, rd, "default_avatar"); return },
@@ -2472,7 +2489,7 @@ func (s *Service) ShowcaseMembers(ctx context.Context, in ShowcaseInput, now tim
 }
 func (s *Service) MemberDetail(ctx *app.Ctx, userID int64) (*MemberPage, error) {
 	rd, c, flex, show, showContacts := s.d.ReadPool(), MemberCard{}, "", 0, 0
-	if err := api.Found(rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id FROM users u WHERE u.id=? AND `+memberJoinedWhere, userID).Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID), "没有这位成员。"); err != nil {
+	if err := api.Found(rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id, u.namecard FROM users u WHERE u.id=? AND `+memberJoinedWhere, userID).Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID, &c.Namecard), "没有这位成员。"); err != nil {
 		return nil, err
 	}
 	gas, pool, pubContacts, groups, count, articles := map[int64][]GameAccount(nil), []media.PoolImage(nil), []PublicContact{}, []MemberGroupRef(nil), 0, []MemberArticleRef(nil)

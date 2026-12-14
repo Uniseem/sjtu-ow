@@ -44,7 +44,7 @@ echo "CURRENT-PREVIEW" >"$TMP/media/fonts/css/preview.0123456789abcdef0123.css"
 FONT_HASH=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 echo "CURRENT-WOFF2" >"$TMP/media/fonts/objects/$FONT_HASH.woff2"
 echo "RAW-TTF" >"$TMP/media/fonts/raw.ttf"
-cp "$ROOT/deploy/error_pages/maintenance.html" "$TMP/error_pages/maintenance.html"
+cp "$ROOT/deploy/error_pages_new/maintenance.html" "$TMP/error_pages/maintenance.html"
 
 # ---- 桩：回答自己是谁、看到的方法、路径、X-Real-IP；SSR 桩故意带一条别的 CSP ----
 cat >"$TMP/stub.py" <<'PY'

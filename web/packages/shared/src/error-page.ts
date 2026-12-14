@@ -82,8 +82,7 @@ export function errorDocument(status: ErrorStatus, requestId: string | null = nu
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#171a20" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#151c2e">
     <title>${page.title}</title>
     <link rel="stylesheet" href="${ERROR_CSS}">
   </head>
@@ -95,7 +94,7 @@ export function errorDocument(status: ErrorStatus, requestId: string | null = nu
       <p class="code" aria-hidden="true">${page.code}</p>
       ${page.html}
     </main>
-    <footer>学生社团自办网站 · 不是上海交通大学官方网站</footer>
+    <footer><span>学生社团自办网站</span><span>不是上海交通大学官方网站</span></footer>
   </body>
 </html>
 `

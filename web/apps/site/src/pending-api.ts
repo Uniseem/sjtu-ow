@@ -15,6 +15,7 @@ export type ProfileValues = {
   flex_roles: string
   show_rank: boolean
   show_contacts: boolean
+  namecard: string
 }
 
 export type GameValues = {
@@ -81,7 +82,7 @@ export async function patchPersonalProfile(
 ): Promise<SaveReceipt<ProfileValues>> {
   requireVersion(body.base_version)
   const response = await patchApiMeProfile(api, body, extras)
-  const shape: ProfileValues = { nickname: "", is_sjtu: false, motto: "", main_role: "", flex_roles: "", show_rank: false, show_contacts: false }
+  const shape: ProfileValues = { nickname: "", is_sjtu: false, motto: "", main_role: "", flex_roles: "", show_rank: false, show_contacts: false, namecard: "" }
   return readSaveReceipt(response, shape, primitiveValues(shape))
 }
 

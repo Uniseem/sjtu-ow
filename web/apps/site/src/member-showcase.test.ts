@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { handle } from "../server"
 import { memberPlay } from "./team-domain"
+import { heroBanner } from "@sjtu-ow/shared/pictures"
 import type { GetApiMembersOut, GetApiMembersIdOut } from "@sjtu-ow/api"
 
 const hiddenRank = { score: null, label: "未定级", is_expired: false }
@@ -21,6 +22,7 @@ function makeMemberCard(overrides: Partial<GetApiMembersOut["members"][number]> 
     ranks: { tank: platRank, damage: hiddenRank, support: diamondRank },
     groups: [],
     titles: [],
+    namecard: "",
     ...overrides,
   }
 }
@@ -161,6 +163,18 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(fHtml).not.toContain("c-namecard--group")
     expect(fHtml).toContain("c-namecard--list")
     expect(fHtml).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
+  })
+
+  test("a chosen name card background shows on the wall and the member page; an unknown one falls back (328)", async () => {
+    const chosen = makeMemberCard({ user_id: 8, namecard: "tracer" })
+    const odd = makeMemberCard({ user_id: 9, namecard: "not-a-hero" })
+    const wall = mainOf((await renderPath("/members/", { "/api/members": { banner_image_id: null, sections: [], members: [chosen, odd], total: 2, role: "", filtering: false } satisfies GetApiMembersOut })).body)
+    expect(wall).toContain('src="/assets/ow/banners/tracer-1200.webp"')
+    expect(wall).toContain(`src="${heroBanner(9)}"`)
+    expect(wall).not.toContain("not-a-hero")
+    const page: GetApiMembersIdOut = { card: chosen, groups: [], articles: [], game_accounts: [], contacts: [], article_count: 0, is_owner: false }
+    const head = mainOf((await renderPath("/members/8/", { "/api/members/8": page })).body)
+    expect(head).toContain('<img class="c-career__art" src="/assets/ow/banners/tracer-1200.webp"')
   })
 
   test("member detail head is the career strip: banner, framed icon, every position's emblem", async () => {

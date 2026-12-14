@@ -7,7 +7,7 @@ const rank = { score: null, label: "未定级", is_expired: false }
 const profile: GetApiMeProfileOut = {
   version: 1, avatar_image_id: null, default_avatar_image_id: null, avatar_can_upload: true, avatar_denied: "", avatar_turned_down: null, max_game_accounts: 5, profile_gaps: [], waiting_letters: 0, deletion_blockers: [],
   id: 7, nickname: "成员", email: user.email, is_sjtu: true,
-  motto: "原宣言", main_role: "tank", flex_roles: "support", show_rank: false, show_contacts: false,
+  motto: "原宣言", main_role: "tank", flex_roles: "support", show_rank: false, show_contacts: false, namecard: "",
   is_complete: true,
   public_ranks: { tank: rank, damage: rank, support: rank },
   game_accounts: [{ id: 8, version: 1, saved: [], saved_at: "2026-10-11T00:00:00Z", battletag: "Player#12345", rank_tank: 0, rank_damage: null, rank_support: 40, tank_label: "青铜 5", damage_label: "未定级", support_label: "前 500", ranks_updated_at: "2026-10-11T00:00:00Z" }],
@@ -83,3 +83,17 @@ test("malformed editable values fail closed rather than becoming false or null w
   const response = await page("/me/", { show_rank: null })
   expect(response.status).toBeGreaterThanOrEqual(500)
 })
+
+test("the profile page offers the name card background: a live preview and one radio per official banner (328)", async () => {
+  const auto = await page("/me/")
+  const html = String(auto.body)
+  expect(html).toContain('<section id="namecard" class="scroll-mt-24" aria-labelledby="me-namecard" data-namecard>')
+  expect(html.match(/<input type="radio" name="namecard"/g)).toHaveLength(42)
+  expect(html).toMatch(/<input type="radio" name="namecard" value="" checked>/)
+  expect(html).toContain("自动分配")
+  const chosen = String((await page("/me/", { namecard: "kiriko" })).body)
+  expect(chosen).toMatch(/<input type="radio" name="namecard" value="kiriko" checked>/)
+  expect(chosen).toContain('src="/assets/ow/banners/kiriko-1200.webp"')
+  expect(chosen).not.toMatch(/<input type="radio" name="namecard" value="" checked>/)
+})
+

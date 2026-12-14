@@ -96,7 +96,6 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
           </li>
         </ul>
       </div>
-      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
 
     <div class="c-reading" :class="{ 'c-reading--toc': toc.length }">
@@ -119,7 +118,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
         <div class="c-prose" v-html="article.body_html"></div>
 
         <aside v-if="article.author" class="c-author c-namecard c-namecard--author" aria-label="作者">
-          <img class="c-namecard__art" :src="heroBanner(article.author.user_id || 0)" alt="" width="1200" height="351" loading="lazy">
+          <img class="c-namecard__art" :src="heroBanner(article.author.user_id || 0, article.author.namecard)" alt="" width="1200" height="351" loading="lazy">
           <span class="c-namecard__icon"><CAvatar :person="{ id: article.author.user_id, nickname: article.author.nickname, is_active: article.author.is_active, avatar_image_id: article.author.avatar_image_id }" size="lg" plain /></span>
           <div class="c-namecard__id">
             <p class="c-namecard__title">作者<span v-if="article.author_article_count" class="c-author__meta"><span class="font-numeric">{{ article.author_article_count }}</span> 篇文章</span></p>

@@ -230,6 +230,7 @@ type (
 		AvatarImageID *int64 `json:"avatar_image_id"`
 		IsActive      bool   `json:"is_active"`
 		Motto         string `json:"motto"`
+		Namecard      string `json:"namecard"`
 	}
 	ArticleNeighbourOut struct {
 		Slug  string `json:"slug"`
@@ -754,7 +755,7 @@ func loadArticleAuthor(ctx context.Context, q db.DBTX, id *int64) (*ArticleAutho
 		return nil, nil
 	}
 	out, active, main, flex := ArticleAuthorOut{}, 0, "", ""
-	err := q.QueryRowContext(ctx, "SELECT id,nickname,avatar_image_id,is_active,motto,main_role,flex_roles FROM users WHERE id=?", *id).Scan(&out.UserID, &out.Nickname, &out.AvatarImageID, &active, &out.Motto, &main, &flex)
+	err := q.QueryRowContext(ctx, "SELECT id,nickname,avatar_image_id,is_active,motto,main_role,flex_roles,namecard FROM users WHERE id=?", *id).Scan(&out.UserID, &out.Nickname, &out.AvatarImageID, &active, &out.Motto, &main, &flex, &out.Namecard)
 	if errors.Is(err, sql.ErrNoRows) || err != nil {
 		return nil, api.If(errors.Is(err, sql.ErrNoRows), nil, err)
 	}
