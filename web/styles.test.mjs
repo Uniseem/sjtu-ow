@@ -110,16 +110,25 @@ test("the wing edge is drawn only from 768px up; phones keep straight joins (329
 test("HarmonyOS Sans is Huawei's files byte for byte, with the licence, and the only web font (330)", async () => {
   // The HarmonyOS Sans Fonts License allows unmodified copies only: a subset
   // or a woff2 made from these would break it. The hashes are the files in
-  // https://developer.huawei.com/images/download/next/HarmonyOS-Sans.zip.
+  // https://developer.huawei.com/images/download/next/HarmonyOS-Sans-v3.zip
+  // (all seven weights since 331).
   const { createHash } = await import("node:crypto");
   const dir = new URL("./apps/site/public/assets/fonts/harmonyos/", import.meta.url);
   const pinned = {
+    "HarmonyOS_Sans_Thin.ttf": "84e2c5c40416d5d2b7fa3d8b2e1e5d2c5c62978b063508ed0fd1d102c4d87b76",
+    "HarmonyOS_Sans_Light.ttf": "9b1572256bf67cb3bea324b2b3b24de56ea49692f422887c763f14c874c62fa1",
     "HarmonyOS_Sans_Regular.ttf": "06d1418417c8b6c394cd132d658190638f02acc22f08f4eda2110760ffde6c03",
     "HarmonyOS_Sans_Medium.ttf": "082f37dd68def808e647928a1977319a2a556d7b1f679298a4d7ced4ce3b0bbf",
     "HarmonyOS_Sans_Semibold.ttf": "f4bd33a8067ceb13730701ccbc17f55f62b304b8783042799d58e99116d8faae",
     "HarmonyOS_Sans_Bold.ttf": "87a8cfc09ac0e254fa8bb4e88537ce6034567a89f15e5c4c6b7048fcb313010b",
+    "HarmonyOS_Sans_Black.ttf": "d745d8c9f3c9fed2e173c49232cdb55d0850fb1aa1c3051d155fb8f9b38af71d",
+    "HarmonyOS_SansSC_Thin.ttf": "cb3ca4d7110715a8d6684b49a6756bd8b27167f42d67b099ddcb15b44a9dd366",
+    "HarmonyOS_SansSC_Light.ttf": "d3af7d9b87559cb550f3ea3b8d34499ec40228050cfe58c00c526aab3fad22c9",
     "HarmonyOS_SansSC_Regular.ttf": "984cf609545acee8ef060780fb70fc3099b058c0553416331b6e863fdf7c26fa",
+    "HarmonyOS_SansSC_Medium.ttf": "7aa97804da2fc3802d116011b73ee25791303598718cc58dc49fedc9d63e5d2a",
+    "HarmonyOS_SansSC_Semibold.ttf": "794eaca447316607a98d46b9d3269271c285a19dfd26cad608e3e52368eb855e",
     "HarmonyOS_SansSC_Bold.ttf": "c215d8ab1cb6709fec2e063f8213e9af86d7587d345b56325e36b67d6b947d98",
+    "HarmonyOS_SansSC_Black.ttf": "918431d0fb1beccd850f84c0d1473dd15c439d120d21f5ca3028eac93868e5c9",
   };
   for (const [file, sha] of Object.entries(pinned)) {
     assert.equal(createHash("sha256").update(readFileSync(new URL(file, dir))).digest("hex"), sha, `${file} is not the official file`);
@@ -127,7 +136,8 @@ test("HarmonyOS Sans is Huawei's files byte for byte, with the licence, and the 
   assert.match(readFileSync(new URL("LICENSE.txt", dir), "utf8"), /HarmonyOS Sans Fonts License Agreement/);
   for (const sheet of [css, readFileSync(new URL("./packages/styles/error.css", import.meta.url), "utf8")]) {
     const urls = [...sheet.matchAll(/url\("(\/assets\/fonts\/[^"]+)"\)/g)].map((m) => m[1]);
-    assert.ok(urls.length >= 5);
+    // The whole family: every pinned file is declared, each weight twice (Latin + SC).
+    assert.deepEqual([...new Set(urls)].map((u) => u.replace("/assets/fonts/harmonyos/", "")).sort(), Object.keys(pinned).sort());
     for (const url of urls) assert.ok(url.replace("/assets/fonts/harmonyos/", "") in pinned, `${url} is not one of the pinned files`);
     assert.equal(/Chakra Petch|\.woff2/.test(sheet.replace(/\/\*[\s\S]*?\*\//g, "")), false);
   }

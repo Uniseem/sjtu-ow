@@ -29,11 +29,49 @@
    HarmonyOS Sans Fonts License allows embedding unmodified copies only, so
    these are Huawei's own files, byte for byte (no subsetting, no woff2;
    Caddy compresses font/* on the way). Latin, digits and punctuation take
-   the small Latin faces; Chinese takes the SC faces (Regular for 400 and
-   500, Bold for 600 and 700), fetched only when Chinese is on the page. Each
-   weight declares both halves with the same descriptor: Chrome only joins
-   unicode-range faces whose descriptors match. An installed copy is used
-   first. The notice is in the footer and THIRD_PARTY_NOTICES. */
+   the small Latin faces; Chinese takes the SC faces. The whole family, all
+   seven weights (331, the user's 「全量」): 100 Thin, 300 Light, 400 Regular,
+   500 Medium, 600 Semibold, 700 Bold, 900 Black; a browser fetches only
+   the weights a page uses. Each weight declares both halves with the same
+   descriptor: Chrome only joins unicode-range faces whose descriptors
+   match. An installed copy is used first. The notice is in the footer and
+   THIRD_PARTY_NOTICES. */
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: local("HarmonyOS Sans Thin"), local("HarmonyOS_Sans_Thin"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Thin.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 100;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Thin"), local("HarmonyOS_Sans_SC_Thin"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Thin.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: local("HarmonyOS Sans Light"), local("HarmonyOS_Sans_Light"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Light.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Light"), local("HarmonyOS_Sans_SC_Light"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Light.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
 @font-face {
   font-family: "HarmonyOS Sans Web";
   font-style: normal;
@@ -66,7 +104,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Regular.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Medium.ttf") format("truetype");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -84,7 +122,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Semibold"), local("HarmonyOS_Sans_SC_Semibold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Semibold.ttf") format("truetype");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -103,6 +141,24 @@
   font-weight: 700;
   font-display: swap;
   src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: local("HarmonyOS Sans Black"), local("HarmonyOS_Sans_Black"), url("/assets/fonts/harmonyos/HarmonyOS_Sans_Black.ttf") format("truetype");
+  unicode-range: U+0000-024F, U+0259, U+02B0-036F, U+1E00-1EFF, U+2000-206F, U+20A0-20CF, U+2100-214F, U+2190-21FF, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans Web";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: local("HarmonyOS Sans SC Black"), local("HarmonyOS_Sans_SC_Black"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Black.ttf") format("truetype");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
