@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from "vue"
 import { useHead } from "@unhead/vue"
-import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
-import MemberCard from "../components/MemberCard.vue"
-import MemberWideCard from "../components/MemberWideCard.vue"
+import MemberNameCard from "../components/MemberNameCard.vue"
 import SLink from "../components/SLink.vue"
 import { requirePageData } from "../personal"
 import { memberFilter, TEAM_ROLES, type MemberList } from "../member-domain"
@@ -22,12 +20,6 @@ onMounted(() => {
   // screens. The browser clamps the position to the actual content width.
   strip.scrollLeft += current.getBoundingClientRect().left - strip.getBoundingClientRect().left
 })
-function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | "shield" {
-  if (code === "tank") return "role-tank"
-  if (code === "damage") return "role-damage"
-  if (code === "support") return "role-support"
-  return "shield"
-}
 </script>
 
 <template>
@@ -48,8 +40,8 @@ function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | 
                 <SectionHead :title="section.name" :heading-id="'group-title-' + section.id" />
               </div>
             </div>
-            <ul v-if="section.entries.length" class="c-mgrid c-mgrid--poster">
-              <MemberCard v-for="entry in section.entries" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" />
+            <ul v-if="section.entries.length" class="c-namecards c-namecards--group">
+              <MemberNameCard v-for="entry in section.entries" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" size="group" />
             </ul>
             <p v-else class="text-fg-2">这个分组暂时没有成员。</p>
           </section>
@@ -61,13 +53,13 @@ function roleIcon(code: string): "role-tank" | "role-damage" | "role-support" | 
             </div>
             <nav ref="filterStrip" class="c-tabs" aria-label="按常用位置筛选" data-member-filter>
               <SLink :to="memberFilter('')" :current="!data.roster.role">全部位置</SLink>
-              <SLink v-for="role in TEAM_ROLES" :key="role.code" :to="memberFilter(role.code)" :current="data.roster.role === role.code"><CIcon :name="roleIcon(role.code)" class="size-3.5" />{{ role.label }}</SLink>
-              <SLink :to="memberFilter('flex')" :current="data.roster.role === 'flex'"><CIcon name="shield" class="size-3.5" />全能</SLink>
+              <SLink v-for="role in TEAM_ROLES" :key="role.code" :to="memberFilter(role.code)" :current="data.roster.role === role.code"><span :class="['c-roleicon', `c-roleicon--${role.code}`]" aria-hidden="true"></span>{{ role.label }}</SLink>
+              <SLink :to="memberFilter('flex')" :current="data.roster.role === 'flex'"><span class="c-roleicon c-roleicon--open" aria-hidden="true"></span>全能</SLink>
             </nav>
           </div>
           <div class="min-w-0">
-            <ol v-if="data.roster.members.length" class="c-mgrid c-mgrid--wide">
-              <MemberWideCard v-for="member in data.roster.members" :key="member.user_id" :member="member" />
+            <ol v-if="data.roster.members.length" class="c-namecards">
+              <MemberNameCard v-for="member in data.roster.members" :key="member.user_id" :member="member" />
             </ol>
             <p v-else-if="data.roster.filtering" class="text-fg-2" data-member-filter-empty>没有符合条件的成员。</p>
             <p v-else class="text-fg-2">还没有成员。</p>

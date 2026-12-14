@@ -2,17 +2,16 @@
 import { useHead } from "@unhead/vue"
 import { heroAvatarByName, heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
-import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import { SQUADS, SQUAD_ROLE_LABEL, type SquadMember, type SquadRole } from "../data/teams"
 
 useHead({ title: "战队 · SJTU-OW" })
 
-function roleIcon(role: SquadRole): "role-tank" | "role-damage" | "role-support" | "shield" {
-  if (role === "tank") return "role-tank"
-  if (role === "damage") return "role-damage"
-  if (role === "support") return "role-support"
-  return "shield"
+// The official position icon (design-next 326): 全能 takes the open-queue
+// icon; a coach has none.
+function roleIcon(role: SquadRole): string | null {
+  if (role === "tank" || role === "damage" || role === "support") return `c-roleicon--${role}`
+  return role === "flex" ? "c-roleicon--open" : null
 }
 
 function slotId(sIndex: number, mIndex: number): number {
@@ -67,6 +66,7 @@ function showRoleBadge(member: SquadMember): boolean {
             <li v-for="(member, mIndex) in squad.roster" :key="member.name + mIndex" class="c-mcard">
               <div class="c-mcard__media" aria-hidden="true">
                 <img class="c-mcard__img" :src="slotHeroSrc(member, sIndex, mIndex)" alt="" loading="lazy" width="256" height="256">
+                <span v-if="roleIcon(member.role)" class="c-mcard__role"><span :class="['c-roleicon', roleIcon(member.role)]"></span></span>
               </div>
               <div v-if="member.captain" class="c-mcard__tags">
                 <span class="c-mcard__tag">队长</span>
@@ -74,9 +74,7 @@ function showRoleBadge(member: SquadMember): boolean {
               <div class="c-mcard__body">
                 <p class="c-mcard__name" :title="member.name">{{ member.name }}</p>
                 <div v-if="showRoleBadge(member) || member.gameId" class="c-play">
-                  <span v-if="showRoleBadge(member)" class="c-role c-role--main">
-                    <CIcon :name="roleIcon(member.role)" />{{ SQUAD_ROLE_LABEL[member.role] }}
-                  </span>
+                  <span v-if="showRoleBadge(member)" class="c-role c-role--main">{{ SQUAD_ROLE_LABEL[member.role] }}</span>
                   <span v-if="member.gameId" class="c-mcard__id">{{ member.gameId }}</span>
                 </div>
                 <p v-if="member.heroes?.length" class="c-mcard__heroes">

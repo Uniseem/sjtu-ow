@@ -75,7 +75,6 @@ const HERO_NAME_MAP: Record<string, HeroSlug> = {
 }
 
 export const OFFICIAL_POSTER_COUNT = 24
-export const TACTICAL_COVER_COUNT = 20
 
 export function heroAvatarPlaceholder(id: number): string {
   const n = Math.abs(Math.trunc(id))
@@ -91,11 +90,9 @@ export function heroAvatarByName(name?: string | null): string | null {
 
 export function coverPlaceholder(id: number, kind: "article" | "tournament" = "article"): string {
   const n = Math.abs(Math.trunc(id))
-  if (kind === "tournament") {
-    const slot = ((n * 3 + 1) % TACTICAL_COVER_COUNT) + 1
-    return `/assets/ow/tactical/event-${String(slot).padStart(2, "0")}.svg`
-  }
-  const slot = ((n * 5 + 1) % OFFICIAL_POSTER_COUNT) + 1
+  // 326: events use the official posters too, on a different stride from
+  // articles so an event and an article with the same id rarely match.
+  const slot = kind === "tournament" ? ((n * 7 + 11) % OFFICIAL_POSTER_COUNT) + 1 : ((n * 5 + 1) % OFFICIAL_POSTER_COUNT) + 1
   return `/assets/ow/posters/poster-${String(slot).padStart(2, "0")}.webp`
 }
 
@@ -107,3 +104,39 @@ export const HOME_KEY_ART = {
   width: 2400,
   height: 1108,
 } as const
+
+// 326: the Overwatch site's own hero banners (THIRD_PARTY_NOTICES), the
+// ground of a member's name card; a member always gets the same one.
+export const HERO_BANNERS = ["ana", "dva", "genji", "kiriko", "lucio", "mercy", "reinhardt", "sojourn", "tracer", "winston"] as const
+
+export function heroBanner(id: number): string {
+  const n = Math.abs(Math.trunc(id))
+  return `/assets/ow/banners/${HERO_BANNERS[(n * 3 + 1) % HERO_BANNERS.length]}-1200.webp`
+}
+
+// A section head without a banner from the back office (design-next 326).
+export const SECTION_BANNERS: Record<Exclude<Section, "home">, string> = {
+  tournaments: "/assets/ow/banners/tracer-2400.webp",
+  news: "/assets/ow/banners/kiriko-2400.webp",
+  teams: "/assets/ow/banners/reinhardt-2400.webp",
+  members: "/assets/ow/banners/mercy-2400.webp",
+}
+
+// Official competitive emblems (design-next 326): tier from the label's
+// first word, division from its number; 前 500 has no emblem of its own.
+const RANK_TIER_FILES: Record<string, string> = {
+  青铜: "bronze", 白银: "silver", 黄金: "gold", 白金: "platinum", 翡翠: "emerald",
+  钻石: "diamond", 大师: "master", 宗师: "grandmaster", 英杰: "champion",
+}
+
+export function rankEmblem(label?: string | null): { tier: string; division: string; src: string | null } | null {
+  const text = (label ?? "").trim()
+  if (!text || text === "未定级") return null
+  const [tier, division = ""] = text.split(/\s+/, 2)
+  const file = RANK_TIER_FILES[tier]
+  return { tier, division, src: file ? `/assets/ow/ranks/${file}.webp` : null }
+}
+
+export function rankDivisionWing(division: string): string | null {
+  return /^[1-5]$/.test(division) ? `/assets/ow/ranks/division-${division}.webp` : null
+}

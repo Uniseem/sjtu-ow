@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { handle } from "../server"
 import { memberPlay } from "./team-domain"
-import { normalizeDeepTone, relativeLuminance, rgbCss, samplePixels } from "./card-tone"
 import type { GetApiMembersOut, GetApiMembersIdOut } from "@sjtu-ow/api"
 
 const hiddenRank = { score: null, label: "未定级", is_expired: false }
@@ -105,73 +104,8 @@ describe("memberPlay multi-role and rank selection", () => {
   })
 })
 
-describe("card-tone sampling and deep contrast normalization", () => {
-  test("clamps bright/saturated/neutral inputs into deep high-contrast dark tones", () => {
-    const samples: [number, number, number][] = [
-      [255, 255, 255],
-      [255, 240, 80],
-      [245, 55, 45],
-      [75, 215, 250],
-      [0, 0, 0],
-      [140, 140, 140],
-    ]
-    for (const [r, g, b] of samples) {
-      const deep = normalizeDeepTone(r, g, b)
-      expect(relativeLuminance(deep)).toBeLessThanOrEqual(0.095)
-      expect(relativeLuminance(deep)).toBeGreaterThanOrEqual(0.045)
-      expect(rgbCss(deep)).toMatch(/^rgb\(\d+ \d+ \d+\)$/)
-    }
-    const neutral = normalizeDeepTone(210, 210, 210)
-    expect(Math.max(...neutral) - Math.min(...neutral)).toBeLessThanOrEqual(8)
-  })
-
-  test("dampens pale peach skin pixels so hero armor/energy accents define the card tone", () => {
-    const w = 10
-    const h = 10
-    const buf = new Uint8ClampedArray(w * h * 4)
-    for (let i = 0; i < w * h; i++) {
-      const idx = i * 4
-      // 84% warm peach skin (s ~ 0.56), 16% cobalt-teal armor (s ~ 0.70)
-      if (i < 84) {
-        buf[idx] = 232; buf[idx + 1] = 158; buf[idx + 2] = 122; buf[idx + 3] = 255
-      } else {
-        buf[idx] = 38; buf[idx + 1] = 128; buf[idx + 2] = 215; buf[idx + 3] = 255
-      }
-    }
-    const tone = samplePixels(buf, w, h, "all")!
-    expect(tone[2]).toBeGreaterThan(tone[0])
-  })
-
-  test("samples distinct edge regions (left vs bottom) and skips transparent pixels", () => {
-    const w = 10
-    const h = 10
-    const buf = new Uint8ClampedArray(w * h * 4)
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4
-        const isLeft = x < 4
-        const isBottom = y >= 6
-        if (isLeft && !isBottom) {
-          buf[i] = 40; buf[i + 1] = 120; buf[i + 2] = 240; buf[i + 3] = 255
-        } else if (isBottom && !isLeft) {
-          buf[i] = 230; buf[i + 1] = 80; buf[i + 2] = 50; buf[i + 3] = 255
-        } else {
-          buf[i] = 120; buf[i + 1] = 120; buf[i + 2] = 120; buf[i + 3] = 255
-        }
-      }
-    }
-    const leftTone = samplePixels(buf, w, h, "left")!
-    const bottomTone = samplePixels(buf, w, h, "bottom")!
-    expect(leftTone[2]).toBeGreaterThan(leftTone[0])
-    expect(bottomTone[0]).toBeGreaterThan(bottomTone[2])
-
-    const transparent = new Uint8ClampedArray(w * h * 4)
-    expect(samplePixels(transparent, w, h, "all")).toBeNull()
-  })
-})
-
-describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
-  test("renders wide cards with all selected roles, highest rank, and hides empty group nav", async () => {
+describe("SSR /members/ name cards and /members/<id>/ career head", () => {
+  test("renders list name cards with every chosen position and its official emblem", async () => {
     const card = makeMemberCard({ avatar_image_id: 99, groups: [], titles: [] })
     const roster: GetApiMembersOut = {
       banner_image_id: null,
@@ -185,17 +119,25 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     expect(res.status).toBe(200)
     const html = mainOf(res.body)
     expect(html).not.toContain('aria-label="成员分组"')
-    expect(html).toContain("c-mgrid c-mgrid--wide")
-    // 325: the Overwatch-site hero card, no tone wash and no #number.
-    expect(html).toContain('class="c-mcard c-mcard--wide"')
-    expect(html).not.toContain("c-mcard__no")
-    expect(html).toContain("坦克")
-    expect(html).toContain("支援")
+    // 326: the game's name card — official hero banner, framed icon, and per
+    // position the official role icon with its official tier emblem.
+    expect(html).toContain('<ol class="c-namecards">')
+    expect(html).toContain('class="c-namecard c-namecard--list"')
+    expect(html).toMatch(/class="c-namecard__art" src="\/assets\/ow\/banners\/[a-z]+-1200\.webp"/)
+    expect(html).toContain("/media/r/99/fill-288x288.webp")
+    const cards = html.slice(html.indexOf('<ol class="c-namecards">'))
+    expect(cards).toContain('class="c-roleicon c-roleicon--tank"')
+    expect(cards).toContain('class="c-roleicon c-roleicon--support"')
+    // Damage is not one of their positions: no icon on the card.
+    expect(cards).not.toContain("c-roleicon--damage")
+    expect(html).toContain('src="/assets/ow/ranks/platinum.webp"')
+    expect(html).toContain('src="/assets/ow/ranks/diamond.webp"')
     expect(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).toContain("钻石 1")
+    expect(html).not.toContain("c-mcard")
     expect(html).not.toMatch(/\sstyle=/)
   })
 
-  test("renders poster group cards unfiltered and hides group nav while filtering", async () => {
+  test("renders group name cards unfiltered and only the list while filtering", async () => {
     const card = makeMemberCard({ user_id: 3, groups: ["运营组"], titles: ["社长", "赛事"] })
     const section = { id: 1, name: "运营组", description: "负责日常运维", entries: [{ titles: ["社长"], member: card }] }
     const unfiltered = await renderPath("/members/", {
@@ -203,9 +145,11 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     })
     const html = mainOf(unfiltered.body)
     expect(html).not.toContain('aria-label="成员分组"')
-    expect(html).toContain("c-mgrid c-mgrid--poster")
-    expect(html).toContain('class="c-mcard c-mcard--poster"')
-    expect(html).toContain('<span class="c-mcard__tag">社长</span>')
+    expect(html).toContain('<ul class="c-namecards c-namecards--group">')
+    expect(html).toContain('class="c-namecard c-namecard--group"')
+    // The group's own post is the title; the list card shows all of theirs.
+    expect(html).toMatch(/<p class="c-namecard__title" title="社长">社长<\/p>/)
+    expect(html).toMatch(/<p class="c-namecard__title" title="社长、赛事">社长<span class="c-namecard__more">\+1<\/span><\/p>/)
     expect(html).not.toContain("按加入先后编号")
     expect(html).not.toContain("c-pagehead__meta")
 
@@ -214,12 +158,12 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     })
     const fHtml = mainOf(filtered.body)
     expect(fHtml).not.toContain('aria-label="成员分组"')
-    expect(fHtml).not.toContain("c-mcard--poster")
-    expect(fHtml).toContain("c-mcard--wide")
+    expect(fHtml).not.toContain("c-namecard--group")
+    expect(fHtml).toContain("c-namecard--list")
     expect(fHtml).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
   })
 
-  test("member detail hero uses c-stage--member, default hero avatar fallback, and zero inline styles", async () => {
+  test("member detail head is the career strip: banner, framed icon, every position's emblem", async () => {
     const page: GetApiMembersIdOut = {
       card: makeMemberCard({ user_id: 5, avatar_image_id: null }),
       groups: [],
@@ -232,9 +176,13 @@ describe("SSR /members/ and /members/<id>/ cinematic card rendering", () => {
     const res = await renderPath("/members/5/", { "/api/members/5": page })
     expect(res.status).toBe(200)
     const html = mainOf(res.body)
-    expect(html).toContain("c-stage c-stage--team c-stage--member c-tone-hue-")
-    expect(html).toContain('data-tone="md-5"')
-    expect(html).toContain("c-stage__img--right")
+    expect(html).toContain('<header class="c-career is-night" data-member-head>')
+    expect(html).toMatch(/class="c-career__art" src="\/assets\/ow\/banners\/[a-z]+-1200\.webp"/)
+    // Tank chosen and ranked, damage unranked, support chosen and ranked.
+    expect(html).toContain('src="/assets/ow/ranks/platinum.webp"')
+    expect(html).toContain('src="/assets/ow/ranks/division-2.webp"')
+    expect(html).toContain('<span class="c-emblem c-emblem--none">未定级</span>')
+    expect(html).not.toContain("c-tone-hue")
     expect(html).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
     expect(html).toContain('<span class="c-tag">QQ</span>')
     expect(html).toContain("742819001")

@@ -238,18 +238,6 @@
   --font-mono: var(--font-code);
 }
 
-@property --tone-bg {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #141a24;
-}
-
-@property --tone-mid {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3d222c;
-}
-
 :root {
   color-scheme: light;
   /* The page's ground, kept as it is here: inside a night band --color-bg is
@@ -458,11 +446,6 @@
     .c-btn,
     .c-iconbtn {
       transform: none !important;
-    }
-
-    .c-mcard,
-    .c-stage--member {
-      transition: none !important;
     }
 
     .is-loading .c-loadbar {
@@ -1897,33 +1880,6 @@
 
   .c-person__meta a:hover {
     color: var(--color-primary-text);
-  }
-
-  /* ---- Square-avatar-to-rectangle dominant-color gradient cards (312–313) ------- */
-
-  .c-tone-hue-1 {
-    --tone-bg: rgb(92 31 38);
-    --tone-mid: rgb(148 52 64);
-  }
-
-  .c-tone-hue-2 {
-    --tone-bg: rgb(96 49 20);
-    --tone-mid: rgb(156 84 34);
-  }
-
-  .c-tone-hue-3 {
-    --tone-bg: rgb(32 45 92);
-    --tone-mid: rgb(56 78 152);
-  }
-
-  .c-tone-hue-4 {
-    --tone-bg: rgb(22 72 58);
-    --tone-mid: rgb(38 122 98);
-  }
-
-  .c-tone-hue-5 {
-    --tone-bg: rgb(62 34 88);
-    --tone-mid: rgb(104 58 146);
   }
 
   /* ---- Forms ----------------------------------------------------------------------- */
@@ -4043,89 +3999,6 @@
     margin-top: 1rem;
   }
 
-  /* Member profile banner (312–313): uncropped 1:1 square portrait docked right,
-     alpha-masked into the auto-sampled dominant-color banner without seams. */
-  .c-stage.c-stage--member:not(.c-stage--plain) {
-    --color-fg-2: color-mix(in oklab, var(--color-white) 78%, var(--tone-mid, var(--tone-bg, var(--color-night))));
-    --color-fg-3: color-mix(in oklab, var(--color-white) 70%, var(--tone-mid, var(--tone-bg, var(--color-night))));
-    background-color: var(--tone-bg, var(--color-night));
-    transition:
-      --tone-bg 0.32s var(--ease-standard),
-      --tone-mid 0.32s var(--ease-standard);
-  }
-
-  .c-stage--member .c-stage__img--right {
-    left: auto;
-    right: 0;
-    width: auto;
-    height: 100%;
-    aspect-ratio: 1 / 1;
-    object-position: center top;
-    background: radial-gradient(circle at 62% 38%, var(--tone-mid, var(--tone-bg)) 0%, var(--tone-bg, var(--color-night)) 80%);
-    -webkit-mask-image: linear-gradient(
-      to left,
-      #000000 0%,
-      #000000 24%,
-      rgb(0 0 0 / 0.78) 48%,
-      rgb(0 0 0 / 0.32) 72%,
-      transparent 98.5%
-    );
-    mask-image: linear-gradient(
-      to left,
-      #000000 0%,
-      #000000 24%,
-      rgb(0 0 0 / 0.78) 48%,
-      rgb(0 0 0 / 0.32) 72%,
-      transparent 98.5%
-    );
-  }
-
-  @media (max-width: 767px) {
-    .c-stage--member .c-stage__img--right {
-      opacity: 0.42;
-    }
-  }
-
-  .c-stage.c-stage--member:not(.c-stage--plain)::after {
-    background-image: linear-gradient(
-      to top,
-      var(--tone-bg, var(--color-night)) 0%,
-      color-mix(in oklab, var(--tone-bg, var(--color-night)) 45%, transparent) 30%,
-      transparent 72%
-    );
-  }
-
-  .c-stage--member .c-tag {
-    background-color: color-mix(in oklab, var(--color-white) 16%, transparent);
-    backdrop-filter: blur(6px);
-    color: var(--color-white);
-  }
-
-  /* A team's banner: the logo beside the name. */
-  .c-stage__team {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 1.5rem;
-  }
-
-  /* On the team banner (design-details 5.3): the logo as a framed tile on
-     the same picture. */
-  .c-teams__logo--lg {
-    flex-shrink: 0;
-    width: 7rem;
-    border: 2px solid color-mix(in oklab, var(--color-white) 70%, transparent);
-    border-radius: var(--radius-sm);
-    font-size: 3rem;
-  }
-
-  @media (min-width: 1024px) {
-    .c-teams__logo--lg {
-      width: 9rem;
-      font-size: 3.75rem;
-    }
-  }
-
   /* Tank / damage / support counts on a scrim. */
   .c-rolestats {
     display: grid;
@@ -5804,14 +5677,32 @@
     color: var(--color-primary-text);
   }
 
-  .c-nav a[aria-current="page"]::after {
+  /* The rule under an item: grey and growing from the middle on hover,
+     red and whole on the current page (326). */
+  .c-nav a::after {
     content: "";
     position: absolute;
     right: 1rem;
     bottom: 0;
     left: 1rem;
     height: 3px;
+    background-color: var(--color-line);
+    transform: scaleX(0);
+    transition: transform var(--duration-standard) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-nav a:hover::after {
+    transform: scaleX(1);
+  }
+
+  .c-nav a[aria-current="page"]::after {
     background-color: var(--color-primary);
+    transform: scaleX(1);
+  }
+
+  .c-nav a:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -4px;
   }
 
   .c-masthead__end {
@@ -6002,53 +5893,139 @@
     font-size: 0.875rem;
   }
 
-  /* ---- Controls on the front site -------------------------------------------- */
+  /* ---- Controls on the front site (design-next 326) ---------------------------
+     Plain blocks with a 2px corner, as the Overwatch site's buttons; what
+     makes them crafted is the full set of states. Only colour, shadow and
+     the arrow move; nothing lifts. */
 
-  /* Plain blocks with a 2px corner and one soft shadow; no lift, no glass. */
   .ow-front .c-btn {
+    position: relative;
     min-height: 2.75rem;
     padding: 0.5rem 1.5rem;
     border-radius: 2px;
     font-size: 0.9375rem;
+    letter-spacing: 0.02em;
     box-shadow: none;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-standard) var(--ease-standard);
+  }
+
+  .ow-front .c-btn svg {
+    transition: transform var(--duration-standard) var(--ease-standard);
   }
 
   .ow-front .c-btn:active:not(:disabled, [aria-disabled="true"]) {
     transform: none;
   }
 
-  .ow-front .c-btn--primary {
-    box-shadow: 0 2px 10px rgb(16 24 40 / 0.14);
+  .ow-front .c-btn:focus-visible {
+    outline: 2px solid var(--focus-ring, #a2352f);
+    outline-offset: 3px;
   }
 
-  /* White with ink on either stage, as the site's secondary buttons. */
+  .ow-front .is-night,
+  .ow-front .c-hero,
+  .ow-front .c-footer,
+  .ow-front .c-stage:not(.c-stage--plain) {
+    --focus-ring: #ffffff;
+  }
+
+  /* The arrow leads the way on hover (the only motion a button has). The
+     icon carries no name, so the arrows are known by their first stroke
+     (ui/icons.ts arrow-right, arrow-left). */
+  @media (prefers-reduced-motion: no-preference) {
+    .ow-front .c-btn:hover:not(:disabled, [aria-disabled="true"]) svg:has(> path[d^="M4 12h15"]) {
+      transform: translateX(3px);
+    }
+
+    .ow-front .c-btn:hover:not(:disabled, [aria-disabled="true"]) svg:has(> path[d^="M20 12H5"]) {
+      transform: translateX(-3px);
+    }
+  }
+
+  /* Primary: SJTU red; lighter and a deeper shadow under the pointer,
+     pressed darker with the shadow turned inward. */
+  .ow-front .c-btn--primary {
+    background-color: #a2352f;
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.16);
+  }
+
+  .ow-front .c-btn--primary:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: #b53b34;
+    box-shadow: 0 6px 18px -4px rgb(16 24 40 / 0.32);
+  }
+
+  .ow-front .c-btn--primary:active:not(:disabled, [aria-disabled="true"]) {
+    background-color: #8a2b26;
+    box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
+  }
+
+  /* Secondary: white with ink on either stage, a fine edge and the soft shadow. */
   .ow-front .c-btn--secondary,
   .ow-front .c-btn--light {
-    border-color: rgb(29 37 58 / 0.12);
+    border-color: rgb(29 37 58 / 0.14);
     background-color: #ffffff;
     color: #1d253a;
-    box-shadow: 0 2px 10px rgb(16 24 40 / 0.12);
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.1);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 
   .ow-front .c-btn--secondary:hover:not(:disabled, [aria-disabled="true"]),
   .ow-front .c-btn--light:hover:not(:disabled, [aria-disabled="true"]) {
-    border-color: rgb(29 37 58 / 0.2);
-    background-color: #e9edf4;
+    border-color: rgb(29 37 58 / 0.3);
+    background-color: #f6f8fb;
+    box-shadow: 0 6px 18px -6px rgb(16 24 40 / 0.24);
   }
 
+  .ow-front .c-btn--secondary:active:not(:disabled, [aria-disabled="true"]),
+  .ow-front .c-btn--light:active:not(:disabled, [aria-disabled="true"]) {
+    background-color: #e9edf4;
+    box-shadow: inset 0 2px 0 rgb(29 37 58 / 0.08);
+  }
+
+  /* Danger: a red word in a red edge; tinted under the pointer. */
+  .ow-front .c-btn--danger {
+    border-color: rgb(162 53 47 / 0.5);
+    background-color: #ffffff;
+    color: #9a302a;
+  }
+
+  .ow-front .c-btn--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: #a2352f;
+    background-color: #fbefed;
+  }
+
+  .ow-front .c-btn--danger:active:not(:disabled, [aria-disabled="true"]) {
+    background-color: #f5dedb;
+    box-shadow: inset 0 2px 0 rgb(162 53 47 / 0.12);
+  }
+
+  /* Text buttons (「全部…」): the word turns red and gains its rule. */
   .ow-front .c-btn--quiet {
     min-height: 2rem;
     padding-inline: 0;
+    border-color: transparent;
     background-color: transparent;
     color: var(--color-fg);
     font-weight: 600;
     box-shadow: none;
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+    transition:
+      color var(--duration-fast) var(--ease-standard),
+      text-decoration-color var(--duration-fast) var(--ease-standard);
   }
 
   .ow-front .c-btn--quiet:hover:not(:disabled, [aria-disabled="true"]) {
     color: var(--color-primary-text);
+    text-decoration-color: currentColor;
   }
 
   .ow-front .c-btn--sm {
@@ -6061,6 +6038,65 @@
     padding-inline: 0;
   }
 
+  /* Off: a flat grey block, no shadow, no arrow. */
+  .ow-front .c-btn:disabled,
+  .ow-front .c-btn[aria-disabled="true"] {
+    border-color: transparent;
+    background-color: #dde2ea;
+    color: #6a7590;
+    box-shadow: none;
+    opacity: 1;
+  }
+
+  .ow-front .c-btn--quiet:disabled,
+  .ow-front .c-btn--quiet[aria-disabled="true"] {
+    background-color: transparent;
+  }
+
+  /* Sending (the form says aria-busy): a turning ring before the word. */
+  .ow-front form[aria-busy="true"] .c-btn[type="submit"]::before {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radius-full);
+    animation: c-btn-busy 0.7s linear infinite;
+  }
+
+  @keyframes c-btn-busy {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  /* Square icon buttons (masthead menu, drawer): the same hover and press. */
+  .ow-front .c-iconbtn {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 2px;
+    color: var(--color-fg-2);
+  }
+
+  .ow-front .c-iconbtn:hover {
+    border-color: transparent;
+    background-color: var(--color-surface-2);
+    color: var(--color-fg);
+  }
+
+  .ow-front .c-iconbtn:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+    background-color: #d6dce6;
+  }
+
+  .ow-front .c-iconbtn:focus-visible,
+  .ow-front .c-menu > summary:focus-visible {
+    outline: 2px solid var(--focus-ring, #a2352f);
+    outline-offset: 2px;
+  }
+
+  /* Segmented filters: an edge that darkens on hover, red when chosen,
+     pressed a shade deeper. */
   .ow-front .c-tabs {
     gap: 0.375rem;
   }
@@ -6068,7 +6104,62 @@
   .ow-front .c-tabs a {
     min-height: 2.5rem;
     padding: 0.375rem 1.125rem;
+    border-color: var(--color-line);
     font-size: 0.9375rem;
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.04);
+  }
+
+  .ow-front .c-tabs a:hover {
+    border-color: color-mix(in oklab, var(--color-fg) 34%, transparent);
+    color: var(--color-fg);
+  }
+
+  .ow-front .c-tabs a:active {
+    background-color: var(--color-surface-2);
+  }
+
+  .ow-front .c-tabs a[aria-current="page"],
+  .ow-front .c-tabs a[aria-current="true"] {
+    border-color: #a2352f;
+    background-color: #a2352f;
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.14);
+  }
+
+  .ow-front .c-tabs a:focus-visible {
+    outline: 2px solid var(--focus-ring, #a2352f);
+    outline-offset: 2px;
+  }
+
+  .ow-front .c-tabs .c-roleicon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* The pager: its two buttons and the page between them, one row. */
+  .ow-front .c-pager {
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+
+  .ow-front .c-pager__pos {
+    min-width: 4.5rem;
+    font-family: var(--font-figure);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ow-front .c-btn svg,
+    .ow-front .c-nav a::after {
+      transition: none;
+    }
+
+    .ow-front form[aria-busy="true"] .c-btn[type="submit"]::before {
+      animation: none;
+      border-right-color: currentColor;
+      opacity: 0.6;
+    }
   }
 
   /* The site's yellow status plate (its 「全新」 tag): ink on yellow, ink edge. */
@@ -6161,10 +6252,9 @@
   .c-pagehead--stage {
     position: relative;
     margin-top: calc(-1 * var(--masthead-h));
-    padding-block: calc(var(--masthead-h) + 2.75rem) 3.75rem;
+    padding-block: calc(var(--masthead-h) + 3.25rem) 4.25rem;
     border-bottom: 0;
     background-color: var(--color-bg);
-    text-align: center;
   }
 
   @media (min-width: 1024px) {
@@ -6180,22 +6270,41 @@
     line-height: 1.1;
   }
 
+  /* The section's hero banner (326): the hero stands on the right; navy
+     takes the left where the title is and the foot where the seam is. */
   .c-pagehead__img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.38;
+    object-position: 70% 30%;
+  }
+
+  .c-pagehead--stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(90deg, rgb(21 28 46 / 0.94) 0%, rgb(21 28 46 / 0.78) 34%, rgb(21 28 46 / 0.2) 70%, rgb(21 28 46 / 0.05) 100%),
+      linear-gradient(to top, var(--color-bg) 0%, rgb(21 28 46 / 0) 46%);
   }
 
   .c-pagehead--stage > .l-container {
     position: relative;
+    z-index: 1;
   }
 
   .c-pagehead--stage .c-tabs {
-    justify-content: center;
     margin-top: 1.75rem;
+  }
+
+  @media (max-width: 767px) {
+    .c-pagehead--stage::after {
+      background-image:
+        linear-gradient(90deg, rgb(21 28 46 / 0.9) 0%, rgb(21 28 46 / 0.55) 100%),
+        linear-gradient(to top, var(--color-bg) 0%, rgb(21 28 46 / 0) 50%);
+    }
   }
 
   /* ---- Home: the first viewport --------------------------------------------- */
@@ -6779,6 +6888,522 @@
 
   :is(.c-squad-plate, .c-feature) .c-stretch:focus-visible {
     outline: none;
+  }
+
+  /* ==== Name cards, official emblems and the career head (design-next 326) ==== */
+
+  /* Official position icons, tinted by the text colour (CSS mask). */
+  .c-roleicon {
+    display: inline-block;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    background-color: currentColor;
+    -webkit-mask: var(--roleicon) center / contain no-repeat;
+    mask: var(--roleicon) center / contain no-repeat;
+  }
+
+  .c-roleicon--tank {
+    --roleicon: url("/assets/ow/roles/tank.svg");
+  }
+
+  .c-roleicon--damage {
+    --roleicon: url("/assets/ow/roles/damage.svg");
+  }
+
+  .c-roleicon--support {
+    --roleicon: url("/assets/ow/roles/support.svg");
+  }
+
+  .c-roleicon--open {
+    --roleicon: url("/assets/ow/roles/open.svg");
+  }
+
+  /* A rank: the official tier emblem, the division beside it. */
+  .c-emblem {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: inherit;
+    white-space: nowrap;
+  }
+
+  .c-emblem__tier {
+    width: auto;
+    height: 1.75rem;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+  }
+
+  .c-emblem__div {
+    font-family: var(--font-figure);
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .c-emblem__text {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 2px;
+    background-color: var(--ow-yellow);
+    color: var(--ow-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .c-emblem--none {
+    color: var(--color-fg-3);
+    font-size: 0.875rem;
+  }
+
+  .c-emblem.is-stale {
+    opacity: 0.5;
+  }
+
+  .c-emblem--lg {
+    gap: 0.75rem;
+  }
+
+  .c-emblem--lg .c-emblem__tier {
+    height: 3.5rem;
+  }
+
+  .c-emblem__label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+
+  .c-emblem__name {
+    color: var(--color-fg);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .c-emblem__wing {
+    width: auto;
+    height: 1.375rem;
+  }
+
+  /* The name card: an official hero banner, navy taking the left for the
+     words; the icon in a white frame, the title over the name, then the
+     positions with their emblems. */
+  .c-namecards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 1rem;
+  }
+
+  .c-namecards--group {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+    gap: 1.25rem;
+  }
+
+  .c-namecard {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 7.5rem;
+    padding: 1rem 1.25rem;
+    overflow: hidden;
+    border-radius: 4px;
+    background-color: #1e2740;
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgb(16 24 40 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+
+  .c-namecard__art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 78% 30%;
+    transition: transform var(--duration-image) var(--ease-standard);
+  }
+
+  .c-namecard::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: linear-gradient(90deg, rgb(13 18 32 / 0.95) 0%, rgb(13 18 32 / 0.84) 40%, rgb(13 18 32 / 0.28) 74%, rgb(13 18 32 / 0.08) 100%);
+  }
+
+  .c-namecard__icon {
+    flex: none;
+    width: 4.5rem;
+    height: 4.5rem;
+    overflow: hidden;
+    border: 2px solid rgb(255 255 255 / 0.92);
+    border-radius: 2px;
+    background-color: #c5d1e8;
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.4);
+  }
+
+  .c-namecard__icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .c-namecard__id {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .c-namecard__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 100%;
+    color: #f9c95b;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+
+  .c-namecard__more {
+    padding-inline: 0.3125rem;
+    border-radius: 2px;
+    background-color: rgb(255 255 255 / 0.16);
+    color: #ffffff;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+  }
+
+  .c-namecard__name {
+    max-width: 100%;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  }
+
+  .c-namecard__roles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.875rem;
+    margin-top: 0.5rem;
+  }
+
+  .c-namecard__role {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.75rem;
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  .c-namecard__role.is-main {
+    color: #ffffff;
+  }
+
+  .c-namecard__role .c-emblem {
+    color: #ffffff;
+  }
+
+  .c-namecard--group {
+    min-height: 9rem;
+    padding: 1.25rem 1.5rem;
+    gap: 1.25rem;
+  }
+
+  .c-namecard--group .c-namecard__icon {
+    width: 5.75rem;
+    height: 5.75rem;
+  }
+
+  .c-namecard--group .c-namecard__name {
+    font-size: 1.625rem;
+  }
+
+  .c-namecard--group .c-emblem__tier {
+    height: 2rem;
+  }
+
+  @media (max-width: 479px) {
+    .c-namecard,
+    .c-namecard--group {
+      padding: 0.875rem 1rem;
+      gap: 0.875rem;
+    }
+
+    .c-namecard__icon,
+    .c-namecard--group .c-namecard__icon {
+      width: 4rem;
+      height: 4rem;
+    }
+
+    .c-namecard--group .c-namecard__name {
+      font-size: 1.375rem;
+    }
+  }
+
+  .ow-front .c-namecard:has(.c-stretch:focus-visible) {
+    outline: 2px solid #a2352f;
+    outline-offset: 3px;
+  }
+
+  .c-namecard .c-stretch:focus-visible {
+    outline: none;
+  }
+
+  /* A member's page head: the career strip over the same hero banner. */
+  .c-career {
+    position: relative;
+    margin-top: calc(-1 * var(--masthead-h));
+    padding-block: calc(var(--masthead-h) + 1.75rem) 3.75rem;
+    background-color: var(--color-bg);
+  }
+
+  .c-career__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 75% 25%;
+  }
+
+  .c-career::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(90deg, rgb(21 28 46 / 0.95) 0%, rgb(21 28 46 / 0.8) 40%, rgb(21 28 46 / 0.3) 78%, rgb(21 28 46 / 0.15) 100%),
+      linear-gradient(to top, var(--color-bg) 0%, rgb(21 28 46 / 0) 42%);
+  }
+
+  .c-career__body {
+    position: relative;
+    z-index: 1;
+  }
+
+  .c-career__id {
+    display: flex;
+    align-items: flex-end;
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .c-career__icon {
+    flex: none;
+    width: 7rem;
+    height: 7rem;
+    overflow: hidden;
+    border: 3px solid #ffffff;
+    border-radius: 4px;
+    background-color: #c5d1e8;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.45);
+  }
+
+  @media (min-width: 768px) {
+    .c-career__icon {
+      width: 8.75rem;
+      height: 8.75rem;
+    }
+  }
+
+  .c-career__icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .c-career__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-bottom: 0.625rem;
+  }
+
+  .c-career__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .c-career__group dt {
+    color: var(--color-fg-2);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .c-career__name {
+    color: #ffffff;
+    font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+
+  .c-career__motto {
+    max-width: 40rem;
+    margin-top: 0.625rem;
+    color: var(--color-fg-2);
+    font-size: 1.0625rem;
+  }
+
+  /* Three positions in a row of panels, lines between them. */
+  .c-career__ranks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1px;
+    margin-top: 2.25rem;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 4px;
+    background-color: rgb(255 255 255 / 0.12);
+  }
+
+  .c-career__rank {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 1rem 1.25rem 1.125rem;
+    background-color: rgb(15 21 36 / 0.82);
+  }
+
+  .c-career__rank dt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-fg-3);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .c-career__rank.is-chosen dt {
+    color: #ffffff;
+  }
+
+  .c-career__main {
+    margin-left: auto;
+    padding: 0.0625rem 0.4375rem;
+    border-radius: 2px;
+    background-color: var(--ow-yellow);
+    color: var(--ow-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .c-career__rank dd {
+    display: flex;
+    align-items: center;
+    min-height: 3.5rem;
+  }
+
+  .c-career__rank--fact dd {
+    color: var(--color-fg-2);
+  }
+
+  .c-career__rank--fact b {
+    margin-right: 0.25rem;
+    color: #ffffff;
+    font-family: var(--font-figure);
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  /* Phones: each position one row, its name left and its emblem right. */
+  @media (max-width: 639px) {
+    .c-career__rank {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+    }
+
+    .c-career__rank dd {
+      min-height: 2.75rem;
+    }
+
+    .c-career__main {
+      margin-left: 0.25rem;
+    }
+
+    .c-career__rank .c-emblem--lg .c-emblem__tier {
+      height: 2.75rem;
+    }
+  }
+
+  /* A game ID's ranks on the member page. */
+  .c-account-rank {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--color-fg-2);
+  }
+
+  /* Position marks on a portrait (roster cards, home squad plates). */
+  .c-mcard__media,
+  .c-squad-plate__slot {
+    position: relative;
+  }
+
+  .c-mcard__role,
+  .c-squad-plate__role {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-full);
+    background-color: rgb(13 18 32 / 0.86);
+    color: #ffffff;
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
+  }
+
+  .c-mcard__role {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .c-mcard__role .c-roleicon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .c-squad-plate__role {
+    right: 0.25rem;
+    bottom: 0.25rem;
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+
+  .c-squad-plate__role .c-roleicon {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .c-mcard .c-role .c-roleicon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .c-namecard:hover .c-namecard__art {
+      transform: scale(1.045);
+    }
   }
 }
 

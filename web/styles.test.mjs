@@ -66,3 +66,14 @@ test("the stylesheet does not load daisyUI", () => {
 test("the production SSR shell keeps the viewport minimum height", () => {
   assert.match(compiled, /\.min-h-screen\{min-height:100vh\}/);
 });
+
+test("button arrows are found by the icons' own first stroke (326)", () => {
+  // input.css nudges an arrow on hover by matching its path; if the icon is
+  // redrawn the selector must follow, or the arrows silently stop moving.
+  const icons = readFileSync(new URL("./packages/ui/src/icons.ts", import.meta.url), "utf8");
+  for (const [name, start] of [["arrow-right", "M4 12h15"], ["arrow-left", "M20 12H5"]]) {
+    assert.match(icons, new RegExp(`"${name}": \\["${start}`));
+    assert.ok(css.includes(`svg:has(> path[d^="${start}"])`), name);
+  }
+});
+

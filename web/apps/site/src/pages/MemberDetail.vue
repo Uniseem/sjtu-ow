@@ -9,17 +9,15 @@ export async function load(ctx: LoadCtx) {
 </script>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, ref, watch } from "vue"
+import { computed, inject } from "vue"
 import { useHead } from "@unhead/vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { hue } from "@sjtu-ow/shared/initial"
-import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
+import { heroAvatarPlaceholder, heroBanner } from "@sjtu-ow/shared/pictures"
 import { owDate, owDay, owMonthNum } from "@sjtu-ow/shared/time"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
-import CRank from "@sjtu-ow/ui/CRank.vue"
+import CRankEmblem from "@sjtu-ow/ui/CRankEmblem.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import SLink from "../components/SLink.vue"
-import { applyImageTone, toneAttr } from "../card-tone"
 import { requirePageData } from "../personal"
 import { memberPlay, type MemberPage, type PublicGameAccount } from "../member-domain"
 
@@ -27,19 +25,29 @@ const data = requirePageData(inject<{ page: MemberPage }>("page-data"))
 const member = computed(() => data.page.card)
 const play = computed(() => memberPlay(member.value))
 const face = computed(() => member.value.avatar_image_id || member.value.default_avatar_image_id)
-const bannerAvatarSrc = computed(() => face.value ? imageUrl(face.value, "fill-400x400") : heroAvatarPlaceholder(member.value.user_id))
-const badgeAvatarSrc = computed(() => face.value ? imageUrl(face.value, "fill-288x288") : heroAvatarPlaceholder(member.value.user_id))
+const iconSrc = computed(() => face.value ? imageUrl(face.value, "fill-288x288") : heroAvatarPlaceholder(member.value.user_id))
 const gameAccounts = computed(() => data.page.game_accounts ?? [])
 const contacts = computed(() => data.page.contacts ?? [])
-const toneKey = computed(() => toneAttr("md", member.value.user_id))
-const toneImgRef = ref<HTMLImageElement | null>(null)
 
-function syncTone(): void {
-  applyImageTone(toneImgRef.value, toneKey.value, "all")
-}
-
-onMounted(syncTone)
-watch([bannerAvatarSrc, toneKey], syncTone, { flush: "post" })
+// The career strip (design-next 326): every position, chosen or not, with
+// its official emblem; a chosen one is lit, the main one marked.
+type RoleCode = "tank" | "damage" | "support"
+const CAREER_ROLES: { code: RoleCode; label: string }[] = [
+  { code: "tank", label: "坦克" },
+  { code: "damage", label: "输出" },
+  { code: "support", label: "支援" },
+]
+const career = computed(() => CAREER_ROLES.map((role) => {
+  const slot = member.value.ranks?.[role.code]
+  const chosen = play.value.roles.find((item) => item.code === role.code)
+  return {
+    ...role,
+    chosen: Boolean(chosen),
+    main: Boolean(chosen?.main),
+    label_rank: slot?.label && slot.label !== "未定级" ? slot.label : "",
+    stale: Boolean(slot?.is_expired),
+  }
+}))
 
 const CONTACT_TYPE_LABEL: Record<string, string> = {
   qq: "QQ",
@@ -65,44 +73,39 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
 
 <template>
   <main id="main" class="flex-1">
-    <header
-      :class="['c-stage', 'c-stage--team', 'c-stage--member', `c-tone-hue-${hue(member.user_id)}`]"
-      :data-tone="toneKey"
-      data-member-head
-    >
-      <img
-        ref="toneImgRef"
-        class="c-stage__img c-stage__img--right"
-        :src="bannerAvatarSrc"
-        alt=""
-      >
-      <div class="l-container l-container--narrow c-stage__body">
+    <header class="c-career is-night" data-member-head>
+      <img class="c-career__art" :src="heroBanner(member.user_id)" alt="" width="1200" height="351">
+      <div class="l-container l-container--narrow c-career__body">
         <nav class="c-crumbs" aria-label="位置">
           <SLink to="/">首页</SLink><span class="c-crumbs__sep">/</span><SLink to="/members/">成员</SLink><span class="c-crumbs__sep">/</span><span>{{ member.nickname }}</span>
         </nav>
-        <div class="c-stage__team">
-          <span :class="['c-teams__logo', 'c-teams__logo--lg', `c-hue-${hue(member.user_id)}`]">
-            <img :src="badgeAvatarSrc" :alt="member.nickname">
-          </span>
+        <div class="c-career__id">
+          <span class="c-career__icon"><img :src="iconSrc" :alt="member.nickname" width="288" height="288"></span>
           <div class="min-w-0">
-            <dl v-if="data.page.groups.length" class="c-stage__tags" data-member-groups>
-              <div v-for="group in data.page.groups" :key="group.id" class="flex flex-wrap items-center gap-1.5">
-                <dt class="c-stage__wanted">{{ group.name }}</dt>
-                <dd v-for="(title, index) in group.titles" :key="index" class="c-tag">{{ title }}</dd>
+            <dl v-if="data.page.groups.length" class="c-career__groups" data-member-groups>
+              <div v-for="group in data.page.groups" :key="group.id" class="c-career__group">
+                <dt>{{ group.name }}</dt>
+                <dd v-for="(title, index) in group.titles" :key="index" class="c-plate c-plate--live">{{ title }}</dd>
               </div>
             </dl>
-            <h1 class="c-stage__title">{{ member.nickname }}</h1>
-            <p v-if="member.motto" class="c-stage__lede" data-motto>“{{ member.motto }}”</p>
-            <dl class="c-stage__facts" data-member-facts>
-              <div v-if="play.roles.length"><dt>常用位置</dt><dd>{{ play.is_flex ? '全能' : play.roles.map(role => role.label).join('、') }}</dd></div>
-              <div v-if="play.main_rank"><dt>{{ play.main_rank.role_label }}段位</dt><dd :class="{ 'is-stale': play.main_rank.stale }">{{ play.main_rank.label }}</dd></div>
-              <div v-if="data.page.article_count > 0"><dt>文章</dt><dd>{{ data.page.article_count }} 篇</dd></div>
-            </dl>
+            <h1 class="c-career__name">{{ member.nickname }}</h1>
+            <p v-if="member.motto" class="c-career__motto" data-motto>“{{ member.motto }}”</p>
           </div>
         </div>
+        <dl class="c-career__ranks" data-member-facts>
+          <div v-for="role in career" :key="role.code" :class="['c-career__rank', { 'is-chosen': role.chosen, 'is-main': role.main }]">
+            <dt><span :class="['c-roleicon', `c-roleicon--${role.code}`]" aria-hidden="true"></span>{{ role.label }}<span v-if="role.main" class="c-career__main">主位置</span></dt>
+            <dd><CRankEmblem :label="role.label_rank" :stale="role.stale" large /></dd>
+          </div>
+          <div v-if="data.page.article_count > 0" class="c-career__rank c-career__rank--fact">
+            <dt>文章</dt>
+            <dd><b>{{ data.page.article_count }}</b> 篇</dd>
+          </div>
+        </dl>
       </div>
+      <div class="c-seam c-seam--down" aria-hidden="true"></div>
     </header>
-    <div class="l-container l-container--narrow pt-10 pb-16 lg:pt-14 lg:pb-24">
+    <div class="l-container l-container--narrow pt-14 pb-20 lg:pt-20 lg:pb-24">
       <div class="flex flex-col gap-14">
         <section v-if="data.page.is_owner" :class="[(!member.motto || !member.roles.length) ? 'c-panel' : '', 'flex flex-wrap items-center gap-4']" aria-label="个人主页管理" data-owner-panel>
           <SLink to="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</SLink>
@@ -118,9 +121,9 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
                 <h3 class="c-row__title font-code">{{ acc.battletag }}</h3>
               </div>
               <div v-if="accountRanks(acc).length" class="flex flex-wrap items-center gap-3">
-                <span v-for="item in accountRanks(acc)" :key="item.code" class="c-play">
-                  <span class="c-role c-role--main"><CIcon :name="`role-${item.code}`" />{{ item.label }}</span>
-                  <CRank :label="item.rank" />
+                <span v-for="item in accountRanks(acc)" :key="item.code" class="c-account-rank" :title="item.label">
+                  <span :class="['c-roleicon', `c-roleicon--${item.code}`]" aria-hidden="true"></span><span class="sr-only">{{ item.label }}</span>
+                  <CRankEmblem :label="item.rank" />
                 </span>
               </div>
             </li>

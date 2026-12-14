@@ -37,6 +37,12 @@ function slotHero(member: SquadMember, squadIndex: number, slot: number): string
   return heroAvatarPlaceholder(squadIndex * 10 + slot + 1)
 }
 
+// The slot's official position icon (design-next 326).
+function slotRole(member: SquadMember): string | null {
+  if (member.role === "tank" || member.role === "damage" || member.role === "support") return `c-roleicon--${member.role}`
+  return member.role === "flex" ? "c-roleicon--open" : null
+}
+
 function featureCover(): string {
   const t = feature.value
   if (!t) return ""
@@ -147,6 +153,7 @@ function featureCover(): string {
             <ul class="c-squad-plate__roster" aria-hidden="true">
               <li v-for="(member, slot) in squad.roster" :key="member.name + slot" class="c-squad-plate__slot">
                 <img :src="slotHero(member, index, slot)" alt="" loading="lazy" width="256" height="256">
+                <span v-if="slotRole(member)" class="c-squad-plate__role"><span :class="['c-roleicon', slotRole(member)]"></span></span>
               </li>
             </ul>
           </li>

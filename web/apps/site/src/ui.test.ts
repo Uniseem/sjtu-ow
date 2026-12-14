@@ -3,7 +3,7 @@ import { renderToString } from "vue/server-renderer"
 import { expect, test } from "vitest"
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { resolve } from "node:path"
-import { coverPlaceholder, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, TACTICAL_COVER_COUNT } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, HERO_BANNERS, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, rankEmblem, SECTION_BANNERS } from "@sjtu-ow/shared/pictures"
 import { ICONS } from "./icons"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -51,7 +51,7 @@ async function paint(component: Component, props: Record<string, unknown>, fixtu
 for (const [i, fixture] of fixtures.entries()) {
   test(`old template parity ${i}: ${fixture.component} ${JSON.stringify(fixture.props)}`, async () => {
     // 302: account forms without an aside use one centered column.
-    // 313: coverless PostCard & CTournamentCard fall back to pre-downloaded official OW posters & tactical event SVGs.
+    // 313/326: coverless PostCard & CTournamentCard fall back to the pre-downloaded official OW posters.
     let expected = fixture.component === "AuthLayout" && !fixture.props.why
       ? fixture.html.replace("grid items-start gap-12 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-24", "grid items-start gap-12 max-w-md mx-auto")
       : fixture.html
@@ -66,12 +66,13 @@ for (const [i, fixture] of fixtures.entries()) {
         expected = expected.replace(/\/static\/img\/placeholders\/cover-\d+\.svg/, coverPlaceholder(tournament.id, "tournament"))
       }
     }
-    // 325: section heads have no default scene (a plain night stage); the home
-    // page's default is the heroes key art (design-next 325).
+    // 325/326: no day/night scenes. The home page's default is the heroes key
+    // art, each section head's its own official hero banner.
     if (fixture.component === "CPagehead" && !fixture.props.imageId) {
-      expected = fixture.props.section === "home"
+      const section = fixture.props.section as keyof typeof SECTION_BANNERS | "home"
+      expected = section === "home"
         ? `<img class="c-pagehead__img" src="${HOME_KEY_ART.src}" srcset="${HOME_KEY_ART.srcset}" sizes="100vw" alt="" width="2400" height="1108" fetchpriority="high">`
-        : ""
+        : `<img class="c-pagehead__img" src="${SECTION_BANNERS[section]}" alt="" width="2400" height="702">`
     }
     // 315: MeLayout waiting-letters reminder removed; strip legacy waiting prop & banner from fixture.
     let props = fixture.props
@@ -84,29 +85,38 @@ for (const [i, fixture] of fixtures.entries()) {
   })
 }
 
-test("all 55 official hero avatars, 24 posters, and 20 tactical event covers exist locally under public/assets/ow", () => {
+test("the official art the site ships exists locally under public/assets/ow", () => {
   const pub = resolve(import.meta.dirname, "../public")
+  const present = (rel: string, min = 300) => {
+    const full = resolve(pub, rel.replace(/^\//, ""))
+    expect(existsSync(full), `missing ${rel}`).toBe(true)
+    expect(statSync(full).size).toBeGreaterThan(min)
+  }
   expect(HERO_SLUGS.length).toBe(55)
   for (const [idx, slug] of HERO_SLUGS.entries()) {
-    const rel = `/assets/ow/avatars/${slug}.webp`
-    const full = resolve(pub, rel.slice(1))
-    expect(existsSync(full), `missing ${rel}`).toBe(true)
-    expect(statSync(full).size).toBeGreaterThan(500)
+    present(`/assets/ow/avatars/${slug}.webp`, 500)
     expect(heroAvatarPlaceholder(idx)).toMatch(/^\/assets\/ow\/avatars\/[a-z0-9-]+\.webp$/)
   }
   expect(heroAvatarByName("温斯顿")).toBe("/assets/ow/avatars/winston.webp")
   expect(heroAvatarByName("猎空")).toBe("/assets/ow/avatars/tracer.webp")
   expect(heroAvatarByName("雾子")).toBe("/assets/ow/avatars/kiriko.webp")
-  for (let i = 1; i <= OFFICIAL_POSTER_COUNT; i++) {
-    const full = resolve(pub, `assets/ow/posters/poster-${String(i).padStart(2, "0")}.webp`)
-    expect(existsSync(full)).toBe(true)
-    expect(statSync(full).size).toBeGreaterThan(2000)
+  for (let i = 1; i <= OFFICIAL_POSTER_COUNT; i++) present(`/assets/ow/posters/poster-${String(i).padStart(2, "0")}.webp`, 2000)
+  // 326: events fall back to the posters too (the drawn tactical covers are gone).
+  expect(coverPlaceholder(3, "tournament")).toMatch(/^\/assets\/ow\/posters\/poster-\d{2}\.webp$/)
+  expect(coverPlaceholder(3, "tournament")).not.toBe(coverPlaceholder(3, "article"))
+  expect(existsSync(resolve(pub, "assets/ow/tactical"))).toBe(false)
+  for (const slug of HERO_BANNERS) present(`/assets/ow/banners/${slug}-1200.webp`, 5000)
+  for (const src of Object.values(SECTION_BANNERS)) present(src, 20000)
+  present(HOME_KEY_ART.src, 20000)
+  for (const role of ["tank", "damage", "support", "open"]) present(`/assets/ow/roles/${role}.svg`)
+  for (const tier of ["青铜", "白银", "黄金", "白金", "翡翠", "钻石", "大师", "宗师", "英杰"]) {
+    const emblem = rankEmblem(`${tier} 3`)
+    expect(emblem?.src, tier).toMatch(/^\/assets\/ow\/ranks\/[a-z]+\.webp$/)
+    present(emblem!.src!)
   }
-  for (let i = 1; i <= TACTICAL_COVER_COUNT; i++) {
-    const full = resolve(pub, `assets/ow/tactical/event-${String(i).padStart(2, "0")}.svg`)
-    expect(existsSync(full)).toBe(true)
-    expect(statSync(full).size).toBeGreaterThan(500)
-  }
+  for (let d = 1; d <= 5; d++) present(`/assets/ow/ranks/division-${d}.webp`)
+  expect(rankEmblem("前 500")).toEqual({ tier: "前", division: "500", src: null })
+  expect(rankEmblem("未定级")).toBeNull()
 })
 test("private or stopped avatars fall back; large and small avatars use their allowed rendition", async () => {
   const own = await paint(CAvatar, { person: { id: 7, nickname: "小", avatar_image_id: 99 }, size: "lg" })
