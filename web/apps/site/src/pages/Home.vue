@@ -74,8 +74,7 @@ function featureCover(): string {
       </div>
     </section>
 
-    <section v-if="feature || (viewer.user && agenda.length)" class="l-stage is-night" aria-labelledby="home-upcoming">
-      <div class="c-seam c-seam--up" aria-hidden="true"></div>
+    <section v-if="feature || (viewer.user && agenda.length)" class="l-stage is-night c-wings" aria-labelledby="home-upcoming">
       <div class="l-container">
         <div class="c-sectionhead c-sectionhead--stage">
           <h2 id="home-upcoming">活动</h2>

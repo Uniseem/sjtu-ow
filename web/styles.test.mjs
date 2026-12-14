@@ -91,3 +91,19 @@ test("the new stack's maintenance page carries error.css, less the web font (328
   assert.equal(/COPY static\/css\/error\.css/.test(dockerfile), false);
 });
 
+test("the wing edge is drawn only from 768px up; phones keep straight joins (329)", () => {
+  const css = readFileSync(new URL("./packages/styles/input.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const stack = [];
+  let prelude = "";
+  const found = [];
+  for (const ch of css) {
+    if (ch === "{") { stack.push(prelude.trim()); prelude = ""; }
+    else if (ch === "}") { stack.pop(); prelude = ""; }
+    else if (ch === ";") prelude = "";
+    else prelude += ch;
+    if (ch === "{" && /\.c-wings\b/.test(stack.at(-1))) found.push(stack.slice(0, -1).join(" > "));
+  }
+  assert.ok(found.length >= 2, "no .c-wings rules found");
+  for (const at of found) assert.match(at, /@media \(min-width: (768|1024)px\)/, `.c-wings outside a wide-screen query: ${at}`);
+});
+

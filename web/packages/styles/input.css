@@ -223,7 +223,23 @@
   --masthead-h: 4.5rem;
   --ow-yellow: #f7b538;
   --ow-ink: #141a28;
-  --seam-rim: #4b5778;
+  /* 329: the rim along the wing edge, and the light on the stages (design-next
+     329). Light falls one way, from the upper left, as a linear sheen (no
+     spotlight glow): navy brightens toward blue there and sinks to the lower
+     right; steel goes white there, cool grey to the lower right. */
+  --wings-rim-dark: #34406a;
+  --wings-rim-light: #757fa5;
+  --light-night:
+    linear-gradient(112deg, rgb(64 84 140 / 0.3) 0%, rgb(64 84 140 / 0) 48%),
+    linear-gradient(292deg, rgb(6 9 18 / 0.42) 0%, rgb(6 9 18 / 0) 46%),
+    linear-gradient(180deg, #1a2239 0%, #131a2c 100%);
+  --light-steel:
+    linear-gradient(112deg, rgb(255 255 255 / 0.85) 0%, rgb(255 255 255 / 0) 52%),
+    linear-gradient(292deg, rgb(138 154 190 / 0.26) 0%, rgb(138 154 190 / 0) 46%),
+    linear-gradient(180deg, #eef1f6 0%, #dfe4ee 100%);
+  --light-page:
+    linear-gradient(112deg, rgb(255 255 255 / 0.8) 0, rgb(255 255 255 / 0) 1000px),
+    linear-gradient(180deg, #eef1f6 0, #e2e7f0 1200px, #e2e7f0 100%);
 }
 
 @media (min-width: 640px) {
@@ -5496,12 +5512,13 @@
   }
 
   /* ==== Front site: the Overwatch-site stage language (design-next 325) ======
-     Measured from overwatch.blizzard.com: full-bleed stages in navy and cool
-     steel that alternate down the page, a chamfered seam where they meet,
-     plain 2px controls with one soft shadow, cards that let the picture lead.
+     Measured from overwatch.blizzard.com: full-bleed lit stages in navy and
+     cool steel that alternate down the page, the wing edge on the home
+     page's events band (329), plain 2px controls with one soft shadow, cards
+     that let the picture lead.
      None of the cut corners, glow bars, light sweeps or slanted type of 321. */
 
-  /* ---- Stages and seams ------------------------------------------------------- */
+  /* ---- Stages and joins ------------------------------------------------------- */
 
   .l-stage {
     position: relative;
@@ -5514,63 +5531,91 @@
     }
   }
 
-  /* The seam: a 6px rim along the edge that steps 14px out at 45° over the
-     middle 40% (the Overwatch site's own joint). Used once only, where the
-     home page's first viewport meets the events stage (328). */
-  .c-seam {
-    position: absolute;
-    right: 0;
-    left: 0;
-    z-index: 2;
-    height: 6px;
-    background-color: var(--seam-rim);
-    pointer-events: none;
-  }
-
-  .c-seam::before,
-  .c-seam::after {
-    content: "";
-    position: absolute;
-  }
-
-  .c-seam::before {
-    right: 30%;
-    left: 30%;
-    height: 20px;
-    background-color: var(--seam-rim);
-  }
-
-  .c-seam::after {
-    right: calc(30% + 8.5px);
-    left: calc(30% + 8.5px);
-    height: 14px;
+  /* Light on the stages (design-next 329): never a flat fill, so a straight
+     join is two lit planes meeting rather than a line between two colours. */
+  .ow-front #main {
     background-color: var(--color-bg);
+    background-image: var(--light-page);
   }
 
-  .c-seam--up {
-    top: 0;
+  .ow-front .l-stage:not(.is-night) {
+    background-color: var(--color-bg);
+    background-image: var(--light-steel);
   }
 
-  .c-seam--up::before {
-    bottom: 0;
-    clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 100%, 0 100%);
+  .ow-front .l-stage.is-night {
+    background-image: var(--light-night);
   }
 
-  .c-seam--up::after {
-    bottom: 0;
-    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
-  }
-
-  @media (max-width: 639px) {
-    .c-seam::before {
-      right: 22%;
-      left: 22%;
+  /* The wing edge (design-next 329, the Overwatch site's divider-wings): the
+     band laps 18px over both neighbours; at each end a fixed run stays high,
+     then drops 18px on a slope, the middle stretches. A 6px rim traces the
+     outline: the band is cut to the shape, the rim is one layer over it
+     (::before) and the lit face another, the same shape 5px in (::after). As on that site the rim takes the neighbour's side: quiet
+     near-navy against the dark first viewport, grey violet against the
+     light news. Home's events band only; straight on phones. */
+  @media (min-width: 768px) {
+    .ow-front .l-stage.c-wings {
+      --wing-flat: 120px;
+      --wing-run: 50px;
+      --wing-rise: 18px;
+      --wing-rim: 5px;
+      --wing-shape: polygon(
+        0 0,
+        var(--wing-flat) 0,
+        calc(var(--wing-flat) + var(--wing-run)) var(--wing-rise),
+        calc(100% - var(--wing-flat) - var(--wing-run)) var(--wing-rise),
+        calc(100% - var(--wing-flat)) 0,
+        100% 0,
+        100% 100%,
+        calc(100% - var(--wing-flat)) 100%,
+        calc(100% - var(--wing-flat) - var(--wing-run)) calc(100% - var(--wing-rise)),
+        calc(var(--wing-flat) + var(--wing-run)) calc(100% - var(--wing-rise)),
+        var(--wing-flat) 100%,
+        0 100%
+      );
+      z-index: 3;
+      isolation: isolate;
+      margin-block: calc(-1 * var(--wing-rise));
+      padding-block: calc(4rem + var(--wing-rise));
+      background: var(--color-night);
+      clip-path: var(--wing-shape);
     }
 
-    .c-seam::after {
-      right: calc(22% + 8.5px);
-      left: calc(22% + 8.5px);
+    .ow-front .l-stage.c-wings::before,
+    .ow-front .l-stage.c-wings::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
     }
+
+    .ow-front .l-stage.c-wings::before {
+      inset: 0;
+      z-index: -2;
+      background-image: linear-gradient(180deg, var(--wings-rim-dark) 50%, var(--wings-rim-light) 50%);
+    }
+
+    .ow-front .l-stage.c-wings::after {
+      inset: var(--wing-rim) 0;
+      z-index: -1;
+      background-color: var(--color-night);
+      background-image: var(--light-night);
+      clip-path: var(--wing-shape);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ow-front .l-stage.c-wings {
+      --wing-flat: 240px;
+      --wing-run: 60px;
+      padding-block: calc(5.5rem + var(--wing-rise));
+    }
+  }
+
+  .ow-front .c-footer {
+    background-image:
+      radial-gradient(60% 120% at 6% 0%, rgb(60 78 128 / 0.22), rgb(60 78 128 / 0) 70%),
+      linear-gradient(180deg, #0f1525 0%, #0a0e18 100%);
   }
 
   /* ---- Masthead: a light bar floating over the page ---------------------------- */
@@ -6252,7 +6297,7 @@
   }
 
   /* The section's hero banner (326): the hero stands on the right; navy
-     takes the left where the title is and the foot where the seam is. */
+     takes the left where the title is and the foot. */
   .c-pagehead__img {
     position: absolute;
     inset: 0;
@@ -7397,6 +7442,7 @@
     padding-block: calc(var(--masthead-h) + 1.75rem) 2.5rem;
     border-bottom: 0;
     background-color: var(--color-bg);
+    background-image: var(--light-night);
   }
 
   @media (min-width: 1024px) {

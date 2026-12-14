@@ -95,8 +95,8 @@ test("the guards see what they should (each rule catches a known case)", () => {
   expect(unknownClasses('<template><p class="c-notice c-notice--err"></p></template>')).toEqual(["c-notice--err"])
   expect(unknownClasses('<template><p class="c-notice c-notice--error c-crumbs__sep"></p></template>')).toEqual([])
   expect(unknownClasses('<template><span :class="`c-hue-${n}`"></span></template>')).toEqual([])
-  expect(unknownClasses('<template><img class="c-pagehead__img c-seam c-seam--up"></template>')).toEqual([])
-  expect(unknownClasses('<template><span class="c-seam c-seam--sideways"></span></template>')).toEqual(["c-seam--sideways"])
+  expect(unknownClasses('<template><img class="c-pagehead__img c-wings"></template>')).toEqual([])
+  expect(unknownClasses('<template><span class="c-wings c-wings--sideways"></span></template>')).toEqual(["c-wings--sideways"])
   expect(rules["any type"]("pages/Teams.vue")).toBe(false)
 })
 
@@ -120,9 +120,12 @@ test("vue files are counted", () => {
   expect(relative(REPO, SRC)).toBe("web/apps/site/src")
 })
 
-test("the chamfered seam is used once, where the home page's first viewport ends (328)", () => {
-  // The user (2026-12-14): 「这个东西太泛滥了」. One seam on the whole site.
-  const uses = vue.flatMap((f) => [...templateOf(read(f)).matchAll(/class="c-seam[ "]/g)].map(() => f))
-  expect(uses).toEqual(["pages/Home.vue"])
+test("the wing edge sits on home's events band only; the old centre seam is gone (329)", () => {
+  // The user (2026-12-14): the seam 「太泛滥」 (328), then 「现有的也难看」 — the
+  // Overwatch site's own divider is two raised ends, used on one band.
+  const seams = vue.filter((f) => /\bc-seam\b/.test(templateOf(read(f))))
+  const wings = vue.flatMap((f) => [...templateOf(read(f)).matchAll(/class="[^"]*\bc-wings\b[^"]*"/g)].map((m) => [f, m[0]]))
+  expect(seams).toEqual([])
+  expect(wings).toEqual([["pages/Home.vue", 'class="l-stage is-night c-wings"']])
 })
 
