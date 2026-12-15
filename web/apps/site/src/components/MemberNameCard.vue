@@ -40,7 +40,6 @@ function rankOf(code: RoleCode) {
       <p v-if="allTitles.length" class="c-namecard__title" :title="allTitles.join('、')">{{ allTitles[0] }}<span v-if="allTitles.length > 1" class="c-namecard__more">+{{ allTitles.length - 1 }}</span></p>
       <SLink :to="'/members/' + member.user_id + '/'" class="c-namecard__name c-stretch">{{ member.nickname }}</SLink>
       <ul v-if="slots.length" class="c-namecard__roles">
-        <li v-if="play.is_flex" class="c-namecard__role" title="全能"><span class="c-roleicon c-roleicon--open" aria-hidden="true"></span><span class="sr-only">全能</span></li>
         <li v-for="slot in slots" :key="slot.code" :class="['c-namecard__role', { 'is-main': slot.main }]" :title="slot.label">
           <span :class="['c-roleicon', `c-roleicon--${slot.code}`]" aria-hidden="true"></span><span class="sr-only">{{ slot.label }}</span>
           <CRankEmblem v-if="slot.rank" :label="slot.rank.label" :stale="slot.rank.is_expired" />

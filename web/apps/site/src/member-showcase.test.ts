@@ -140,6 +140,39 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toMatch(/\sstyle=/)
   })
 
+  test("three-role (flex) member card shows only the normal three positions without a leading open-queue icon (356)", async () => {
+    const flexMember = makeMemberCard({
+      user_id: 45,
+      nickname: "千帆",
+      main_role: "flex",
+      roles: ["tank", "damage", "support"],
+      ranks: {
+        tank: { score: 13, label: "黄金 2", is_expired: false },
+        damage: { score: 15, label: "白金 5", is_expired: false },
+        support: { score: 11, label: "黄金 4", is_expired: false },
+      },
+    })
+    const roster: GetApiMembersOut = {
+      banner_image_id: null,
+      sections: [{ id: 1, name: "管理组", description: "", entries: [{ titles: ["社长"], member: flexMember }] }],
+      members: [flexMember],
+      total: 1,
+      role: "",
+      filtering: false,
+    }
+    const res = await renderPath("/members/", { "/api/members": roster })
+    expect(res.status).toBe(200)
+    const html = mainOf(res.body)
+    expect(html).not.toContain("c-roleicon--open")
+    expect(html).not.toContain('title="全能"')
+    const wallHtml = html.slice(html.indexOf('<ul class="c-namecards">'))
+    expect(wallHtml).toContain('class="c-roleicon c-roleicon--tank"')
+    expect(wallHtml).toContain('class="c-roleicon c-roleicon--damage"')
+    expect(wallHtml).toContain('class="c-roleicon c-roleicon--support"')
+    expect(wallHtml.indexOf("c-roleicon--tank")).toBeLessThan(wallHtml.indexOf("c-roleicon--damage"))
+    expect(wallHtml.indexOf("c-roleicon--damage")).toBeLessThan(wallHtml.indexOf("c-roleicon--support"))
+  })
+
   test("only the management group gets a block, with the post on its card; other groups do not; no position filter (347)", async () => {
     const officer = makeMemberCard({ user_id: 3, groups: ["管理组"], titles: ["社长", "赛事"] })
     const player = makeMemberCard({ user_id: 4, nickname: "普通成员", groups: ["校队"], titles: ["队员"] })

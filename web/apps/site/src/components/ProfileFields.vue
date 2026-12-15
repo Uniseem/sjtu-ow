@@ -22,8 +22,6 @@ const selectedRoles = computed(() => {
   return set
 })
 
-const isAllRoles = computed(() => selectedRoles.value.size === PLAY_ROLES.length)
-
 function input(event: Event): string {
   return (event.target as HTMLInputElement).value
 }
@@ -110,7 +108,6 @@ function toggleRole(role: string, event: Event): void {
         <span>{{ role.label }}</span>
       </label>
     </div>
-    <template v-if="isAllRoles" #help>对外展示为「全能」。</template>
   </CField>
   <CField
     label="公开展示我的段位"
