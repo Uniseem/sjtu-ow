@@ -439,7 +439,9 @@
   }
 
   body {
-    background-color: var(--color-bg);
+    /* The page colour lives on <html> so the moving mosaic (body::before,
+       z-index -1) shows through; an opaque body would paint over it. */
+    background-color: transparent;
     color: var(--color-fg);
     font-family: var(--font-body);
     font-weight: var(--font-body-weight);
@@ -5665,14 +5667,17 @@
 
   /* Light on the stages (design-next 329): never a flat fill, so a straight
      join is two lit planes meeting rather than a line between two colours. */
+  /* 349: the page colour and its moving mosaic live behind <main>, so the
+     content area is see-through; the dark stages paint their own. */
   .ow-front #main {
-    background-color: var(--color-bg);
-    background-image: var(--light-page);
+    background-color: transparent;
+    background-image: none;
   }
 
+  /* 349: the light band lets the page's moving mosaic through. */
   .ow-front .l-stage:not(.is-night) {
-    background-color: var(--color-bg);
-    background-image: var(--light-steel);
+    background-color: transparent;
+    background-image: none;
   }
 
   .ow-front .l-stage.is-night {
@@ -7993,6 +7998,7 @@
   .ow-front #main:has(.c-auth) {
     position: relative;
     isolation: isolate;
+    overflow: clip;
     margin-top: calc(-1 * var(--masthead-h));
     padding-top: var(--masthead-h);
     background-color: var(--color-night);
@@ -9171,29 +9177,6 @@ body {
   grid-column: 3;
 }
 
-/* The page behind the sheet: small tinted blocks drifting one tile per loop,
-   so the reading area is never a flat grey. */
-.ow-front :is(.c-reading, .c-sheetwrap) {
-  position: relative;
-  isolation: isolate;
-}
-
-.ow-front :is(.c-reading, .c-sheetwrap)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E<rect x='4' y='4' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.55'/><rect x='204' y='4' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.35'/><rect x='4' y='44' width='32' height='32' rx='6' fill='%23c4d2eb' opacity='0.45'/><rect x='124' y='44' width='32' height='32' rx='6' fill='%23e2d8cd' opacity='0.55'/><rect x='164' y='44' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.45'/><rect x='164' y='84' width='32' height='32' rx='6' fill='%23f2dedb' opacity='0.55'/><rect x='204' y='84' width='32' height='32' rx='6' fill='%23f2dedb' opacity='0.45'/><rect x='4' y='164' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.35'/><rect x='124' y='164' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.55'/><rect x='164' y='164' width='32' height='32' rx='6' fill='%23e2d8cd' opacity='0.35'/><rect x='4' y='204' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.55'/><rect x='124' y='204' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.45'/><rect x='164' y='204' width='32' height='32' rx='6' fill='%23c4d2eb' opacity='0.35'/>%3C/svg%3E");
-  animation: c-mosaic-drift 150s linear infinite;
-}
-
-@keyframes c-mosaic-drift {
-  to {
-    background-position: 240px 240px;
-  }
-}
-
 /* ---- The stage head's pictures: one banner at a time, each coming into
    focus (blurred and large, then sharp at size) before the next one. ------- */
 
@@ -9285,9 +9268,60 @@ body {
     opacity: 1;
   }
 
-  .ow-front :is(.c-reading, .c-sheetwrap)::before,
   .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career)::before {
     animation: none;
   }
 }
 
+
+
+/* ---- Site-wide moving backgrounds (349) ------------------------------------
+   Light pages: the small-block mosaic drifts behind the whole page on the
+   body, so every page whose content sits on the page background has it.
+   Dark stages (the home bands, the activity and member heads, the account
+   pages) carry two soft lights that drift; the stage heads keep their banner
+   carousel and the teams arena its own lights. */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -240px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E<rect x='4' y='4' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.55'/><rect x='204' y='4' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.35'/><rect x='4' y='44' width='32' height='32' rx='6' fill='%23c4d2eb' opacity='0.45'/><rect x='124' y='44' width='32' height='32' rx='6' fill='%23e2d8cd' opacity='0.55'/><rect x='164' y='44' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.45'/><rect x='164' y='84' width='32' height='32' rx='6' fill='%23f2dedb' opacity='0.55'/><rect x='204' y='84' width='32' height='32' rx='6' fill='%23f2dedb' opacity='0.45'/><rect x='4' y='164' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.35'/><rect x='124' y='164' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.55'/><rect x='164' y='164' width='32' height='32' rx='6' fill='%23e2d8cd' opacity='0.35'/><rect x='4' y='204' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.55'/><rect x='124' y='204' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.45'/><rect x='164' y='204' width='32' height='32' rx='6' fill='%23c4d2eb' opacity='0.35'/>%3C/svg%3E");
+  animation: c-mosaic-drift 150s linear infinite;
+}
+
+@keyframes c-mosaic-drift {
+  to {
+    transform: translate3d(240px, 240px, 0);
+  }
+}
+
+/* The wings of the home bands own their ::before, so they keep out of this. */
+.ow-front :is(.l-stage.is-night):not(.c-wings),
+.ow-front :is(.c-stage:not(.c-stage--plain), .c-career) {
+  isolation: isolate;
+  overflow: clip;
+}
+
+.ow-front :is(.l-stage.is-night):not(.c-wings)::before,
+.ow-front :is(.c-stage:not(.c-stage--plain), .c-career, #main:has(.c-auth))::before {
+  content: "";
+  position: absolute;
+  inset: -30% -12%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(38% 34% at 30% 42%, rgb(64 92 168 / 0.28), transparent 70%),
+    radial-gradient(32% 30% at 70% 58%, rgb(162 53 47 / 0.16), transparent 70%);
+  animation: c-arena-drift 42s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .ow-front :is(.l-stage.is-night):not(.c-wings)::before,
+  .ow-front :is(.c-stage:not(.c-stage--plain), .c-career, #main:has(.c-auth))::before {
+    animation: none;
+  }
+}

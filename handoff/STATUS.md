@@ -2,7 +2,7 @@
 
 ```yaml
 milestone: 341 已部署——正式站 BeroHost-DE 自 2026-12-15 北京时间 18:55 起运行 341-11236f2（含 338–340：战队页与首页数据化、MCP 精简与全量中文说明、公开仓库 skills/sjtu-ow-mcp），schema 42；升级前备份于 /root/sjtu-ow-backups/release-341-20261215-105041/。
-round: 348-f-members-wall-restore（已完成并推送，自查通过，未部署）
+round: 349-f-site-wide-backgrounds（已完成并推送，自查通过，未部署）
 next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。用户指示前台视觉自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy。
 next_backend: 正式站 schema 42。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，精简至 91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文、新闻栏目介绍与战队名单待用户用管理密钥经 MCP 填写。
 updated: 2026-12-16
@@ -20,6 +20,8 @@ blocked_on: 公网真实账号第三方授权未代做
 | 其他旧复核遗留 | 设计与规格清单见 docs/rewrite-research/13-ideas-and-followups.md 和 handoff/REVIEW-GUIDE.md；不在本轮文档整理中判定已修复 |
 
 ## 最近轮次
+
+**349（2026-12-16，已完成未部署）**：把动态背景铺到各个页面：色块拼接背景提到 `body` 上（所有浅色页面都有），深色舞台（首页深色区块、活动详情页头、成员主页页头、账号页）加两团漂移柔光；页头轮播与斜线微光沿用 347。`cd web && pnpm test` 退出 0。见 [349 报告](rounds/349-f-site-wide-backgrounds/report.md)。
 
 **348（2026-12-16，已完成未部署）**：用户要求成员页改回带背景的横幅名片：两块（管理组、全体成员）都用回 `MemberNameCard`，管理组带职务牌、全体成员不带身份牌；删除 347 新增的两套卡片与样式，页头标题改回「成员展示」。`cd web && pnpm test` 退出 0。见 [348 报告](rounds/348-f-members-wall-restore/report.md)。
 
