@@ -11,6 +11,7 @@
 | 开发、构建和测试新栈 | [开发与验收](docs/development.md)，所有编译和检查先在测试机后台运行 |
 | 运行或使用 Django 旧站 | [旧站使用与运行手册](docs/legacy-guide.md)：本地开发、账号/后台、业务功能与运维命令 |
 | 连接机器、部署、备份与恢复 | [机器与运维](docs/operations.md)；新栈割接另读 [cutover.md](docs/cutover.md) |
+| 用 AI / MCP 管理或使用网站 | [skills/sjtu-ow-mcp/SKILL.md](skills/sjtu-ow-mcp/SKILL.md)（支持 `npx skills add Uniseem/sjtu-ow` 一键安装） |
 | 查复核风险、技术陷阱、历史依据 | [独立复核指南](handoff/REVIEW-GUIDE.md)、[踩坑记录](docs/pitfalls.md)、[各轮报告](handoff/rounds/) |
 
 ## 代码入口
