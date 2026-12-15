@@ -107,7 +107,7 @@ describe("memberPlay multi-role and rank selection", () => {
 })
 
 describe("SSR /members/ name cards and /members/<id>/ career head", () => {
-  test("the wall shows everyone as a plain identity card: face, name, positions and their emblems (347)", async () => {
+  test("the wall shows everyone as the banner name card, without a post (347/348)", async () => {
     const card = makeMemberCard({ avatar_image_id: 99, groups: [], titles: [] })
     const roster: GetApiMembersOut = {
       banner_image_id: null,
@@ -121,14 +121,15 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(res.status).toBe(200)
     const html = mainOf(res.body)
     expect(html).not.toContain('aria-label="成员分组"')
-    // 347 (the user): no team posts and no banner on the wall — teams have
-    // their own page; a member here is an identity.
-    expect(html).toContain('<ul class="c-members">')
-    expect(html).toContain('class="c-member"')
-    expect(html).not.toContain("c-namecard__art")
-    expect(html).not.toContain("c-namecard__title")
+    // The game's name card: official hero banner, framed icon, and per
+    // position the official role icon with its official tier emblem.
+    expect(html).toContain('<ul class="c-namecards">')
+    expect(html).toContain('class="c-namecard c-namecard--list"')
+    expect(html).toMatch(/class="c-namecard__art" src="\/assets\/ow\/banners\/[a-z]+-1200\.webp"/)
     expect(html).toContain("/media/r/99/fill-288x288.webp")
-    const cards = html.slice(html.indexOf('<ul class="c-members">'))
+    // 347: nobody on the wall is given a post they do not hold.
+    expect(html).not.toContain("c-namecard__title")
+    const cards = html.slice(html.indexOf('<ul class="c-namecards">'))
     expect(cards).toContain('class="c-roleicon c-roleicon--tank"')
     expect(cards).toContain('class="c-roleicon c-roleicon--support"')
     // Damage is not one of their positions: no icon on the card.
@@ -139,7 +140,7 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toMatch(/\sstyle=/)
   })
 
-  test("only the management group gets a block; other groups do not; no position filter (347)", async () => {
+  test("only the management group gets a block, with the post on its card; other groups do not; no position filter (347)", async () => {
     const officer = makeMemberCard({ user_id: 3, groups: ["管理组"], titles: ["社长", "赛事"] })
     const player = makeMemberCard({ user_id: 4, nickname: "普通成员", groups: ["校队"], titles: ["队员"] })
     const sections = [
@@ -151,10 +152,10 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     })
     const html = mainOf(unfiltered.body)
     expect(html).not.toContain('aria-label="成员分组"')
-    // The management group, with the post on its own plate.
-    expect(html).toContain('<ul class="c-officers">')
-    expect(html).toContain('class="c-officer"')
-    expect(html).toMatch(/<p class="c-officer__post" title="社长">社长<\/p>/)
+    // The management group's own block, the post on its name card.
+    expect(html).toContain('<ul class="c-namecards c-namecards--group">')
+    expect(html).toContain('class="c-namecard c-namecard--group"')
+    expect(html).toMatch(/<p class="c-namecard__title" title="社长">社长<\/p>/)
     // The team group gets no block and hands nobody a post.
     expect(html).not.toContain("校队")
     expect(html).not.toContain("队员")
@@ -164,25 +165,21 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     const oldLink = mainOf((await renderPath("/members/?role=support", {
       "/api/members": { banner_image_id: null, sections, members: [officer, player], total: 2, role: "", filtering: false } satisfies GetApiMembersOut,
     })).body)
-    expect(oldLink).toContain('class="c-officer"')
-    expect(oldLink).toContain('<ul class="c-members">')
+    expect(oldLink).toContain("c-namecard--group")
+    expect(oldLink).toContain('<ul class="c-namecards">')
     expect(oldLink).not.toContain("data-member-filter")
   })
 
-  test("a chosen name card background shows on the member page; an unknown one falls back (328)", async () => {
+  test("a chosen name card background shows on the wall and the member page; an unknown one falls back (328)", async () => {
     const chosen = makeMemberCard({ user_id: 8, namecard: "tracer" })
     const odd = makeMemberCard({ user_id: 9, namecard: "not-a-hero" })
-    // 347: the wall no longer paints banners, so the pick only shows on the
-    // member's own page.
     const wall = mainOf((await renderPath("/members/", { "/api/members": { banner_image_id: null, sections: [], members: [chosen, odd], total: 2, role: "", filtering: false } satisfies GetApiMembersOut })).body)
-    expect(wall).not.toContain("c-namecard__art")
+    expect(wall).toContain('src="/assets/ow/banners/tracer-1200.webp"')
+    expect(wall).toContain(`src="${heroBanner(9)}"`)
+    expect(wall).not.toContain("not-a-hero")
     const page: GetApiMembersIdOut = { card: chosen, groups: [], articles: [], game_accounts: [], contacts: [], article_count: 0, is_owner: false }
     const head = mainOf((await renderPath("/members/8/", { "/api/members/8": page })).body)
     expect(head).toContain('<img class="c-career__art" src="/assets/ow/banners/tracer-1200.webp"')
-    const oddPage: GetApiMembersIdOut = { card: odd, groups: [], articles: [], game_accounts: [], contacts: [], article_count: 0, is_owner: false }
-    const oddHead = mainOf((await renderPath("/members/9/", { "/api/members/9": oddPage })).body)
-    expect(oddHead).toContain(`src="${heroBanner(9)}"`)
-    expect(oddHead).not.toContain("not-a-hero")
   })
 
   test("member detail head is the career strip: banner, framed icon, every position's emblem", async () => {

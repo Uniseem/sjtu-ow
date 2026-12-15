@@ -9,7 +9,7 @@ import { memberPlay, memberTags, type MemberCard } from "../member-domain"
 // A member as the game's name card (design-next 326): an official hero
 // banner behind, the framed icon, the title over the name, then each
 // position with its official rank emblem.
-const props = withDefaults(defineProps<{ member: MemberCard; titles?: string[]; size?: "group" | "list" }>(), { size: "list" })
+const props = withDefaults(defineProps<{ member: MemberCard; titles?: string[]; size?: "group" | "list"; plain?: boolean }>(), { size: "list" })
 type RoleCode = "tank" | "damage" | "support"
 const ROLE_LABEL: Record<RoleCode, string> = { tank: "坦克", damage: "输出", support: "支援" }
 
@@ -17,7 +17,9 @@ const avatarSrc = computed(() => {
   const uploaded = props.member.avatar_image_id || props.member.default_avatar_image_id
   return uploaded ? imageUrl(uploaded, "fill-288x288") : heroAvatarPlaceholder(props.member.user_id)
 })
-const allTitles = computed(() => (props.titles?.length ? props.titles : memberTags(props.member)))
+// 347: on the wall a member is an identity, so the plain card carries no
+// post at all; the management group's cards show the post they hold.
+const allTitles = computed(() => (props.plain ? [] : props.titles?.length ? props.titles : memberTags(props.member)))
 const play = computed(() => memberPlay(props.member))
 const slots = computed(() => {
   const chosen = play.value.roles.map((role) => role.code as RoleCode)
