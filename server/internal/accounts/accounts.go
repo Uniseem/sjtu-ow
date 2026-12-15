@@ -2844,4 +2844,5 @@ func (s *Service) registerMemberRoutes(r *api.Registry) {
 	api.Post(r, "/api/admin/member-group-people/{id}/title", cap, func(ctx *app.Ctx, in titleMemberIn) (*GroupDetail, error) {
 		return s.SetGroupMemberTitle(ctx, int64(in.ID), in.Title)
 	}, nav, nl)
+	s.registerTeamRoutes(r)
 }

@@ -213,16 +213,18 @@ test("the home page: hero, figures, sections; a visitor has no agenda", async ()
   expect(body).toContain('<h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>')
   expect(body).toContain('<a href="/accounts/signup/" class="c-btn c-btn--primary">加入社区')
   expect(body).toContain("注册成员</dt><dd>0</dd>")
-  expect(body).toContain("全部战队")
+  expect(body).toContain("<dt>战队</dt><dd>0</dd>")
+  expect(body).not.toContain("全部战队")
   expect(body).not.toContain("我的安排")
 })
 
 test("the home page paints the real blocks and the member's agenda", async () => {
   const home = {
-    stats: { member_count: 41, activity_count: 128, founded_on: "2020-10-25", age: { years: 6, days: 350 }, hero_image_id: null, qq_group_url: "https://qm.qq.com/x" },
+    stats: { member_count: 41, activity_count: 128, team_count: 1, founded_on: "2020-10-25", age: { years: 6, days: 350 }, hero_image_id: null, qq_group_url: "https://qm.qq.com/x" },
     feature_tournament: { id: 3, title: "秋季活动", phase: "open", phase_label: "报名中", signup_count: 24, registration_closes_at: "2026-10-15T12:00:00Z", facts: "个人报名 · 报名截止 10.15 20:00 · 已报名 24 人" },
     news: [{ id: 1, slug: "screens-guide", title: "截图指南", category_name: "攻略", summary: "新人入门的截图方法。", reading_time: 2, author_name: "小满", first_published_at: "2026-10-10T12:00:00Z", pinned: true }],
     notices: [{ id: 2, slug: "site-open", title: "网站开放注册", month: "10", day: "11", published_at_raw: "2026-10-11T00:00:00Z" }],
+    teams: [{ id: 1, slug: "sjtu-varsity", name: "SJTU 校队一队", badge: "校队主力", tagline: "", honors: [], roster: [{ id: 10, user_id: 5, name: "夜蛾", game_id: "", role: "tank", captain: true, heroes: ["温斯顿"], avatar_image_id: null, default_avatar_image_id: null, note: "" }] }],
   }
   const agenda = { items: [{ kind: "活动", title: "秋季活动", url: "/tournaments/3/", when: "2026-10-16T12:00:00Z", note: "已报名" }] }
   const { plain: body, asked } = await page("/", { "/api/page/home": { body: { ...home, agenda: agenda.items } } }, memberSession)

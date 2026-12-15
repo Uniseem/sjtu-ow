@@ -206,8 +206,24 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toMatch(/\sstyle=/)
   })
 
-  test("static teams page omits fabricated tactical numbers and placeholder honor tags", async () => {
-    const res = await renderPath("/teams/", {})
+  test("teams page omits fabricated tactical numbers and placeholder honor tags", async () => {
+    const res = await renderPath("/teams/", {
+      "/api/teams": {
+        teams: [
+          {
+            id: 1,
+            slug: "sjtu-varsity",
+            name: "SJTU 校队一队",
+            badge: "校队主力",
+            tagline: "",
+            honors: [],
+            roster: [
+              { id: 1, user_id: 101, name: "真实成员", game_id: "", role: "tank", captain: true, heroes: ["温斯顿"], avatar_image_id: null, default_avatar_image_id: null, note: "" },
+            ],
+          },
+        ],
+      },
+    })
     expect(res.status).toBe(200)
     const html = mainOf(res.body)
     expect(html).not.toContain("I-01")

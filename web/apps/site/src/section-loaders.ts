@@ -1,5 +1,5 @@
 import {
-  getApiMembers, getApiPageHome, getApiPageNews, getApiTournaments,
+  getApiMembers, getApiPageHome, getApiPageNews, getApiTeams, getApiTournaments,
   type GetApiPageHomeOut, type GetApiPageNewsOut as NewsList,
 } from "@sjtu-ow/api"
 import type { LoadCtx } from "./router"
@@ -10,8 +10,9 @@ export async function loadHome(ctx: LoadCtx) {
   return { title: "首页", marker: "<", home, agenda }
 }
 
-export async function loadTeams() {
-  return { title: "战队" }
+export async function loadTeams(ctx: LoadCtx) {
+  const data = await getApiTeams(ctx.api)
+  return { title: "战队", teams: data.teams ?? [] }
 }
 
 // 334: no position filter on the page any more (the user); an old

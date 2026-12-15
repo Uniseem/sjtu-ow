@@ -75,6 +75,33 @@ export function deleteApiAdminRolesIdRestrictionsRule(r: Requester, id: string |
   return r<DeleteApiAdminRolesIdRestrictionsRuleOut>("DELETE", "/api/admin/roles/{id}/restrictions/{rule}", { ...extras, params: { id, rule } })
 }
 
+export interface DeleteApiAdminTeamMembersIdOut {
+  id: number;
+  slug: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  honors: string[];
+  is_visible: boolean;
+  sort_order: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+}
+
+export function deleteApiAdminTeamMembersId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminTeamMembersIdOut> {
+  return r<DeleteApiAdminTeamMembersIdOut>("DELETE", "/api/admin/team-members/{id}", { ...extras, params: { id } })
+}
+
+export interface DeleteApiAdminTeamsIdOut {
+  result: string;
+}
+
+export function deleteApiAdminTeamsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminTeamsIdOut> {
+  return r<DeleteApiAdminTeamsIdOut>("DELETE", "/api/admin/teams/{id}", { ...extras, params: { id } })
+}
+
 export interface DeleteApiAdminTournamentsIdOut {
   result: string;
 }
@@ -444,6 +471,33 @@ export function getApiAdminSettingsBackup(r: Requester, extras: CallExtras = {})
   return r<GetApiAdminSettingsBackupOut>("GET", "/api/admin/settings/backup", { ...extras })
 }
 
+export interface GetApiAdminTeamsOut {
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   is_visible: boolean;   sort_order: number;   version: number;   created_at: string;   updated_at: string;   roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[]; })[];
+}
+
+export function getApiAdminTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTeamsOut> {
+  return r<GetApiAdminTeamsOut>("GET", "/api/admin/teams", { ...extras })
+}
+
+export interface GetApiAdminTeamsIdOut {
+  id: number;
+  slug: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  honors: string[];
+  is_visible: boolean;
+  sort_order: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+}
+
+export function getApiAdminTeamsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTeamsIdOut> {
+  return r<GetApiAdminTeamsIdOut>("GET", "/api/admin/teams/{id}", { ...extras, params: { id } })
+}
+
 export interface GetApiAdminTournamentsOut {
   tournaments: ({   id: number;   title: string;   summary: string;   cover_image_id: number | null;   starts_at: string | null;   registration_opens_at: string | null;   registration_closes_at: string | null;   sjtu_only: boolean;   default_cover_image_id: number | null;   status: string;   phase: string;   signup_count: number;   missing: string[];   can_delete: boolean;   everyone_notices: number;   participant_notices: number; })[];
 }
@@ -690,10 +744,11 @@ export function getApiMembersId(r: Requester, id: string | number, extras: CallE
 }
 
 export interface GetApiPageHomeOut {
-  stats: {   member_count: number;   activity_count: number;   founded_on?: string;   age?: {   years: number;   days: number; } | null;   hero_image_id?: number | null;   qq_group_url?: string; } | null;
+  stats: {   member_count: number;   activity_count: number;   team_count: number;   founded_on?: string;   age?: {   years: number;   days: number; } | null;   hero_image_id?: number | null;   qq_group_url?: string; } | null;
   feature_tournament?: {   id: number;   title: string;   phase: string;   phase_label: string;   signup_count: number;   starts_at?: string;   registration_opens_at?: string;   registration_closes_at?: string;   cover_image_id?: number | null;   facts: string;   default_cover_image_id: number | null; } | null;
   news: ({   id: number;   slug: string;   title: string;   category_name: string;   cover_image_id?: number | null;   default_cover_image_id: number | null;   summary: string;   reading_time: number;   author_name: string;   first_published_at?: string | null;   author: {   id: number;   nickname: string;   avatar_image_id: number | null;   is_active: boolean; } | null;   pinned?: boolean; } | null)[];
   notices: ({   id: number;   slug: string;   title: string;   month: number;   day: number;   published_at_raw: string; } | null)[];
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string; })[]; })[];
   agenda: ({   kind: string;   title: string;   url: string;   when: string | null;   note: string; })[];
 }
 
@@ -783,6 +838,14 @@ export interface GetApiSessionOut {
 
 export function getApiSession(r: Requester, query: GetApiSessionQuery = {}, extras: CallExtras = {}): Promise<GetApiSessionOut> {
   return r<GetApiSessionOut>("GET", "/api/session", { ...extras, query: { ...query } })
+}
+
+export interface GetApiTeamsOut {
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string; })[]; })[];
+}
+
+export function getApiTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiTeamsOut> {
+  return r<GetApiTeamsOut>("GET", "/api/teams", { ...extras })
 }
 
 export interface GetApiTournamentsOut {
@@ -961,6 +1024,63 @@ export interface PatchApiAdminSettingsBackupOut {
 
 export function patchApiAdminSettingsBackup(r: Requester, body: PatchApiAdminSettingsBackupIn, extras: CallExtras = {}): Promise<PatchApiAdminSettingsBackupOut> {
   return r<PatchApiAdminSettingsBackupOut>("PATCH", "/api/admin/settings/backup", { ...extras, body })
+}
+
+export interface PatchApiAdminTeamMembersIdIn {
+  user_id?: number | null;
+  clear_user?: boolean;
+  name?: string | null;
+  game_id?: string | null;
+  role?: string | null;
+  captain?: boolean | null;
+  heroes?: string[] | null;
+  avatar_image_id?: number | null;
+  clear_avatar?: boolean;
+  note?: string | null;
+  sort_order?: number | null;
+}
+
+export interface PatchApiAdminTeamMembersIdOut {
+  id: number;
+  slug: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  honors: string[];
+  is_visible: boolean;
+  sort_order: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+}
+
+export function patchApiAdminTeamMembersId(r: Requester, id: string | number, body: PatchApiAdminTeamMembersIdIn, extras: CallExtras = {}): Promise<PatchApiAdminTeamMembersIdOut> {
+  return r<PatchApiAdminTeamMembersIdOut>("PATCH", "/api/admin/team-members/{id}", { ...extras, params: { id }, body })
+}
+
+export interface PatchApiAdminTeamsIdIn {
+  base_version: number;
+  changes: {   name?: string | null;   slug?: string | null;   badge?: string | null;   tagline?: string | null;   honors?: string[] | null;   is_visible?: boolean | null;   sort_order?: number | null; };
+}
+
+export interface PatchApiAdminTeamsIdOut {
+  id: number;
+  slug: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  honors: string[];
+  is_visible: boolean;
+  sort_order: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+}
+
+export function patchApiAdminTeamsId(r: Requester, id: string | number, body: PatchApiAdminTeamsIdIn, extras: CallExtras = {}): Promise<PatchApiAdminTeamsIdOut> {
+  return r<PatchApiAdminTeamsIdOut>("PATCH", "/api/admin/teams/{id}", { ...extras, params: { id }, body })
 }
 
 export interface PatchApiAdminTournamentsIdIn {
@@ -1284,6 +1404,66 @@ export interface PostApiAdminSettingsTestStorageOut {
 
 export function postApiAdminSettingsTestStorage(r: Requester, extras: CallExtras = {}): Promise<PostApiAdminSettingsTestStorageOut> {
   return r<PostApiAdminSettingsTestStorageOut>("POST", "/api/admin/settings/test-storage", { ...extras })
+}
+
+export interface PostApiAdminTeamsIn {
+  name: string;
+  slug?: string;
+  badge?: string;
+  tagline?: string;
+  honors?: string[];
+  is_visible?: boolean | null;
+  sort_order?: number | null;
+}
+
+export interface PostApiAdminTeamsOut {
+  id: number;
+  slug: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  honors: string[];
+  is_visible: boolean;
+  sort_order: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+}
+
+export function postApiAdminTeams(r: Requester, body: PostApiAdminTeamsIn, extras: CallExtras = {}): Promise<PostApiAdminTeamsOut> {
+  return r<PostApiAdminTeamsOut>("POST", "/api/admin/teams", { ...extras, body })
+}
+
+export interface PostApiAdminTeamsIdMembersIn {
+  user_id?: number | null;
+  name?: string;
+  game_id?: string;
+  role?: string;
+  captain?: boolean;
+  heroes?: string[];
+  avatar_image_id?: number | null;
+  note?: string;
+  sort_order?: number | null;
+}
+
+export interface PostApiAdminTeamsIdMembersOut {
+  id: number;
+  slug: string;
+  name: string;
+  badge: string;
+  tagline: string;
+  honors: string[];
+  is_visible: boolean;
+  sort_order: number;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+}
+
+export function postApiAdminTeamsIdMembers(r: Requester, id: string | number, body: PostApiAdminTeamsIdMembersIn, extras: CallExtras = {}): Promise<PostApiAdminTeamsIdMembersOut> {
+  return r<PostApiAdminTeamsIdMembersOut>("POST", "/api/admin/teams/{id}/members", { ...extras, params: { id }, body })
 }
 
 export interface PostApiAdminTournamentsOut {

@@ -5,7 +5,6 @@ import { coverPlaceholder, heroAvatarByName, heroAvatarPlaceholder } from "@sjtu
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
-import { SQUADS, type SquadMember } from "../data/teams"
 import { imageUrl } from "../media"
 import { owMonthNum, owDay, owMd, owTime } from "@sjtu-ow/shared/time"
 import { usePageMeta } from "../meta"
@@ -19,7 +18,11 @@ const home = computed(() => data?.home)
 const stats = computed(() => home.value?.stats)
 const feature = computed(() => home.value?.feature_tournament)
 const news = computed(() => (home.value?.news ?? []).filter((item): item is NonNullable<typeof item> => item !== null).slice(0, 3))
+const teams = computed(() => home.value?.teams ?? [])
 const agenda = computed(() => data?.agenda ?? [])
+
+type HomeSquad = NonNullable<GetApiPageHomeOut["teams"]>[number]
+type HomeSquadMember = HomeSquad["roster"][number]
 
 function shortDateTime(iso?: string | null): string {
   if (!iso) return "待定"
@@ -28,17 +31,19 @@ function shortDateTime(iso?: string | null): string {
   return `${owMd(d)} ${owTime(d)}`
 }
 
-// A squad's line-up on its plate: each player's first known hero.
-function slotHero(member: SquadMember, squadIndex: number, slot: number): string {
+// A squad's line-up on its plate: custom/user avatar first, then first known hero.
+function slotHero(member: HomeSquadMember): string {
+  if (member.avatar_image_id) return imageUrl(member.avatar_image_id, "fill-288x288")
   for (const name of member.heroes ?? []) {
     const found = heroAvatarByName(name)
     if (found) return found
   }
-  return heroAvatarPlaceholder(squadIndex * 10 + slot + 1)
+  if (member.default_avatar_image_id) return imageUrl(member.default_avatar_image_id, "fill-288x288")
+  return heroAvatarPlaceholder(member.user_id ?? member.id)
 }
 
 // The slot's official position icon (design-next 326).
-function slotRole(member: SquadMember): string | null {
+function slotRole(member: HomeSquadMember): string | null {
   if (member.role === "tank" || member.role === "damage" || member.role === "support") return `c-roleicon--${member.role}`
   return member.role === "flex" ? "c-roleicon--open" : null
 }
@@ -65,7 +70,7 @@ function featureCover(): string {
         </div>
         <dl class="c-stats" aria-label="社区数字">
           <div><dt>注册成员</dt><dd>{{ stats?.member_count ?? 0 }}</dd></div>
-          <div><dt>战队</dt><dd>{{ SQUADS.length }}</dd></div>
+          <div><dt>战队</dt><dd>{{ stats?.team_count ?? teams.length }}</dd></div>
           <div v-if="stats?.age" data-figure="age">
             <dt>社区已成立</dt>
             <dd><template v-if="stats.age.years">{{ stats.age.years }} 年 </template>{{ stats.age.days }} 天</dd>
@@ -136,20 +141,20 @@ function featureCover(): string {
       </div>
     </section>
 
-    <section class="l-stage is-night" aria-labelledby="home-teams">
+    <section v-if="teams.length" class="l-stage is-night" aria-labelledby="home-teams">
       <div class="l-container">
         <div class="c-sectionhead c-sectionhead--stage">
           <h2 id="home-teams">战队</h2>
         </div>
         <ol class="c-squads">
-          <li v-for="(squad, index) in SQUADS" :key="squad.id" class="c-squad-plate">
+          <li v-for="squad in teams" :key="squad.id" class="c-squad-plate">
             <div class="c-squad-plate__head">
-              <h3 class="c-squad-plate__name"><a :href="'/teams/#' + squad.id" class="c-stretch">{{ squad.name }}</a></h3>
-              <span class="c-plate">{{ squad.badge }}</span>
+              <h3 class="c-squad-plate__name"><a :href="'/teams/#' + (squad.slug || ('squad-' + squad.id))" class="c-stretch">{{ squad.name }}</a></h3>
+              <span v-if="squad.badge" class="c-plate">{{ squad.badge }}</span>
             </div>
-            <ul class="c-squad-plate__roster" aria-hidden="true">
-              <li v-for="(member, slot) in squad.roster" :key="member.name + slot" class="c-squad-plate__slot">
-                <img :src="slotHero(member, index, slot)" alt="" loading="lazy" width="256" height="256">
+            <ul v-if="squad.roster?.length" class="c-squad-plate__roster" aria-hidden="true">
+              <li v-for="member in squad.roster" :key="member.id" class="c-squad-plate__slot">
+                <img :src="slotHero(member)" alt="" loading="lazy" width="256" height="256">
                 <span v-if="slotRole(member)" class="c-squad-plate__role"><span :class="['c-roleicon', slotRole(member)]"></span></span>
               </li>
             </ul>

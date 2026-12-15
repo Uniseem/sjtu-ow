@@ -274,6 +274,7 @@ type (
 	HomeStatsOut struct {
 		MemberCount   int      `json:"member_count"`
 		ActivityCount int      `json:"activity_count"`
+		TeamCount     int      `json:"team_count"`
 		FoundedOn     string   `json:"founded_on,omitempty"`
 		Age           *HomeAge `json:"age,omitempty"`
 		HeroImageID   *int64   `json:"hero_image_id,omitempty"`
@@ -305,6 +306,7 @@ type (
 		FeatureTournament *HomeFeatureTournament   `json:"feature_tournament,omitempty"`
 		News              []*NewsItemOut           `json:"news"`
 		Notices           []*HomeNoticeItem        `json:"notices"`
+		Teams             []accounts.PublicSquad   `json:"teams"`
 		Agenda            []tournaments.AgendaItem `json:"agenda"`
 	}
 	CreateDraftInput struct {
@@ -777,7 +779,7 @@ func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 	err := db.Parallel(
 		func() (e error) {
 			pub, e = db.Cached(s.store.d, fmt.Sprintf("home:%d", now.Unix()/2), func() (HomePageOut, error) {
-				res := HomePageOut{Stats: &HomeStatsOut{}, News: []*NewsItemOut{}, Notices: []*HomeNoticeItem{}}
+				res := HomePageOut{Stats: &HomeStatsOut{}, News: []*NewsItemOut{}, Notices: []*HomeNoticeItem{}, Teams: []accounts.PublicSquad{}}
 				covers, chosen, signups, articles, pins := []media.PoolImage(nil), (*tournaments.Tournament)(nil), 0, []*Article(nil), map[int64]bool{}
 				if err := db.Parallel(
 					func() error {
@@ -829,9 +831,14 @@ func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 						}, "SELECT p.id,p.slug,p.title,p.first_published_at FROM pages p JOIN articles a ON a.page_id=p.id JOIN article_categories c ON c.id=a.category_id WHERE p.live=1 AND p.is_public=1 AND c.slug IN ('notice','event-notice') ORDER BY "+utcTimeOrder("p.first_published_at")+" DESC,"+utcTimeOrder("p.last_published_at")+" DESC,p.id ASC LIMIT 5")
 						return
 					},
+					func() (e error) {
+						res.Teams, e = accounts.PublicTeams(ctx.Context, pool)
+						return
+					},
 				); err != nil {
 					return res, err
 				}
+				res.Stats.TeamCount = len(res.Teams)
 				if chosen != nil {
 					res.FeatureTournament = featureOut(chosen, signups, now, shanghai, media.PickCover(covers, chosen.ID, 13))
 				}
@@ -851,7 +858,7 @@ func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 			return
 		},
 	)
-	return &HomePageOut{Stats: pub.Stats, FeatureTournament: pub.FeatureTournament, News: pub.News, Notices: pub.Notices, Agenda: agenda}, err
+	return &HomePageOut{Stats: pub.Stats, FeatureTournament: pub.FeatureTournament, News: pub.News, Notices: pub.Notices, Teams: pub.Teams, Agenda: agenda}, err
 }
 func communityAge(raw string, now time.Time, loc *time.Location) (*HomeAge, error) {
 	if raw == "" {

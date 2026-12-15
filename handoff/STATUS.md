@@ -2,7 +2,7 @@
 
 ```yaml
 milestone: 337 已部署并整库清空——正式站 BeroHost-DE 自 2026-12-15 北京时间 15:27 起运行 337-f82c387（含 333–336：图上均匀压暗、成员页随机与跳转回顶、取消管理员、个人 API 密钥与 MCP、bootstrap），全新 schema 41 + 空骨架；旧库与媒体已备份并移到 /root/sjtu-ow-backups/release-337-20261215-072440/。
-round: 337-release-wipe（已完成并推送，自查通过，已部署）
+round: 338-teams-db-and-roster（已完成，自查通过，未部署）
 next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。用户指示前台视觉自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy。
 next_backend: 正式站 schema 41。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文与新闻栏目介绍为空，待用户用管理密钥经 MCP 填写。
 updated: 2026-12-15
@@ -10,6 +10,8 @@ blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**338 本地完成、自查通过（未部署）**。用户指出战队页不应显示写死的占位数据，应由真实用户加入，未加入时也允许管理 API key 自定义虚构队员（含头像等）：新增迁移 `00042_squads.sql`（`squads`/`squad_members`）与 `server/internal/accounts/teams.go`，提供公开 `GET /api/teams`、首页 `/api/page/home` 真实 `team_count`/`teams` 及仅管理密钥可调用的 `/api/admin/teams` 与 `/api/admin/team-members` 管理接口（自动暴露到 `/api/mcp`，头像可先经 `/api/admin/images/upload` 上传）；删除前端静态占位 `web/apps/site/src/data/teams.ts`，改造 `Teams.vue` 与 `Home.vue` 支持空态、真实用户资料继承与 `/members/<id>/` 链接、虚构队员自定义头像与英雄回退。Go/Web 整组、`browser-check.mjs` 与两处变异通过。见 [338 报告](rounds/338-teams-db-and-roster/report.md)。
 
 **337 已部署并整库清空（2026-12-15 北京时间 15:27）**。用户「完全更新线上站点，且清空之前的数据」，确认整库清空、重建空骨架、正文留空：`main` `f82c387` 镜像在 GitHub Actions 临时分支构建；旧镜像备份真实库与媒体后逐个停服务，把两卷内容移到 `/root/sjtu-ow-backups/release-337-20261215-072440/{old-data,old-media}`（未删除），新库迁移到 41、`bootstrap`、在机上生成管理密钥文件；停机约 63 秒，proxy 未重建；reconcile、管理密钥、MCP（99 工具）、公网 22 视图通过。见 [337 报告](rounds/337-release-wipe/report.md)。
 

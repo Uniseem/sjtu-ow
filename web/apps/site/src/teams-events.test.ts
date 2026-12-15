@@ -124,13 +124,66 @@ function checkedInput(html: string, value: string): string {
   return match?.[0] ?? ""
 }
 
-describe("SSR public/private member and static squad projections", () => {
-  test("static teams showcase renders directly without hitting backend team endpoints", async () => {
-    const result = await page("/teams/", null, {})
+describe("SSR public/private member and database-backed squad projections", () => {
+  test("empty teams showcase renders empty state from /api/teams without static placeholders", async () => {
+    const result = await page("/teams/", null, { "/api/teams": { data: { teams: [] } } })
     expect(result.status).toBe(200)
-    expect(main(result.body)).toContain("SJTU 校队一队")
-    expect(main(result.body)).toContain("SJTU 校队二队")
-    expect(result.asked).toEqual(["/api/session"])
+    const visible = main(result.body)
+    expect(visible).toContain("还没有公开展示的战队。")
+    expect(visible).not.toContain("主坦位")
+    expect(result.asked.sort()).toEqual(["/api/session", "/api/teams"].sort())
+  })
+
+  test("teams showcase links real users and renders custom avatars for fictional members", async () => {
+    const result = await page("/teams/", null, {
+      "/api/teams": {
+        data: {
+          teams: [
+            {
+              id: 1,
+              slug: "sjtu-varsity",
+              name: "SJTU 校队一队",
+              badge: "校队主力",
+              tagline: "",
+              honors: ["高校赛四强"],
+              roster: [
+                {
+                  id: 11,
+                  user_id: 42,
+                  name: "真实选手",
+                  game_id: "RealTank#1234",
+                  role: "tank",
+                  captain: true,
+                  heroes: ["温斯顿"],
+                  avatar_image_id: 101,
+                  default_avatar_image_id: null,
+                  note: "",
+                },
+                {
+                  id: 12,
+                  user_id: null,
+                  name: "虚构枪男",
+                  game_id: "GuestDPS#7777",
+                  role: "damage",
+                  captain: false,
+                  heroes: ["猎空"],
+                  avatar_image_id: 202,
+                  default_avatar_image_id: null,
+                  note: "",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    })
+    expect(result.status).toBe(200)
+    const visible = main(result.body)
+    expect(visible).toContain("SJTU 校队一队")
+    expect(visible).toContain('href="/members/42/"')
+    expect(visible).toContain("/media/r/101/fill-288x288.webp")
+    expect(visible).toContain("虚构枪男")
+    expect(visible).toContain("/media/r/202/fill-288x288.webp")
   })
 
   test("removed legacy team and scrim URLs return 404", async () => {

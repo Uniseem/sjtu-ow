@@ -4,10 +4,10 @@
 
 ## 1. 架构概览与指标
 
-- **注册接口总数**：120 个
-- **公开访问接口 (Public)**：20 个
+- **注册接口总数**：129 个
+- **公开访问接口 (Public)**：21 个
 - **登录会员接口 (Member / Verified / Feature)**：32 个
-- **干部管理接口 (Cap / Superuser)**：68 个
+- **干部管理接口 (Cap / Superuser)**：76 个
 - **限流保护**：全量写接口均显式声明 `ratelimit.Decl` 集中限流规则，杜绝内联魔法数字；
 - **查询预算**：关键列表接口显式声明 `api.Budget(n)` 查询上限，防范 N+1 慢查询。
 
@@ -20,6 +20,8 @@
 | `DELETE` | `/api/admin/member-group-people/{id}` | Cap(member_groups.manage) | 不限流 (后台，有能力的门) | - | members/groups |
 | `DELETE` | `/api/admin/member-groups/{id}` | Cap(member_groups.manage) | 不限流 (后台，有能力的门) | - | members/groups |
 | `DELETE` | `/api/admin/roles/{id}/restrictions/{rule}` | Superuser（超级管理员） | 不限流 (超管删除指定角色的单功能限制) | - | members/roles |
+| `DELETE` | `/api/admin/team-members/{id}` | Cap(member_groups.manage) | 不限流 (后台管理密钥操作) | - | - |
+| `DELETE` | `/api/admin/teams/{id}` | Cap(member_groups.manage) | 不限流 (后台管理密钥操作) | - | - |
 | `DELETE` | `/api/admin/tournaments/{id}` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `DELETE` | `/api/admin/users/{id}/feature-rules/{rule}` | Superuser（超级管理员） | 不限流 (超管删除本人指定的单条规则) | - | members/users |
 | `DELETE` | `/api/articles/{id}` | Member（登录成员） | 不限流 (删除文章无需限流) | - | - |
@@ -50,6 +52,8 @@
 | `GET` | `/api/admin/roles` | Superuser（超级管理员） | 默认 | - | members/roles |
 | `GET` | `/api/admin/settings` | Superuser（超级管理员） | 默认 | - | settings/site |
 | `GET` | `/api/admin/settings/backup` | Superuser（超级管理员） | 默认 | - | settings/site |
+| `GET` | `/api/admin/teams` | Cap(member_groups.manage) | 默认 | - | - |
+| `GET` | `/api/admin/teams/{id}` | Cap(member_groups.manage) | 默认 | - | - |
 | `GET` | `/api/admin/tournaments` | Cap(tournaments.manage) | 默认 | - | tournaments/list |
 | `GET` | `/api/admin/tournaments/editor-defaults` | Cap(tournaments.manage) | 默认 | - | tournaments/list |
 | `GET` | `/api/admin/tournaments/{id}` | Cap(tournaments.manage) | 默认 | - | tournaments/list |
@@ -74,6 +78,7 @@
 | `GET` | `/api/page/news/{slug}` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/page/{slug}` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/session` | Public（公开） | 默认 | - | - |
+| `GET` | `/api/teams` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/tournaments` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/tournaments/{id}` | Public（公开） | 默认 | - | - |
 | `GET` | `/api/tournaments/{id}/signup` | Member（登录成员） | 默认 | - | - |
@@ -85,6 +90,8 @@
 | `PATCH` | `/api/admin/pages/{id}` | Cap(site_pages.manage) | 不限流 (普通页自动保存由客户端防抖) | - | content/pages |
 | `PATCH` | `/api/admin/settings` | Superuser（超级管理员） | 不限流 (超管修改设置) | - | settings/site |
 | `PATCH` | `/api/admin/settings/backup` | Superuser（超级管理员） | 不限流 (超管版本化自动保存) | - | settings/site |
+| `PATCH` | `/api/admin/team-members/{id}` | Cap(member_groups.manage) | 不限流 (后台管理密钥操作) | - | - |
+| `PATCH` | `/api/admin/teams/{id}` | Cap(member_groups.manage) | 不限流 (后台管理密钥操作) | - | - |
 | `PATCH` | `/api/admin/tournaments/{id}` | Cap(tournaments.manage) | 不限流 (后台自动保存) | - | tournaments/list |
 | `PATCH` | `/api/admin/users/{id}` | Superuser（超级管理员） | 不限流 (后台超管逐字段自动保存，乐观版本保护) | - | members/users |
 | `PATCH` | `/api/admin/users/{id}/roles` | Superuser（超级管理员） | 不限流 (管理员分配角色) | - | - |
@@ -107,6 +114,8 @@
 | `POST` | `/api/admin/settings/backup/secret` | Superuser（超级管理员） | 不限流 (超管显式只写密钥) | - | settings/site |
 | `POST` | `/api/admin/settings/test-email` | Superuser（超级管理员） | 不限流 (超管测试发信) | - | settings/site |
 | `POST` | `/api/admin/settings/test-storage` | Superuser（超级管理员） | 不限流 (超管测试保存的对象存储设置) | - | settings/site |
+| `POST` | `/api/admin/teams` | Cap(member_groups.manage) | 不限流 (后台管理密钥操作) | - | - |
+| `POST` | `/api/admin/teams/{id}/members` | Cap(member_groups.manage) | 不限流 (后台管理密钥操作) | - | - |
 | `POST` | `/api/admin/tournaments` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `POST` | `/api/admin/tournaments/{id}/cancel` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |
 | `POST` | `/api/admin/tournaments/{id}/copy` | Cap(tournaments.manage) | 不限流 (后台，有能力的门) | - | tournaments/list |

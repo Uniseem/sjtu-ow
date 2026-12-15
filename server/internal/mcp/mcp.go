@@ -37,7 +37,8 @@ var versions = []string{"2025-06-18", "2025-03-26", "2024-11-05"}
 
 const instructions = `SJTU-OW（上海交通大学守望先锋社区）网站接口。每个工具对应网站的一个接口，权限与这把密钥所属的身份完全一致：个人密钥能做本人登录后能做的事，管理密钥能做全部管理操作。
 参数：路径参数（如 id）和查询参数直接传；请求体放在 body 里。保存类接口（PATCH）大多要 body.base_version——先读取拿到最新 version，保存后用返回的新 version。
-写文章并发布：post_articles（body: title、category_id、summary、body_md，返回 id 和 version）→ post_articles_id_publish（id，body: {base_version}）。改已有文章：get_admin_articles_id 读取 → patch_articles_id（body: {base_version, changes:{…}}）→ 再发布。分类可从 get_admin_articles_new 或 get_page_news 看到。正文是 Markdown。`
+写文章并发布：post_articles（body: title、category_id、summary、body_md，返回 id 和 version）→ post_articles_id_publish（id，body: {base_version}）。改已有文章：get_admin_articles_id 读取 → patch_articles_id（body: {base_version, changes:{…}}）→ 再发布。分类可从 get_admin_articles_new 或 get_page_news 看到。正文是 Markdown。
+管理战队（仅管理密钥）：post_admin_teams 建队 → post_admin_teams_id_members 加队员（关联站内真实用户传 user_id；真实用户未加入时可不传 user_id，自定义 name、game_id、role、captain、heroes、avatar_image_id 等，头像可先用 post_admin_images_upload 上传到 team_logo 或 site 集合拿到 image.id）。`
 
 type (
 	Server struct {

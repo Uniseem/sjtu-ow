@@ -63,7 +63,8 @@ async function startServers() {
         res.end(JSON.stringify({ user, flash: refresh ? "" : flash }));
         if (!refresh) flash = "";
       }
-      else if (req.url.startsWith("/api/page/home")) res.end(JSON.stringify({ stats: { member_count: 0, activity_count: 0 }, news: [], notices: [], agenda: [] }));
+      else if (req.url.startsWith("/api/page/home")) res.end(JSON.stringify({ stats: { member_count: 0, activity_count: 0, team_count: 0 }, news: [], notices: [], teams: [], agenda: [] }));
+      else if (req.url === "/api/teams") res.end(JSON.stringify({ teams: [] }));
       else if (req.url === "/api/tournaments") res.end(JSON.stringify({ groups: [{ phase: "open", label: "报名中", tournaments: [event] }] }));
       else if (req.url === "/api/tournaments/7") res.end(JSON.stringify({
         tournament: event, phase: "open", phase_label: "报名中", articles: [],
