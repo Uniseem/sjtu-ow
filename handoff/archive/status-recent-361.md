@@ -1,0 +1,3 @@
+# 361 近期状态归档
+
+**361（2026-12-16，已随 362 部署）**：按用户六项要求完成前后端升级：① `squads` 新增 `kind IN ('team','coach')`（迁移 `00044`），`/teams/` 新增 `全部 / 代表战队 / 教练组` 组别切换与独立教练组专区及队内教练子栏，首页 `team_count` 仅计代表战队；② 新增 30 张官网 `2400w` 高清英雄横幅，四大栏目页头轮播各扩充至 10 张 `2400w` 横幅；③ 首页首屏换为 4 段《守望先锋》官网主视觉 `720p` H.264 `faststart` 静音压缩视频自动交叉淡入轮换（带首帧海报与离屏暂停）；④ 游戏 ID 栏明确提醒无需带 `#后缀`（误粘贴带 `#` 自动拆分至下一栏），战网后缀、个人宣言等非必填项框内 `placeholder` 全量标明「非必填 / 选填」；⑤ 移除全站 CPU 主线程 `background-position` 无限重绘与页头轮播 `filter: blur` 逐帧重光栅化，改为双节点按需异步解码 GPU 切换并收敛 Firefox/Safari 视差变量作用域以彻底消除卡顿；⑥ 全面补齐「上海交通大学 / 上海交大 / 交大 / 守望先锋 / SJTU-OW」SEO 标题、描述、`keywords`、Open Graph、Twitter Card、Schema.org JSON-LD 与 `/sitemap.xml` 核心栏目入口。Go 整组、`apigen`、Web 整组、双向变异与无头 Chrome E2E 实测通过。见 [361 报告](../rounds/361-coach-video-perf-seo/report.md)。
