@@ -148,6 +148,19 @@ export const SECTION_BANNERS: Record<Exclude<Section, "home">, string> = {
   members: "/assets/ow/banners/mercy-2400.webp",
 }
 
+// The stage head's carousel (347): five official hero banners a section,
+// in a fixed order, so the server and the browser pick the same ones.
+export const SECTION_CAROUSEL: Record<Exclude<Section, "home">, HeroBanner[]> = {
+  news: ["kiriko", "ashe", "genji", "illari", "sojourn"],
+  tournaments: ["tracer", "reinhardt", "mercy", "mauga", "freja"],
+  teams: ["reinhardt", "tracer", "zarya", "hanzo", "brigitte"],
+  members: ["mercy", "kiriko", "genji", "ashe", "illari"],
+}
+
+export function sectionCarousel(section: Exclude<Section, "home">): string[] {
+  return SECTION_CAROUSEL[section].map((slug) => heroBanner(0, slug))
+}
+
 // Official competitive emblems (design-next 326): tier from the label's
 // first word, division from its number; 前 500 has no emblem of its own.
 const RANK_TIER_FILES: Record<string, string> = {

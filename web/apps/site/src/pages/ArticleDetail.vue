@@ -22,9 +22,10 @@ import { computed, inject } from "vue"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CTournamentCard from "@sjtu-ow/ui/CTournamentCard.vue"
+import CStageCarousel from "@sjtu-ow/ui/CStageCarousel.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { coverPlaceholder, heroBanner } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, heroBanner, sectionCarousel } from "@sjtu-ow/shared/pictures"
 import { owDate, owISO, owMd } from "@sjtu-ow/shared/time"
 import { usePageMeta } from "../meta"
 
@@ -54,6 +55,10 @@ function coverSrc(): string {
   if (pool) return imageUrl(pool, "fill-2400x1200")
   return coverPlaceholder(id)
 }
+
+// An article without a picture of its own gets the news section's carousel.
+const hasCover = computed(() => Boolean(article.value?.cover_image_id || article.value?.default_cover_image_id))
+const coverSlides = sectionCarousel("news")
 const coverClass = computed(() =>
   (!article.value || article.value.cover_image_id || !article.value.default_cover_image_id)
     ? "c-cover__img"
@@ -65,7 +70,8 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
 <template>
   <main v-if="article" id="main" class="flex-1">
     <header class="c-cover">
-      <img :src="coverSrc()" :class="coverClass" alt="" width="2400" height="1200">
+      <img v-if="hasCover" :src="coverSrc()" :class="coverClass" alt="" width="2400" height="1200">
+    <CStageCarousel v-else :slides="coverSlides" />
       <div class="c-cover__body">
         <nav class="c-crumbs" aria-label="位置">
           <a href="/">首页</a><span class="c-crumbs__sep">/</span>

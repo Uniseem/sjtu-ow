@@ -8286,11 +8286,39 @@ html:not(.js-ready) .c-nojs {
 
 .c-tm-arena {
   position: relative;
+  overflow: clip;
   color: var(--sq-fg);
   background-color: var(--sq-stage);
+  background-image: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.018) 0 2px, transparent 2px 18px);
+}
+
+/* Two soft lights drifting behind the squads: the arena's own motion. */
+.c-tm-arena::before {
+  content: "";
+  position: absolute;
+  inset: -30% -12%;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    linear-gradient(180deg, rgb(255 255 255 / 0.04) 0%, transparent 28rem),
-    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.02) 0 2px, transparent 2px 16px);
+    radial-gradient(38% 34% at 30% 42%, rgb(64 92 168 / 0.3), transparent 70%),
+    radial-gradient(32% 30% at 70% 58%, rgb(162 53 47 / 0.18), transparent 70%);
+  animation: c-arena-drift 42s ease-in-out infinite alternate;
+}
+
+@keyframes c-arena-drift {
+  from {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-tm-arena::before {
+    animation: none;
+  }
 }
 
 .c-tm-arena__inner {
@@ -8301,34 +8329,6 @@ html:not(.js-ready) .c-nojs {
   .c-tm-arena__inner {
     padding-block: 3.5rem 5rem;
   }
-}
-
-.c-tm-arena__lede {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
-  color: var(--sq-fg-2);
-  font-size: 0.9375rem;
-}
-
-.c-tm-arena__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
-  color: var(--sq-orange);
-  font-family: var(--font-figure);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-}
-
-.c-tm-arena__label::after {
-  content: "";
-  width: 2.5rem;
-  height: 1px;
-  background-color: currentColor;
-  opacity: 0.55;
 }
 
 .c-tm-arena__list {
@@ -8551,22 +8551,11 @@ html:not(.js-ready) .c-nojs {
   padding: 1.25rem 1.25rem 1.5rem;
 }
 
-.c-tm-squad__roster::before {
-  content: "";
-  position: absolute;
-  inset: 0 1.25rem auto 1.25rem;
-  height: 1px;
-  background-image: linear-gradient(90deg, var(--sq-orange) 0 3rem, var(--sq-line) 3rem 100%);
-}
-
 @media (min-width: 900px) {
   .c-tm-squad__roster {
     padding: 1.5rem 1.75rem 1.75rem;
   }
 
-  .c-tm-squad__roster::before {
-    inset-inline: 1.75rem;
-  }
 }
 
 @media (max-width: 520px) {
@@ -8653,18 +8642,29 @@ html:not(.js-ready) .c-nojs {
   );
 }
 
-.c-tm-card__captain {
+/* Captain and position are corner plates: the position takes the role's
+   colour, the captain the yellow. The plate carries the name and the ID. */
+.c-tm-card__badge {
   position: absolute;
   top: 0.625rem;
-  left: 0.625rem;
   z-index: 2;
   padding: 0.125rem 0.625rem;
-  background-color: var(--sq-yellow);
-  color: #141a28;
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   clip-path: polygon(0.375rem 0, 100% 0, calc(100% - 0.375rem) 100%, 0 100%);
+}
+
+.c-tm-card__badge--captain {
+  left: 0.625rem;
+  background-color: var(--sq-yellow);
+  color: #141a28;
+}
+
+.c-tm-card__badge--role {
+  right: 0.625rem;
+  background-color: var(--role-color, #7d89a6);
+  color: #0d1322;
 }
 
 .c-tm-card__portrait {
@@ -8747,9 +8747,13 @@ a.c-tm-card__name:hover {
 }
 
 .c-tm-card__id {
+  max-width: 100%;
   overflow: hidden;
-  color: var(--sq-fg-3);
+  color: #ffffff;
   font-family: var(--font-code);
+  font-size: var(--fs-16);
+  font-weight: 700;
+  line-height: var(--lh-16);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -9019,8 +9023,7 @@ body {
 }
 
 /* Small print on the cards and in the contents: the bottom of the scale. */
-.ow-front .c-media__meta,
-.ow-front .c-tm-card__id {
+.ow-front .c-media__meta {
   font-size: var(--fs-12);
   line-height: var(--lh-12);
 }
@@ -9080,13 +9083,35 @@ body {
   z-index: 2;
   height: var(--seam);
   pointer-events: none;
-  background-image: linear-gradient(
+  /* The hairline itself, with a brighter glint travelling along it. The
+     mask keeps the glint on the line and nowhere else. */
+  background-image: linear-gradient(100deg, rgb(255 255 255 / 0.3) 0 42%, rgb(255 255 255 / 0.95) 50%, rgb(255 255 255 / 0.3) 58% 100%);
+  background-size: 300% 100%;
+  animation: c-seam-glint 9s linear infinite;
+  -webkit-mask-image: linear-gradient(
     to top left,
     transparent calc(50% + 1px),
-    rgb(255 255 255 / 0.36) calc(50% + 1px),
-    rgb(255 255 255 / 0.36) calc(50% + 2px),
+    #000 calc(50% + 1px),
+    #000 calc(50% + 2px),
     transparent calc(50% + 2px)
   );
+  mask-image: linear-gradient(
+    to top left,
+    transparent calc(50% + 1px),
+    #000 calc(50% + 1px),
+    #000 calc(50% + 2px),
+    transparent calc(50% + 2px)
+  );
+}
+
+@keyframes c-seam-glint {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -150% 0;
+  }
 }
 
 .ow-front .c-footer {
@@ -9122,4 +9147,310 @@ body {
   .ow-front .c-tm-arena {
     --seam: 1.5rem;
   }
+}
+
+
+/* ---- Reading pages: the measure, the contents beside it, a moving mosaic -- */
+
+:root {
+  /* 347: 40 characters a line; the sheet is the measure plus its padding. */
+  --measure: 40rem;
+}
+
+.ow-front .c-reading--toc {
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, calc(var(--measure) + 5rem))
+    minmax(0, 15rem) minmax(0, 1fr);
+}
+
+.ow-front .c-reading--toc > .c-article {
+  grid-column: 2;
+}
+
+.ow-front .c-reading--toc > .c-toc--side {
+  grid-column: 3;
+}
+
+/* The page behind the sheet: small tinted blocks drifting one tile per loop,
+   so the reading area is never a flat grey. */
+.ow-front :is(.c-reading, .c-sheetwrap) {
+  position: relative;
+  isolation: isolate;
+}
+
+.ow-front :is(.c-reading, .c-sheetwrap)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E<rect x='4' y='4' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.55'/><rect x='204' y='4' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.35'/><rect x='4' y='44' width='32' height='32' rx='6' fill='%23c4d2eb' opacity='0.45'/><rect x='124' y='44' width='32' height='32' rx='6' fill='%23e2d8cd' opacity='0.55'/><rect x='164' y='44' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.45'/><rect x='164' y='84' width='32' height='32' rx='6' fill='%23f2dedb' opacity='0.55'/><rect x='204' y='84' width='32' height='32' rx='6' fill='%23f2dedb' opacity='0.45'/><rect x='4' y='164' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.35'/><rect x='124' y='164' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.55'/><rect x='164' y='164' width='32' height='32' rx='6' fill='%23e2d8cd' opacity='0.35'/><rect x='4' y='204' width='32' height='32' rx='6' fill='%23d6e8dc' opacity='0.55'/><rect x='124' y='204' width='32' height='32' rx='6' fill='%23f7edd2' opacity='0.45'/><rect x='164' y='204' width='32' height='32' rx='6' fill='%23c4d2eb' opacity='0.35'/>%3C/svg%3E");
+  animation: c-mosaic-drift 150s linear infinite;
+}
+
+@keyframes c-mosaic-drift {
+  to {
+    background-position: 240px 240px;
+  }
+}
+
+/* ---- The stage head's pictures: one banner at a time, each coming into
+   focus (blurred and large, then sharp at size) before the next one. ------- */
+
+.c-stage-carousel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.c-stage-carousel__slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 70% 30%;
+  opacity: 0;
+  animation: c-stage-slide 30s linear infinite;
+  will-change: opacity, transform, filter;
+}
+
+.c-stage-carousel__slide:nth-child(1) {
+  animation-delay: -6s;
+}
+
+.c-stage-carousel__slide:nth-child(2) {
+  animation-delay: 0s;
+}
+
+.c-stage-carousel__slide:nth-child(3) {
+  animation-delay: 6s;
+}
+
+.c-stage-carousel__slide:nth-child(4) {
+  animation-delay: 12s;
+}
+
+.c-stage-carousel__slide:nth-child(5) {
+  animation-delay: 18s;
+}
+
+@keyframes c-stage-slide {
+  0% {
+    opacity: 0;
+    transform: scale(1.18);
+    filter: blur(18px);
+  }
+
+  7% {
+    opacity: 1;
+    transform: scale(1.05);
+    filter: blur(3px);
+  }
+
+  12% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+
+  26% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+
+  33% {
+    opacity: 0;
+    transform: scale(1);
+    filter: blur(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-stage-carousel__slide {
+    animation: none;
+    opacity: 0;
+    filter: none;
+    transform: none;
+  }
+
+  .c-stage-carousel__slide:first-child {
+    opacity: 1;
+  }
+
+  .ow-front :is(.c-reading, .c-sheetwrap)::before,
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career)::before {
+    animation: none;
+  }
+}
+
+/* ---- The wall: the management group, then everyone ------------------------ */
+
+.c-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 3.5rem;
+  padding-block: 3.5rem 5rem;
+}
+
+.c-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1rem;
+}
+
+.c-member {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 1rem 0.75rem 0.875rem;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background-color: var(--color-surface);
+}
+
+.c-member__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  color: inherit;
+}
+
+.c-member__face {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 4px;
+  object-fit: cover;
+  background-color: var(--color-surface-2);
+}
+
+.c-member__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-fg);
+  font-size: var(--fs-16);
+  font-weight: 700;
+  line-height: var(--lh-16);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c-member__roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--color-fg-2);
+}
+
+.c-member__role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.c-member:has(.c-stretch:focus-visible),
+.c-officer:has(.c-stretch:focus-visible) {
+  outline: 2px solid var(--color-primary-text);
+  outline-offset: 3px;
+}
+
+.c-member .c-stretch:focus-visible,
+.c-officer .c-stretch:focus-visible {
+  outline: none;
+}
+
+.c-officers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+/* The management group's plate: a plain sheet with the post over the name —
+   nothing like the team's hero-banner card. */
+.c-officer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem 1rem 1rem;
+  border: 1px solid var(--color-line);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 4px;
+  background-color: var(--color-surface);
+}
+
+.c-officer__face {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 4px;
+  object-fit: cover;
+  background-color: var(--color-surface-2);
+}
+
+.c-officer__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.c-officer__post {
+  align-self: flex-start;
+  padding: 0.125rem 0.5rem;
+  border-radius: 2px;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  line-height: var(--lh-12);
+}
+
+.c-officer__more {
+  margin-left: 0.25rem;
+  opacity: 0.8;
+}
+
+.c-officer__name {
+  overflow: hidden;
+  color: var(--color-fg);
+  font-size: var(--fs-20);
+  font-weight: 700;
+  line-height: var(--lh-20);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c-officer__motto {
+  overflow: hidden;
+  color: var(--color-fg-3);
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c-officer__roles {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.125rem;
+  color: var(--color-fg-2);
+}
+
+.c-officer__role {
+  display: inline-flex;
+  align-items: center;
 }

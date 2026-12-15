@@ -3,7 +3,7 @@ import { renderToString } from "vue/server-renderer"
 import { expect, test } from "vitest"
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { resolve } from "node:path"
-import { coverPlaceholder, HERO_BANNERS, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, rankEmblem, SECTION_BANNERS } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, HERO_BANNERS, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, rankEmblem, SECTION_BANNERS, sectionCarousel } from "@sjtu-ow/shared/pictures"
 import { ICONS } from "./icons"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -72,7 +72,9 @@ for (const [i, fixture] of fixtures.entries()) {
       const section = fixture.props.section as keyof typeof SECTION_BANNERS | "home"
       expected = section === "home"
         ? `<img class="c-pagehead__img" src="${HOME_KEY_ART.src}" srcset="${HOME_KEY_ART.srcset}" sizes="100vw" alt="" width="2400" height="1108" fetchpriority="high">`
-        : `<img class="c-pagehead__img" src="${SECTION_BANNERS[section]}" alt="" width="2400" height="702">`
+        // 347: a section head without an uploaded banner is the carousel of
+        // its five official hero banners.
+        : `<div class="c-stage-carousel" aria-hidden="true">${sectionCarousel(section).map((src) => `<img class="c-stage-carousel__slide" src="${src}" alt="" width="1200" height="351">`).join("")}</div>`
     }
     // 315: MeLayout waiting-letters reminder removed; strip legacy waiting prop & banner from fixture.
     let props = fixture.props

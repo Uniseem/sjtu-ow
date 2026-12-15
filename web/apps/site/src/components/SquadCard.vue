@@ -33,19 +33,6 @@ const roleLabel = computed(() => ROLE_LABEL[props.member.role] ?? "")
 // The role's own colour on the card: frame, icon and label.
 const roleClass = computed(() => `c-tm-card--${props.member.role || "none"}`)
 
-const roleIcon = computed(() => {
-  const role = props.member.role
-  if (role === "tank" || role === "damage" || role === "support") return `c-roleicon--${role}`
-  return role === "flex" ? "c-roleicon--open" : null
-})
-
-// The name is the link when the row belongs to a real member; a label that
-// only repeats the role is not worth showing twice.
-const showRole = computed(() => {
-  const label = roleLabel.value
-  return Boolean(label) && props.member.name !== label && props.member.name !== `${label}位`
-})
-
 // Portrait: custom/user uploaded avatar first, then first known hero, then
 // the site default avatar pool, then a deterministic hero placeholder.
 const face = computed(() => {
@@ -78,7 +65,8 @@ const heroes = computed(() => (props.member.heroes ?? []).slice(0, 3).map((name)
     <div class="c-tm-card__art" aria-hidden="true">
       <img :src="banner" alt="" loading="lazy" width="400" height="110">
     </div>
-    <span v-if="member.captain" class="c-tm-card__captain">队长</span>
+    <span v-if="member.captain" class="c-tm-card__badge c-tm-card__badge--captain">队长</span>
+    <span v-if="roleLabel" class="c-tm-card__badge c-tm-card__badge--role">{{ roleLabel }}</span>
     <div class="c-tm-card__portrait">
       <div class="c-tm-card__frame">
         <img class="c-tm-card__face" :src="face" alt="" loading="lazy" width="256" height="256">
@@ -87,13 +75,7 @@ const heroes = computed(() => (props.member.heroes ?? []).slice(0, 3).map((name)
     <div class="c-tm-card__plate">
       <SLink v-if="member.user_id" :to="'/members/' + member.user_id + '/'" class="c-tm-card__name c-stretch">{{ member.name }}</SLink>
       <p v-else class="c-tm-card__name" :title="member.name">{{ member.name }}</p>
-      <p v-if="showRole || member.game_id" class="c-tm-card__meta">
-        <span v-if="showRole" class="c-tm-card__role">
-          <span v-if="roleIcon" :class="['c-roleicon', roleIcon]" aria-hidden="true"></span>
-          <span>{{ roleLabel }}</span>
-        </span>
-        <span v-if="member.game_id" class="c-tm-card__id">{{ member.game_id }}</span>
-      </p>
+      <p v-if="member.game_id" class="c-tm-card__id">{{ member.game_id }}</p>
       <ul v-if="heroes.length" class="c-tm-card__heroes">
         <li v-for="hero in heroes" :key="hero.name" class="c-tm-pick">
           <img v-if="hero.avatar" class="c-tm-pick__face" :src="hero.avatar" alt="" loading="lazy" width="64" height="64">

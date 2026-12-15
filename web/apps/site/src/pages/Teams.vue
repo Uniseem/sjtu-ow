@@ -21,8 +21,6 @@ const ROLE_ORDER = ["tank", "damage", "support", "flex", "coach"] as const
 const data = inject<{ teams?: PublicSquad[] }>("page-data")
 const teams = computed(() => data?.teams ?? [])
 
-const memberTotal = computed(() => teams.value.reduce((sum, squad) => sum + (squad.roster?.length ?? 0), 0))
-
 useHead({ title: "战队 · SJTU-OW" })
 
 function roleIcon(role: string): string | null {
@@ -60,10 +58,6 @@ function roleCounts(squad: PublicSquad): { role: string; label: string; count: n
     </header>
     <div class="c-tm-arena">
       <div class="l-container c-tm-arena__inner">
-        <p v-if="teams.length" class="c-tm-arena__lede">
-          <span class="c-tm-arena__label">ROSTER</span>
-          <span>{{ teams.length }} 支战队 · {{ memberTotal }} 名队员</span>
-        </p>
         <div v-if="teams.length" class="c-tm-arena__list">
           <section
             v-for="squad in teams"

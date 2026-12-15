@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import { inject } from "vue"
+import { computed, inject } from "vue"
 import { useHead } from "@unhead/vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
-import MemberNameCard from "../components/MemberNameCard.vue"
+import MemberOfficerCard from "../components/MemberOfficerCard.vue"
+import MemberSimpleCard from "../components/MemberSimpleCard.vue"
 import { requirePageData } from "../personal"
 import type { MemberList } from "../member-domain"
 
 const data = requirePageData(inject<{ roster: MemberList }>("page-data"))
 useHead({ title: "成员 · SJTU-OW" })
+
+// 347 (the user): teams have their own page, so the wall carries two blocks
+// only — the management group, and everyone. Every other group in the back
+// office no longer gets a block of its own, and nobody is given a team post
+// they do not have.
+const officers = computed(() =>
+  data.roster.sections
+    .filter((section) => /管理/.test(section.name))
+    .flatMap((section) => section.entries.map((entry) => ({ member: entry.member, titles: entry.titles }))),
+)
+const members = computed(() => data.roster.members)
 </script>
 
 <template>
@@ -16,36 +28,31 @@ useHead({ title: "成员 · SJTU-OW" })
     <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="members" :image-id="data.roster.banner_image_id" />
       <div class="l-container">
-        <h1>成员展示</h1>
+        <h1>成员</h1>
       </div>
     </header>
-    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
-      <div class="flex flex-col gap-16">
-        <section v-for="section in data.roster.sections" :id="'group-' + section.id" :key="section.id" class="c-group scroll-mt-24" data-member-group :aria-labelledby="'group-title-' + section.id">
-          <div class="c-group__head">
-            <div class="c-group__lead">
-              <SectionHead :title="section.name" :heading-id="'group-title-' + section.id" />
-            </div>
+    <div class="l-container c-wall">
+      <section v-if="officers.length" class="c-group" aria-labelledby="officers-title">
+        <div class="c-group__head">
+          <div class="c-group__lead">
+            <SectionHead title="管理组" heading-id="officers-title" />
           </div>
-          <ul v-if="section.entries.length" class="c-namecards c-namecards--group">
-            <MemberNameCard v-for="entry in section.entries" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" size="group" />
-          </ul>
-          <p v-else class="text-fg-2">这个分组暂时没有成员。</p>
-        </section>
-        <section id="all-members" class="c-group scroll-mt-24" aria-labelledby="all-members-title">
-          <div class="c-group__head">
-            <div class="c-group__lead">
-              <div class="c-sectionhead"><h2 id="all-members-title">全部成员</h2></div>
-            </div>
+        </div>
+        <ul class="c-officers">
+          <MemberOfficerCard v-for="entry in officers" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" />
+        </ul>
+      </section>
+      <section class="c-group" aria-labelledby="all-members-title">
+        <div class="c-group__head">
+          <div class="c-group__lead">
+            <SectionHead title="全体成员" heading-id="all-members-title" />
           </div>
-          <div class="min-w-0">
-            <ul v-if="data.roster.members.length" class="c-namecards">
-              <MemberNameCard v-for="member in data.roster.members" :key="member.user_id" :member="member" />
-            </ul>
-            <p v-else class="text-fg-2">还没有成员。</p>
-          </div>
-        </section>
-      </div>
+        </div>
+        <ul v-if="members.length" class="c-members">
+          <MemberSimpleCard v-for="member in members" :key="member.user_id" :member="member" />
+        </ul>
+        <p v-else class="text-fg-2">还没有成员。</p>
+      </section>
     </div>
   </main>
 </template>
