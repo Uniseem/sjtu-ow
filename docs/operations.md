@@ -8,7 +8,16 @@
 
 ## 正式站新栈运行入口
 
-**2026-11-09 入口核对**：正式站已于10月迁到机器管理仓库记录的BeroHost-DE，不再是下文历史Contabo地址。当前项目仍为`sjtu-ow-next`、代码目录`/srv/sjtu-ow`；实际Compose来源为`/etc/contabo-apps/sjtu-ow-next.compose.json`，与私有机器管理仓库的对应配置一致。各服务通过该JSON的`env_file`读取权限600的私有环境文件；代码目录中的`.env.next`与`deploy/docker-compose.next-vps.yml`保留作301历史，不覆盖当前配置。
+**2026-12-16（358）迁入 RackNerd 与国内外分流**：正式站已于 2026-12-16 迁至 Syntrofic **RackNerd**（`racknerd`，运维与凭据见私有 `syntrofic/secret` 仓库 `services/sjtu-ow/README.md` 与 `credentials/apps/sjtu-ow/`）；BeroHost-DE 上的原 `sjtu-ow-next` 在完整备份后已逐个 `stop -t 30` 停止并设为 `restart: "no"` 冷归档保留。现行项目名仍为 `sjtu-ow-next`，部署目录 `/opt/syntrofic/sjtu-ow`（Compose 文件 `/opt/syntrofic/sjtu-ow/docker-compose.json`，挂载新样式维护页 `error_pages` 与 `Caddyfile`），四份权限 `600` 的私有环境文件位于 `/etc/syntrofic/sjtu-ow/{proxy,web,server,worker}.env`；应用仅监听宿主机回环 `127.0.0.1:22887`，由宿主机 Caddy 提供 HTTPS 回源。公网 `sjtu.ow-shanghaiuniversity.com` 经 `sjtu-ow-wesite-china-mainland-full-optimized.anylocate.cc` 灰云 CNAME 至 `sjtu-ow.syntrofic.com`，走 DNSPod 默认（国内 NetLab 回源）与境外（`portal-origin.chrono-well.top` Cloudflare for SaaS 回源）双线分流。
+
+```bash
+cd /opt/syntrofic/sjtu-ow
+docker compose -p sjtu-ow-next -f /opt/syntrofic/sjtu-ow/docker-compose.json --env-file /dev/null ps
+docker compose -p sjtu-ow-next -f /opt/syntrofic/sjtu-ow/docker-compose.json --env-file /dev/null exec -T server /srv/sjtuow/sjtuow reconcile
+curl --fail --silent http://127.0.0.1:22887/healthz
+```
+
+**2026-11-09 历史入口核对（BeroHost-DE，358 起已停机归档）**：正式站曾于 10 月迁到机器管理仓库记录的 BeroHost-DE，不再是下文历史 Contabo 地址。当时项目为 `sjtu-ow-next`、代码目录 `/srv/sjtu-ow`；实际 Compose 来源为 `/etc/contabo-apps/sjtu-ow-next.compose.json`，与私有机器管理仓库的对应配置一致。各服务通过该 JSON 的 `env_file` 读取权限 600 的私有环境文件；代码目录中的 `.env.next` 与 `deploy/docker-compose.next-vps.yml` 保留作 301 历史，不覆盖当前配置。
 
 当前命令显式指定项目/配置；`--env-file /dev/null`仅关闭隐式.env插值，服务指定的私有env_file仍正常读取，不能将它替换为空环境：
 
