@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest"
 import { NAV } from "./sections"
-import { consumeSeamSnapshot, seamOf, writeSeamSnapshot, type StoredSeamSnapshot } from "./seams"
+import {
+  consumeSeamSnapshot,
+  hasNightTopCurtain,
+  isViewportAtTop,
+  seamOf,
+  writeSeamSnapshot,
+  type StoredSeamSnapshot,
+} from "./seams"
 import { render } from "./entry-server"
 
 function memoryStorage() {
@@ -16,14 +23,17 @@ function memoryStorage() {
   }
 }
 
-describe("route diagonal seams (352)", () => {
-  test("adjacent main navigation sections strictly alternate diagonal direction", () => {
+describe("route diagonal seams & top-of-page continuous morph (352/353)", () => {
+  test("adjacent main navigation sections strictly alternate direction and shift seam colour", () => {
     const sections = NAV.filter((item) => item.to !== "/")
     expect(sections.length).toBeGreaterThanOrEqual(4)
     const specs = sections.map((item) => seamOf(item.to))
 
     for (const spec of specs) {
       expect(spec.dir === "a" || spec.dir === "b").toBe(true)
+      expect(spec.seamColor).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(spec.glintColor).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(spec.surfaceColor).toMatch(/^#[0-9a-f]{6}$/i)
       if (spec.dir === "a") {
         expect(spec.leftRem).toBeGreaterThan(0)
         expect(spec.rightRem).toBe(0)
@@ -35,6 +45,7 @@ describe("route diagonal seams (352)", () => {
 
     for (let i = 1; i < specs.length; i += 1) {
       expect(specs[i]!.dir, `${sections[i - 1]!.to} -> ${sections[i]!.to}`).not.toBe(specs[i - 1]!.dir)
+      expect(specs[i]!.seamColor, `${sections[i - 1]!.to} -> ${sections[i]!.to} colour`).not.toBe(specs[i - 1]!.seamColor)
     }
   })
 
@@ -46,17 +57,21 @@ describe("route diagonal seams (352)", () => {
     expect(new Set(bHeights).size).toBe(bHeights.length)
   })
 
-  test("detail routes reverse direction relative to their parent list route", () => {
+  test("detail routes reverse direction and shift colour relative to their parent list route", () => {
     expect(seamOf("/tournaments/42/").dir).not.toBe(seamOf("/tournaments/").dir)
     expect(seamOf("/tournaments/42/signup/").dir).not.toBe(seamOf("/tournaments/42/").dir)
     expect(seamOf("/news/match-report/").dir).not.toBe(seamOf("/news/").dir)
+    expect(seamOf("/news/match-report/").seamColor).not.toBe(seamOf("/news/").seamColor)
     expect(seamOf("/members/12/").dir).not.toBe(seamOf("/members/").dir)
+    expect(seamOf("/members/12/").seamColor).not.toBe(seamOf("/members/").seamColor)
   })
 
-  test("sibling tab groups (about/terms/privacy and personal centre) alternate direction", () => {
+  test("sibling tab groups (about/terms/privacy and personal centre) alternate direction and colour", () => {
     const standardTabs = ["/about/", "/terms/", "/privacy/"].map(seamOf)
     expect(standardTabs[0]!.dir).not.toBe(standardTabs[1]!.dir)
     expect(standardTabs[1]!.dir).not.toBe(standardTabs[2]!.dir)
+    expect(standardTabs[0]!.seamColor).not.toBe(standardTabs[1]!.seamColor)
+    expect(standardTabs[1]!.seamColor).not.toBe(standardTabs[2]!.seamColor)
 
     const meTabs = ["/me/", "/me/registrations/", "/me/delete/"].map(seamOf)
     expect(meTabs[0]!.dir).not.toBe(meTabs[1]!.dir)
@@ -69,22 +84,53 @@ describe("route diagonal seams (352)", () => {
     expect(seamOf("/members/7#ranks")).toEqual(seamOf("/members/7/"))
   })
 
-  test("cross-document snapshot handoff bridges different routes but ignores refreshes and stale entries", () => {
-    const store = memoryStorage()
-    const snap: StoredSeamSnapshot = { key: "news", left: "0px", right: "52px", ts: 1_000 }
+  test("top-of-page threshold and dynamic night-top detection distinguish states accurately", () => {
+    expect(isViewportAtTop(0)).toBe(true)
+    expect(isViewportAtTop(8)).toBe(true)
+    expect(isViewportAtTop(9)).toBe(false)
+    expect(isViewportAtTop(320)).toBe(false)
 
-    // Same route (refresh or category filter): consumed and suppressed.
+    expect(
+      hasNightTopCurtain("/tournaments/", {
+        tournaments: { groups: [{ phase: "open", tournaments: [{ id: 1 }] }] },
+      }),
+    ).toBe(true)
+    expect(
+      hasNightTopCurtain("/tournaments/", {
+        tournaments: { groups: [{ phase: "finished", tournaments: [{ id: 1 }] }] },
+      }),
+    ).toBe(false)
+    expect(
+      hasNightTopCurtain("/news/", {
+        tournaments: { groups: [{ phase: "open", tournaments: [{ id: 1 }] }] },
+      }),
+    ).toBe(false)
+  })
+
+  test("cross-document snapshot handoff preserves top-morph colour/height metadata and suppresses refreshes", () => {
+    const store = memoryStorage()
+    const snap: StoredSeamSnapshot = {
+      key: "news",
+      left: "0px",
+      right: "52px",
+      seamColor: "rgb(88, 166, 255)",
+      glintColor: "rgb(212, 232, 255)",
+      surfaceColor: "rgb(237, 240, 245)",
+      atTop: true,
+      hasCurtain: true,
+      headHeight: 354,
+      ts: 1_000,
+    }
+
     writeSeamSnapshot(snap, store)
     expect(consumeSeamSnapshot("news", 1_500, store)).toBeNull()
 
-    // Different route within window: returns snapshot once and clears storage.
     writeSeamSnapshot(snap, store)
-    expect(consumeSeamSnapshot("article-detail", 2_000, store)).toEqual(snap)
-    expect(consumeSeamSnapshot("article-detail", 2_100, store)).toBeNull()
+    expect(consumeSeamSnapshot("teams", 2_000, store)).toEqual(snap)
+    expect(consumeSeamSnapshot("teams", 2_100, store)).toBeNull()
 
-    // Expired snapshot (> 12s old): ignored.
     writeSeamSnapshot(snap, store)
-    expect(consumeSeamSnapshot("article-detail", 20_000, store)).toBeNull()
+    expect(consumeSeamSnapshot("teams", 20_000, store)).toBeNull()
   })
 
   test("SSR paints the route stage seam class and foreground curtain without inline styles", async () => {

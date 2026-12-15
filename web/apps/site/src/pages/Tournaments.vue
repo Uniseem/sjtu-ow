@@ -70,7 +70,7 @@ useHead({ title: "活动 · SJTU-OW" })
       <CPagehead section="tournaments" :image-id="data.tournaments?.banner_image_id" />
       <div class="l-container"><h1>活动</h1></div>
     </header>
-    <div class="c-curtain" :class="{ 'c-curtain--flush': Boolean(featuredEvent) }">
+    <div class="c-curtain" :class="{ 'c-curtain--flush c-curtain--night-top': Boolean(featuredEvent) }">
       <section v-if="featuredEvent" class="l-stage is-night pt-2 lg:pt-4" aria-labelledby="phase-open" data-phase="open">
         <div class="l-container">
           <h2 id="phase-open" class="sr-only">报名中</h2>

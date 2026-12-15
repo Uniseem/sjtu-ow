@@ -162,6 +162,38 @@ function warmDataOnPress(event: PointerEvent): void {
   pointerPrefetches.set(target.fullPath, { exp: performance.now() + 4_000, promise })
 }
 
+function onInternalLinkClick(event: MouseEvent): void {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey
+  ) {
+    return
+  }
+  if (!(event.target instanceof Element)) return
+  const link = event.target.closest<HTMLAnchorElement>("a[href]")
+  if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self") || link.relList.contains("external")) {
+    return
+  }
+  let url: URL
+  try {
+    url = new URL(link.href, location.href)
+  } catch {
+    return
+  }
+  if (url.origin !== location.origin || /^\/(?:api|admin|accounts\/logout)(?:\/|$)/.test(url.pathname)) return
+  // Keep in-page #anchor jumps native so sticky TOC and skip-to-main work unchanged.
+  if (url.pathname === location.pathname && url.search === location.search && url.hash) return
+  const dest = url.pathname + url.search + url.hash
+  const resolved = router.resolve(dest)
+  if (!resolved.matched.length || authBlocked(resolved)) return
+  event.preventDefault()
+  void router.push(dest)
+}
+
 router.isReady().then(() => {
   // createSSRApp: this hydrates the server's DOM (main.ts).
   app.mount("#app")
@@ -170,6 +202,7 @@ router.isReady().then(() => {
   document.addEventListener("focusin", warmChunk, { passive: true })
   document.addEventListener("touchstart", warmChunk, { passive: true })
   document.addEventListener("pointerdown", warmDataOnPress, { passive: true })
+  document.addEventListener("click", onInternalLinkClick)
   const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 150))
   idle(() => {
     for (const p of ["/", "/tournaments/", "/news/", "/teams/", "/members/"]) {

@@ -8921,11 +8921,23 @@ body {
   line-height: var(--lh-16);
 }
 
-/* Reading text: the measure, the 4px rhythm, headings that step by four. */
+/* Reading text: clean 4px typographic scale; cards own the outer width,
+   and the first child inside a sheet never stacks an extra top margin on top
+   of the sheet's own padding (353). */
 .ow-front .c-prose {
-  max-width: var(--measure);
+  max-width: none;
+  margin-top: 0;
   font-size: var(--fs-16);
   line-height: var(--lh-16);
+}
+
+.ow-front .c-prose > :first-child,
+.ow-front .c-prose > :first-child > :first-child {
+  margin-top: 0;
+}
+
+.ow-front .c-prose > :last-child {
+  margin-bottom: 0;
 }
 
 .ow-front .c-prose p,
@@ -8972,9 +8984,38 @@ body {
   margin-block: var(--fs-48);
 }
 
-/* The article sheet is the measure plus its own padding. */
-.ow-front .c-reading > .c-article {
-  max-width: calc(var(--measure) + 5rem);
+/* Spacious reading sheets aligned to the page container (353). */
+.ow-front .c-reading {
+  max-width: 82rem;
+  padding-block: 2.5rem 4rem;
+}
+
+.ow-front .c-article > * {
+  max-width: none;
+}
+
+.ow-front .c-reading > .c-article,
+.ow-front .c-sheet {
+  width: 100%;
+  max-width: 60rem;
+  padding: 1.5rem 1.25rem 2rem;
+}
+
+.ow-front .c-toc--fold {
+  max-width: 60rem;
+}
+
+@media (min-width: 768px) {
+  .ow-front .c-reading > .c-article,
+  .ow-front .c-sheet {
+    padding: 2.25rem 2.75rem 2.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ow-front .c-reading {
+    padding-block: 3rem 4.5rem;
+  }
 }
 
 /* Page and section titles. */
@@ -9060,24 +9101,28 @@ body {
   line-height: var(--lh-12);
 }
 
-/* ---- Reading pages: 40-character measure, contents beside it (347) -------- */
+/* ---- Reading pages with side contents: flush wide sheet + sticky TOC (353) - */
 
 :root {
-  --measure: 40rem;
+  --measure: 54rem;
 }
 
-.ow-front .c-reading--toc {
-  grid-template-columns:
-    minmax(0, 1fr) minmax(0, calc(var(--measure) + 5rem))
-    minmax(0, 15rem) minmax(0, 1fr);
-}
+@media (min-width: 1280px) {
+  .ow-front .c-reading--toc {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    column-gap: 2rem;
+  }
 
-.ow-front .c-reading--toc > .c-article {
-  grid-column: 2;
-}
+  .ow-front .c-reading--toc > .c-article {
+    grid-column: 1;
+    max-width: none;
+  }
 
-.ow-front .c-reading--toc > .c-toc--side {
-  grid-column: 3;
+  .ow-front .c-reading--toc > .c-toc--side {
+    grid-column: 2;
+    width: 100%;
+    max-width: none;
+  }
 }
 
 /* ---- Stage head carousel: rack-focus loop with active z-index handoff (352) --
@@ -9220,6 +9265,30 @@ body {
   initial-value: 0px;
 }
 
+@property --curtain-offset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --seam-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #58a6ff;
+}
+
+@property --seam-glint-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d4e8ff;
+}
+
+@property --curtain-top-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #edf0f5;
+}
+
 :root.ow-front {
   --tactical-pattern-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath d='M28 78L116 46L116 64L28 96Z' fill='%233f588a' fill-opacity='0.05'/%3E%3Cpath d='M28 78L116 46' stroke='%233f588a' stroke-width='1.35' stroke-opacity='0.15'/%3E%3Cpath d='M204 166L286 136L286 152L204 182Z' fill='%23e07b18' fill-opacity='0.052'/%3E%3Cpath d='M204 166L286 136' stroke='%23e07b18' stroke-width='1.35' stroke-opacity='0.19'/%3E%3Cpath d='M74 288L166 254L166 271L74 305Z' fill='%23a2352f' fill-opacity='0.046'/%3E%3Cpath d='M74 288L166 254' stroke='%23a2352f' stroke-width='1.35' stroke-opacity='0.17'/%3E%3Cpath d='M242 304L324 274L324 288L242 318Z' fill='%233f588a' fill-opacity='0.042'/%3E%3Cpath d='M150 98L158 85L166 98' fill='none' stroke='%23a2352f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.2'/%3E%3Cpath d='M153 103L163 103' stroke='%23e07b18' stroke-width='1.6' stroke-linecap='round' stroke-opacity='0.22'/%3E%3Cpath d='M304 80L312 68L320 80' fill='none' stroke='%23e07b18' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.19'/%3E%3Cpath d='M44 203L52 190L60 203' fill='none' stroke='%233f588a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.18'/%3E%3Cpath d='M208 258L216 246L224 258' fill='none' stroke='%23a2352f' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.17'/%3E%3Cg stroke='%234a5d82' stroke-width='1.3' stroke-linecap='round' stroke-opacity='0.17'%3E%3Cpath d='M130 174H138M134 170V178'/%3E%3Cpath d='M290 214H298M294 210V218'/%3E%3Cpath d='M40 326H48M44 322V330'/%3E%3Cpath d='M250 48H258M254 44V52'/%3E%3Cpath d='M90 138V130H98' fill='none'/%3E%3Cpath d='M186 314V322H178' fill='none'/%3E%3C/g%3E%3C/svg%3E");
   --tactical-pattern-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath d='M30 82L122 48L122 66L30 100Z' fill='%236b96ff' fill-opacity='0.042'/%3E%3Cpath d='M30 82L122 48' stroke='%2388b0ff' stroke-width='1.25' stroke-opacity='0.15'/%3E%3Cpath d='M206 168L292 136L292 152L206 184Z' fill='%23ff9429' fill-opacity='0.038'/%3E%3Cpath d='M206 168L292 136' stroke='%23ff9c38' stroke-width='1.25' stroke-opacity='0.17'/%3E%3Cpath d='M78 290L170 256L170 272L78 306Z' fill='%23d94e45' fill-opacity='0.038'/%3E%3Cpath d='M78 290L170 256' stroke='%23e25d54' stroke-width='1.25' stroke-opacity='0.15'/%3E%3Cpath d='M150 98L158 85L166 98' fill='none' stroke='%23ff9c38' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.18'/%3E%3Cpath d='M304 80L312 68L320 80' fill='none' stroke='%2388b0ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.16'/%3E%3Cpath d='M44 203L52 190L60 203' fill='none' stroke='%2388b0ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.15'/%3E%3Cpath d='M208 258L216 246L224 258' fill='none' stroke='%23e25d54' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.16'/%3E%3Cg stroke='%239ab4e8' stroke-width='1.2' stroke-linecap='round' stroke-opacity='0.14'%3E%3Cpath d='M130 174H138M134 170V178'/%3E%3Cpath d='M290 214H298M294 210V218'/%3E%3Cpath d='M250 48H258M254 44V52'/%3E%3C/g%3E%3C/svg%3E");
@@ -9228,15 +9297,31 @@ body {
 .ow-front .c-route-stage {
   --seam-scale: 1;
   --seam-max: 4rem;
+  --curtain-offset: 0px;
   --seam-l: calc(2.25rem * var(--seam-scale));
   --seam-r: 0px;
   --footer-l: calc(var(--seam-r) * 0.75);
   --footer-r: calc(var(--seam-l) * 0.75);
+  --seam-color: #58a6ff;
+  --seam-glint-color: #d4e8ff;
+  --curtain-top-bg: #edf0f5;
   transition:
-    --seam-l 760ms cubic-bezier(0.65, 0, 0.35, 1),
-    --seam-r 760ms cubic-bezier(0.65, 0, 0.35, 1),
-    --footer-l 760ms cubic-bezier(0.65, 0, 0.35, 1),
-    --footer-r 760ms cubic-bezier(0.65, 0, 0.35, 1);
+    --seam-l 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --seam-r 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --footer-l 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --footer-r 680ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ow-front .c-route-stage.is-top-morph {
+  transition:
+    --seam-l 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --seam-r 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --footer-l 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --footer-r 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --curtain-offset 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --seam-color 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --seam-glint-color 680ms cubic-bezier(0.4, 0, 0.2, 1),
+    --curtain-top-bg 680ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (max-width: 640px) {
@@ -9251,86 +9336,141 @@ body {
   --seam-r: calc(1.75rem * var(--seam-scale));
   --footer-l: calc(2.375rem * var(--seam-scale));
   --footer-r: 0px;
+  --seam-color: #e07b18;
+  --seam-glint-color: #ffe2a8;
+  --curtain-top-bg: #151c2e;
 }
 
 .ow-front .c-route-stage--tournaments {
   --seam-l: calc(2.5rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #f59e2e;
+  --seam-glint-color: #ffe5a3;
+  --curtain-top-bg: #edf0f5;
+}
+
+.ow-front .c-route-stage--tournaments.is-curtain-night-top {
+  --curtain-top-bg: #151c2e;
 }
 
 .ow-front .c-route-stage--news {
   --seam-l: 0px;
   --seam-r: calc(3.25rem * var(--seam-scale));
+  --seam-color: #58a6ff;
+  --seam-glint-color: #d4e8ff;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--teams {
   --seam-l: calc(3.75rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #ff7a1a;
+  --seam-glint-color: #ffd294;
+  --curtain-top-bg: #0d1322;
 }
 
 .ow-front .c-route-stage--members {
   --seam-l: 0px;
   --seam-r: calc(2.25rem * var(--seam-scale));
+  --seam-color: #d64d44;
+  --seam-glint-color: #ffc4be;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--tournament-detail {
   --seam-l: 0px;
   --seam-r: calc(2.875rem * var(--seam-scale));
+  --seam-color: #f0b43a;
+  --seam-glint-color: #fff0b8;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--tournament-signup {
   --seam-l: calc(1.75rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #e07b18;
+  --seam-glint-color: #ffdca8;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--article-detail {
   --seam-l: calc(3.125rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #db5b4f;
+  --seam-glint-color: #ffd0c9;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--member-detail {
   --seam-l: calc(2rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #3fc49d;
+  --seam-glint-color: #c2fae8;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--about {
   --seam-l: 0px;
   --seam-r: calc(2rem * var(--seam-scale));
+  --seam-color: #69a1ff;
+  --seam-glint-color: #d8e8ff;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--terms {
   --seam-l: calc(2.375rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #e89638;
+  --seam-glint-color: #ffe3b3;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--privacy {
   --seam-l: 0px;
   --seam-r: calc(2.75rem * var(--seam-scale));
+  --seam-color: #d45a52;
+  --seam-glint-color: #ffcac5;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--me-profile {
   --seam-l: calc(2.125rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #5e96f2;
+  --seam-glint-color: #d4e6ff;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--me-registrations {
   --seam-l: 0px;
   --seam-r: calc(2.625rem * var(--seam-scale));
+  --seam-color: #e69535;
+  --seam-glint-color: #ffe2b0;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--me-delete {
   --seam-l: calc(2.875rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #d64d44;
+  --seam-glint-color: #ffc4be;
+  --curtain-top-bg: #edf0f5;
 }
 
 .ow-front .c-route-stage--auth {
   --seam-l: 0px;
   --seam-r: calc(2rem * var(--seam-scale));
+  --seam-color: #69a1ff;
+  --seam-glint-color: #d8e8ff;
+  --curtain-top-bg: #151c2e;
 }
 
 .ow-front .c-route-stage--page {
   --seam-l: calc(2.25rem * var(--seam-scale));
   --seam-r: 0px;
+  --seam-color: #58a6ff;
+  --seam-glint-color: #d4e8ff;
+  --curtain-top-bg: #edf0f5;
 }
 
 /* ---- Sticky stage heads & 3-layer scroll parallax ------------------------- */
@@ -9348,43 +9488,47 @@ body {
 }
 
 /* Extra bottom clearance on stage heads so the overlapping diagonal curtain
-   never crowds the head's title, tabs or rank panels at scroll 0. */
+   never crowds the head's title, tabs or rank panels at scroll 0. During a
+   top-of-page route morph (--curtain-offset = H_old - H_new), max(0px, offset)
+   extends a shorter new head down to H_old while min(0px, offset) on .c-curtain
+   pulls the curtain up onto a taller new head — keeping Y_L and Y_R 100%
+   continuous with 0px frame-0 jump (353). */
 .ow-front .c-pagehead--stage {
-  padding-bottom: calc(3.25rem + var(--seam-max));
+  padding-bottom: calc(3.25rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
 }
 
 .ow-front .c-pagehead:not(.c-pagehead--stage) {
   isolation: isolate;
-  padding-bottom: calc(2rem + var(--seam-max));
+  padding-bottom: calc(2rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
 }
 
 .ow-front .c-cover {
-  padding-bottom: calc(3.25rem + var(--seam-max));
+  padding-bottom: calc(3.25rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
 }
 
 .ow-front .c-stage:not(.c-pagehead--stage):not(.c-stage--plain) .c-stage__body {
-  padding-bottom: calc(3rem + var(--seam-max));
+  padding-bottom: calc(3rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
 }
 
 .ow-front .c-career {
-  padding-bottom: calc(2.75rem + var(--seam-max));
+  padding-bottom: calc(2.75rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
 }
 
 @media (min-width: 1024px) {
   .ow-front .c-pagehead--stage {
-    padding-bottom: calc(3.75rem + var(--seam-max));
+    padding-bottom: calc(3.75rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
   }
 
   .ow-front .c-pagehead:not(.c-pagehead--stage) {
-    padding-bottom: calc(2.5rem + var(--seam-max));
+    padding-bottom: calc(2.5rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
   }
 
   .ow-front .c-cover {
-    padding-bottom: calc(4rem + var(--seam-max));
+    padding-bottom: calc(4rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
   }
 
   .ow-front .c-stage:not(.c-stage--plain) .c-stage__body {
-    padding-bottom: calc(3.75rem + var(--seam-max));
+    padding-bottom: calc(3.75rem + var(--seam-max) + max(0px, var(--curtain-offset, 0px)));
   }
 }
 
@@ -9464,25 +9608,32 @@ body {
   isolation: isolate;
   flex: 1 0 auto;
   width: 100%;
-  margin-top: calc(-1 * var(--seam-max));
+  margin-top: calc(-1 * var(--seam-max) + min(0px, var(--curtain-offset, 0px)));
   padding-top: var(--seam-max);
-  background-color: var(--page-bg);
+  background-color: var(--curtain-top-bg);
   clip-path: polygon(0 var(--seam-l), 100% var(--seam-r), 100% 100%, 0 100%);
 }
 
 /* When the first band inside the curtain is a dark stage (Teams arena or
-   Tournaments featured event), let that band paint all the way up to the
-   diagonal cut so two dark planes meet cleanly on the glowing seam. */
+   Tournaments featured event), let that band paint through --curtain-top-bg
+   all the way up to the diagonal cut so surface colour and seam colour morph
+   continuously together (353). */
 .ow-front .c-curtain--flush {
   padding-top: 0;
 }
 
-.ow-front .c-curtain--arena {
-  background-color: #0d1322;
+.ow-front .c-curtain--night-top {
+  background-color: var(--page-bg);
+}
+
+.ow-front .c-curtain--night-top > .l-stage.is-night:first-child {
+  background-color: var(--curtain-top-bg);
+  background-image: none;
 }
 
 .ow-front .c-curtain--arena > .c-tm-arena {
   min-height: 100%;
+  background-color: transparent;
 }
 
 .ow-front .c-curtain--arena > .c-tm-arena > .c-tm-arena__inner {
@@ -9545,8 +9696,9 @@ body {
   }
 }
 
-/* Live 2px diagonal rim + travelling glint locked onto (0, --seam-l) ->
-   (100%, --seam-r), bending with the curtain edge in real time. */
+/* Live 2.5px diagonal rim + travelling glint locked onto (0, --seam-l) ->
+   (100%, --seam-r), interpolating --seam-color and --seam-glint-color in
+   OKLab space as the curtain pivots between pages (353). */
 .ow-front .c-curtain::after {
   content: "";
   position: absolute;
@@ -9557,18 +9709,18 @@ body {
   clip-path: polygon(
     0 var(--seam-l),
     100% var(--seam-r),
-    100% calc(var(--seam-r) + 2.25px),
-    0 calc(var(--seam-l) + 2.25px)
+    100% calc(var(--seam-r) + 2.5px),
+    0 calc(var(--seam-l) + 2.5px)
   );
   background-image: linear-gradient(
     100deg,
-    rgb(255 255 255 / 0.34) 0%,
-    rgb(255 255 255 / 0.34) 38%,
-    rgb(255 186 92 / 0.92) 47%,
-    rgb(255 255 255 / 1) 50%,
-    rgb(142 184 255 / 0.9) 53%,
-    rgb(255 255 255 / 0.34) 62%,
-    rgb(255 255 255 / 0.34) 100%
+    color-mix(in oklab, var(--seam-color) 74%, rgb(255 255 255 / 0.48)) 0%,
+    color-mix(in oklab, var(--seam-color) 82%, rgb(255 255 255 / 0.54)) 38%,
+    var(--seam-glint-color) 48%,
+    #ffffff 50%,
+    var(--seam-glint-color) 52%,
+    color-mix(in oklab, var(--seam-color) 82%, rgb(255 255 255 / 0.54)) 62%,
+    color-mix(in oklab, var(--seam-color) 74%, rgb(255 255 255 / 0.48)) 100%
   );
   background-size: 260% 100%;
   animation: c-seam-glint 7.5s linear infinite;
@@ -9691,13 +9843,13 @@ body {
   );
   background-image: linear-gradient(
     100deg,
-    rgb(255 255 255 / 0.24) 0%,
-    rgb(255 255 255 / 0.24) 38%,
-    rgb(255 186 92 / 0.78) 47%,
-    rgb(255 255 255 / 0.92) 50%,
-    rgb(142 184 255 / 0.78) 53%,
-    rgb(255 255 255 / 0.24) 62%,
-    rgb(255 255 255 / 0.24) 100%
+    color-mix(in oklab, var(--seam-color) 60%, rgb(255 255 255 / 0.3)) 0%,
+    color-mix(in oklab, var(--seam-color) 68%, rgb(255 255 255 / 0.36)) 38%,
+    var(--seam-glint-color) 48%,
+    rgb(255 255 255 / 0.95) 50%,
+    var(--seam-glint-color) 52%,
+    color-mix(in oklab, var(--seam-color) 68%, rgb(255 255 255 / 0.36)) 62%,
+    color-mix(in oklab, var(--seam-color) 60%, rgb(255 255 255 / 0.3)) 100%
   );
   background-size: 260% 100%;
   animation: c-seam-glint 9s linear infinite reverse;
