@@ -39,6 +39,7 @@ curl --fail --silent http://127.0.0.1:22887/healthz
   已存在时不覆盖；换新加 `-rotate`（旧密钥随文件变化立即失效）。
 - 使用：`Authorization: Bearer <管理密钥>` 调用 `/api/...` 管理接口，或连 MCP `https://<站点>/api/mcp`（管理密钥能看到并调用全部管理工具），身份为系统账号「站务」（首次使用时创建，不能登录、不在成员页）。
 - 个人 API 密钥（`owk_…`）由每个人在后台「API 密钥」页生成、撤销，权限等于本人登录；账号停用或注销时自动作废。
+- **全新数据库**（新装或整库清空后）：`migrate`（服务启动时也会跑）→ `bootstrap`（336：补「新闻」栏目、公告/战报/攻略/暴雪官方四个分类、关于/协议/隐私三页空正文，可重复执行）→ `admin-key`。三页正文与栏目介绍之后用管理密钥经 MCP（`patch_admin_pages_id` → `post_admin_pages_id_publish`、`patch_admin_news_intro` → `post_admin_news_intro_publish`）填写。
 
 ## 测试机
 

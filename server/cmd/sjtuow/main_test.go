@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
+	"github.com/Uniseem/sjtu-ow/server/internal/content"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/clock"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
 
@@ -108,5 +110,39 @@ func TestBackupRestoreReconcileSuperuserAndPrune(t *testing.T) {
 	}
 	if b, err := os.ReadFile(filepath.Join(restoreDir, "media", "sample.txt")); err != nil || string(b) != "hello" {
 		t.Fatalf("restored media=%q err=%v", string(b), err)
+	}
+}
+
+// 336: a fresh database gets the empty skeleton (news column, four open
+// categories, about/terms/privacy with empty bodies); a second run adds
+// nothing; the public pages answer instead of 404.
+func TestBootstrapMakesTheEmptySkeletonOnce(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "fresh.sqlite3"), db.WithWatchdog(10*time.Second, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := db.Migrate(context.Background(), d); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 15, 8, 0, 0, 0, time.UTC)
+	if n, err := Bootstrap(context.Background(), d, now); err != nil || n != 12 {
+		t.Fatalf("first run adds 4 pages, their 4 bodies and 4 categories: %d %v", n, err)
+	}
+	if n, err := Bootstrap(context.Background(), d, now); err != nil || n != 0 {
+		t.Fatalf("second run adds nothing: %d %v", n, err)
+	}
+	var cats, open, bodies, users int
+	_ = d.ReadPool().QueryRow(`SELECT COUNT(*), SUM(allow_submission) FROM article_categories`).Scan(&cats, &open)
+	_ = d.ReadPool().QueryRow(`SELECT COUNT(*) FROM site_pages WHERE body_md=''`).Scan(&bodies)
+	_ = d.ReadPool().QueryRow(`SELECT COUNT(*) FROM users`).Scan(&users)
+	if cats != 4 || open != 4 || bodies != 3 || users != 0 {
+		t.Fatalf("categories=%d open=%d empty bodies=%d users=%d", cats, open, bodies, users)
+	}
+	svc := content.NewService(content.NewStore(d), "https://sjtu.example")
+	ctx := &app.Ctx{Context: context.Background(), Clock: clock.Fixed(now)}
+	news, err := svc.NewsPage(ctx, content.NewsListIn{})
+	if err != nil || len(news.Categories) != 4 {
+		t.Fatalf("the news page answers with the four categories: %+v %v", news, err)
 	}
 }

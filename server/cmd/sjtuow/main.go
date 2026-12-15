@@ -109,10 +109,10 @@ func loadConfig(getenv func(string) string) (*Config, error) {
 func main() {
 	cmds := map[string]func() error{
 		"migrate": runMigrate, "serve": runServe, "worker": runWorker, "apigen": runApigen, "verify-email": runVerifyEmail,
-		"backup": runBackup, "restore": runRestore, "admin-key": runAdminKey, "reconcile": runReconcile, "seed": runSeed, "session": runSession,
+		"backup": runBackup, "restore": runRestore, "admin-key": runAdminKey, "bootstrap": runBootstrap, "reconcile": runReconcile, "seed": runSeed, "session": runSession,
 	}
 	if len(os.Args) < 2 || cmds[os.Args[1]] == nil {
-		fmt.Fprintln(os.Stderr, "用法：sjtuow <migrate|serve|worker|apigen|verify-email|backup|restore|admin-key|reconcile|seed|session>")
+		fmt.Fprintln(os.Stderr, "用法：sjtuow <migrate|serve|worker|apigen|verify-email|backup|restore|admin-key|bootstrap|reconcile|seed|session>")
 		os.Exit(2)
 	}
 	if err := cmds[os.Args[1]](); err != nil {
@@ -363,6 +363,54 @@ func runAdminKey() error {
 	}
 	fmt.Printf("管理密钥已写入 %s（权限 600）。只显示这一次：\n%s\n用法：Authorization: Bearer <管理密钥>\n", path, key)
 	return nil
+}
+
+// bootstrap gives a fresh database the skeleton the site needs (336): the
+// news column, the four news categories and the about/terms/privacy pages
+// with empty bodies, to be filled with the admin key. It only adds what is
+// missing, so running it again changes nothing.
+func runBootstrap() error {
+	return withDB(func(_ *Config, d *db.DB) error {
+		added, err := Bootstrap(context.Background(), d, time.Now().UTC())
+		if err == nil {
+			fmt.Printf("骨架就绪：新增 %d 项（已有的不动）。\n", added)
+		}
+		return err
+	})
+}
+
+// Bootstrap is runBootstrap's work, returning how many rows it added.
+func Bootstrap(ctx context.Context, d *db.DB, now time.Time) (int64, error) {
+	ts := db.FormatUTC(now)
+	var added int64
+	err := d.WriteTx(ctx, func(c context.Context, tx *db.Tx) error {
+		run := func(q string, args ...any) error {
+			res, err := tx.ExecContext(c, q, args...)
+			if err == nil {
+				var n int64
+				n, err = res.RowsAffected()
+				added += n
+			}
+			return err
+		}
+		pages := []struct{ kind, slug, title string }{{"news_index", "news", "新闻"}, {"site_page", "about", "关于我们"}, {"site_page", "terms", "用户协议"}, {"site_page", "privacy", "隐私政策"}}
+		for _, p := range pages {
+			if err := run(`INSERT INTO pages (kind,slug,title,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (?,?,?,1,1,1,?,?,?,?) ON CONFLICT(kind,slug) DO NOTHING`, p.kind, p.slug, p.title, ts, ts, ts, ts); err != nil {
+				return err
+			}
+			body := api.If(p.kind == "news_index", `INSERT INTO news_index (page_id,intro) SELECT id,'' FROM pages WHERE kind=? AND slug=? ON CONFLICT(page_id) DO NOTHING`, `INSERT INTO site_pages (page_id) SELECT id FROM pages WHERE kind=? AND slug=? ON CONFLICT(page_id) DO NOTHING`)
+			if err := run(body, p.kind, p.slug); err != nil {
+				return err
+			}
+		}
+		for i, cat := range [][2]string{{"公告", "notice"}, {"战报", "reports"}, {"攻略", "guides"}, {"暴雪官方", "blizzard"}} {
+			if err := run(`INSERT INTO article_categories (name,slug,sort_order,allow_submission,created_at,updated_at) VALUES (?,?,?,1,?,?) ON CONFLICT DO NOTHING`, cat[0], cat[1], i+1, ts, ts); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return added, err
 }
 func runReconcile() error {
 	return withDB(func(_ *Config, d *db.DB) error {
