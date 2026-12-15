@@ -162,7 +162,7 @@ export class Autosave<T extends object> {
     if (!this.running && !this.flight) {
       this.state = "idle"
       this.message = "尚未保存"
-      this.schedule(kind === "choice" ? (this.options.choiceDelay ?? 60) : (this.options.textDelay ?? 800))
+      this.schedule(kind === "choice" ? (this.options.choiceDelay ?? 700) : (this.options.textDelay ?? 700))
     }
     this.notify()
   }

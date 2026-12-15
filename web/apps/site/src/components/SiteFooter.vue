@@ -3,11 +3,17 @@ import { useViewer } from "../viewer"
 import { shanghaiYear } from "@sjtu-ow/shared/time"
 import { runsAdmin } from "@sjtu-ow/shared/navigation"
 import BrandMark from "./BrandMark.vue"
+import { OPEN_COOKIE_SETTINGS_EVENT } from "./CookieConsent.vue"
 
 // The footer (design-next 325): the brand, the link columns (the account
 // column follows the viewer), and the base row with the site's standing
 // and the game art's owner (THIRD_PARTY_NOTICES).
 const viewer = useViewer()
+function openCookieSettings(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(OPEN_COOKIE_SETTINGS_EVENT))
+  }
+}
 </script>
 <template>
   <footer class="c-footer">
@@ -44,6 +50,7 @@ const viewer = useViewer()
             <a href="/about/">关于我们</a>
             <a href="/terms/">用户协议</a>
             <a href="/privacy/">隐私政策</a>
+            <button type="button" class="c-footer__cookie-btn" @click="openCookieSettings">Cookie 设置</button>
           </nav>
         </div>
       </div>

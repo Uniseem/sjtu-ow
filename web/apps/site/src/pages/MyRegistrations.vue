@@ -77,7 +77,7 @@ useHead({ title: "我的报名与账号 · SJTU-OW", meta: [{ name: "robots", co
 <template>
   <PersonalSessionLayout title="我的报名与账号" current="/me/registrations/" :user="data.user">
     <p v-if="notice" class="text-sm text-fg-2" role="status">{{ notice }}</p>
-    <section v-if="registrations.individual_signups?.length" aria-labelledby="me-individual">
+    <section v-if="registrations.individual_signups?.length" class="c-me-card" aria-labelledby="me-individual">
       <SectionHead title="已报名活动" heading-id="me-individual" />
       <table class="c-table c-table--stack">
         <thead>
@@ -87,7 +87,7 @@ useHead({ title: "我的报名与账号 · SJTU-OW", meta: [{ name: "robots", co
           <tr v-for="signup in registrations.individual_signups" :key="signup.id">
             <td data-label="活动"><a :href="'/tournaments/' + signup.tournament_id + '/'" class="font-semibold hover:text-primary-text">{{ signup.title }}</a></td>
             <td data-label="活动时间" class="font-numeric" data-starts>{{ signup.starts_label }}</td>
-            <td data-label="游戏 ID" class="font-code">{{ signup.battletag ?? '游戏 ID 已删除' }}</td>
+            <td data-label="游戏 ID" class="font-code">{{ signup.battletag ?? (signup.game_account_id ? '游戏 ID 已删除' : '凭联系方式报名') }}</td>
             <td data-label="位置"><CRoleIcon :tank="signup.role_tank" :damage="signup.role_damage" :support="signup.role_support" /></td>
             <td data-label="状态"><CStatus :kind="signupStatus(signup).kind" :label="signupStatus(signup).label" /></td>
             <td data-label="操作" class="is-num">
@@ -102,7 +102,7 @@ useHead({ title: "我的报名与账号 · SJTU-OW", meta: [{ name: "robots", co
     </section>
     <CEmpty v-else title="还没有报名活动" action-url="/tournaments/" action-label="查看活动" />
 
-    <section id="account" class="scroll-mt-24" aria-labelledby="me-account">
+    <section id="account" class="c-me-card scroll-mt-24" aria-labelledby="me-account">
       <SectionHead title="账号与安全" heading-id="me-account" />
       <ul class="c-rows max-w-3xl">
         <li v-if="!data.social" class="c-row c-row--plain">
@@ -110,13 +110,6 @@ useHead({ title: "我的报名与账号 · SJTU-OW", meta: [{ name: "robots", co
             <h3 class="c-row__title">密码</h3>
           </div>
           <a href="/accounts/password/change/" class="c-btn c-btn--secondary">修改密码</a>
-        </li>
-        <li class="c-row c-row--plain">
-          <div class="c-row__main">
-            <h3 class="c-row__title">邮箱</h3>
-            <p class="c-row__text">{{ data.social ? "用于接收网站通知。" : "用于登录和接收验证码，只有你自己和超级管理员能看到。" }}</p>
-          </div>
-          <a href="/accounts/email/" class="c-btn c-btn--secondary">修改邮箱</a>
         </li>
         <li class="c-row c-row--plain">
           <div class="c-row__main">

@@ -1,4 +1,5 @@
 import { rankTiers, validRankScore } from "@sjtu-ow/shared/rank"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import type { LoadCtx } from "./router"
 import { httpError } from "./router"
 import { useViewer } from "./viewer"
@@ -61,6 +62,7 @@ export function usePersonalUser(profile: PersonalProfile): AvatarPerson {
     is_active: true,
     avatar_image_id: profile.avatar_image_id,
     default_avatar_image_id: profile.default_avatar_image_id,
+    default_avatar_url: typeof profile.id === "number" && Number.isFinite(profile.id) ? heroAvatarPlaceholder(profile.id) : undefined,
     // Session nickname is deliberately not used to reset a local form.
     avatar_url: avatarURL(viewer.user),
   }

@@ -5,6 +5,7 @@ import type { GameAccount } from "../pending-api"
 import { patchPersonalGameAccount, validVersion } from "../pending-api"
 import { gameValues, readGameEditCurrent } from "../personal"
 import { useApi } from "../api"
+import { toast } from "../toasts"
 import { useAutosave } from "../use-autosave"
 
 const props = defineProps<{ account: GameAccount }>()
@@ -16,6 +17,7 @@ const save = useAutosave({
   available: () => validVersion(props.account.version),
   readCurrent: readGameEditCurrent,
   transport: (body, key, signal) => patchPersonalGameAccount(api, props.account.id, body, { key, signal, unauthorized: "throw" }),
+  onSaved: () => toast("游戏 ID 与段位已自动保存", "success", "autosave"),
 })
 
 async function done(): Promise<void> {

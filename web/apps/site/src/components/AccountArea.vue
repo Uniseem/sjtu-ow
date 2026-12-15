@@ -1,20 +1,34 @@
 <script setup lang="ts">
-import { initial } from "../initial"
+import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import { runsAdmin } from "@sjtu-ow/shared/navigation"
 import { computed } from "vue"
 import { useViewer } from "../viewer"
 import CIcon from "./CIcon.vue"
 
-// The masthead's account area: 登录/注册 for visitors, the member's own
-// menu once signed in. The avatar is the initial on the base
-// disk for now; real pictures come with the avatar API (M3).
 const viewer = useViewer()
-const user = computed(() => viewer.user)
+const user = computed(() => {
+  const u = viewer.user
+  return u && typeof u.nickname === "string" && u.nickname ? u : null
+})
+const avatarPerson = computed(() => {
+  const u = user.value
+  if (!u) return { nickname: "" }
+  const id = typeof u.id === "number" && Number.isFinite(u.id) ? u.id : undefined
+  return {
+    id,
+    nickname: u.nickname,
+    is_active: true,
+    avatar_image_id: typeof u.avatar_image_id === "number" ? u.avatar_image_id : undefined,
+    default_avatar_image_id: typeof u.default_avatar_image_id === "number" ? u.default_avatar_image_id : undefined,
+    default_avatar_url: id !== undefined ? heroAvatarPlaceholder(id) : undefined,
+  }
+})
 </script>
 <template>
   <details v-if="user" class="c-menu">
     <summary :aria-label="`账号菜单：${user.nickname}`">
-      <span class="c-avatar c-avatar--sm" aria-hidden="true">{{ initial(user.nickname) }}</span>
+      <CAvatar :person="avatarPerson" size="sm" plain />
       <span class="hidden max-w-[8rem] truncate sm:inline">{{ user.nickname }}</span>
       <CIcon name="chevron-down" class="size-4 text-fg-2" />
     </summary>

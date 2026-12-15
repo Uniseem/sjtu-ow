@@ -60,7 +60,7 @@ async function continueSocial(event: SubmitEvent) {
     </div>
     <label class="c-check c-auth__social-agree">
       <input type="checkbox" name="agree" value="yes" required>
-      <span>我同意<a href="/terms/" class="c-link" target="_blank" rel="noopener">用户协议</a>及<a href="/privacy/" class="c-link" target="_blank" rel="noopener">隐私政策</a>，并同意将账号信息存储在境外服务器。</span>
+      <span>我已阅读并同意<a href="/terms/" class="c-link" target="_blank" rel="noopener">用户协议</a>及<a href="/privacy/" class="c-link" target="_blank" rel="noopener">隐私政策</a>。</span>
     </label>
   </form>
 </template>

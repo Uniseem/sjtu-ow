@@ -47,6 +47,7 @@ export const ICONS: Record<string, string[]> = {
   eye: ["M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"],
   logout: ["M10 4H4v16h6M15 8l4 4-4 4M19 12H9"],
   download: ["M12 4v11M7 10l5 5 5-5M4 20h16"],
+  upload: ["M12 15V4M7 9l5-5 5 5M4 20h16"],
   external: ["M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"],
   copy: ["M8 8h12v12H8zM16 8V4H4v12h4"],
   settings: ["M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6"],

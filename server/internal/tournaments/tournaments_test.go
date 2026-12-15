@@ -234,6 +234,34 @@ func TestActivityLifecycleSignupPrivacyAndReminders(t *testing.T) {
 	if err := e.svc.CancelIndividual(memCtx, draft.ID); err != nil {
 		t.Fatalf("CancelIndividual: %v", err)
 	}
+
+	// 359: 验证「至少一个含 #数字 后缀的完整游戏 ID 或至少一种联系方式」报名规则
+	s := t0.Format(time.RFC3339)
+	// 情况 A：仅有不含 # 后缀的 ID 且无联系方式 → 拒绝报名
+	e.exec(`INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,created_at,updated_at) VALUES (101,'u101@sjtu.example','u101@sjtu.example','h','半ID无联',1,?,?,?,1,?,?)`, s, s, s, s, s)
+	e.exec(`INSERT INTO game_accounts (id,user_id,battletag,battletag_norm,ranks_updated_at,created_at,updated_at) VALUES (1010,101,'OnlyName','onlyname',?,?,?)`, s, s, s)
+	if f101, err := e.svc.GetIndividualForm(e.ctxFor(101, t0), draft.ID); err != nil || f101.CanSubmit {
+		t.Fatalf("仅有无后缀 ID 且无联系方式不应可报名: %+v %v", f101, err)
+	}
+	if _, err := e.svc.SignUpIndividual(e.ctxFor(101, t0), SignupInput{TournamentID: draft.ID, GameAccountID: 1010, Roles: []string{"tank"}}); err == nil {
+		t.Fatal("仅有无后缀 ID 且无联系方式报名应被拒绝")
+	}
+	// 情况 B：有含 #数字 后缀的完整 ID 但无任何联系方式 → 允许直接报名
+	e.exec(`INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,created_at,updated_at) VALUES (102,'u102@sjtu.example','u102@sjtu.example','h','全ID无联',1,?,?,?,1,?,?)`, s, s, s, s, s)
+	e.exec(`INSERT INTO game_accounts (id,user_id,battletag,battletag_norm,ranks_updated_at,created_at,updated_at) VALUES (1020,102,'FullTag#5678','fulltag#5678',?,?,?)`, s, s, s)
+	if sg102, err := e.svc.SignUpIndividual(e.ctxFor(102, t0), SignupInput{TournamentID: draft.ID, GameAccountID: 1020, Roles: []string{"damage"}}); err != nil || sg102.GameAccountID == nil || *sg102.GameAccountID != 1020 {
+		t.Fatalf("有完整 ID 无联系方式应可报名: %+v %v", sg102, err)
+	}
+	// 情况 C：无任何游戏 ID 但有联系方式 → 允许不传 game_account_id 直接报名
+	e.exec(`INSERT INTO users (id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,is_active,created_at,updated_at) VALUES (103,'u103@sjtu.example','u103@sjtu.example','h','无ID有联',1,?,?,?,1,?,?)`, s, s, s, s, s)
+	e.exec(`INSERT INTO contacts (user_id,type,value,created_at,updated_at) VALUES (103,'qq','87654321',?,?)`, s, s)
+	if f103, err := e.svc.GetIndividualForm(e.ctxFor(103, t0), draft.ID); err != nil || !f103.CanSubmit {
+		t.Fatalf("有联系方式无游戏 ID 应可报名: %+v %v", f103, err)
+	}
+	if sg103, err := e.svc.SignUpIndividual(e.ctxFor(103, t0), SignupInput{TournamentID: draft.ID, GameAccountID: 0, Roles: []string{"support"}}); err != nil || sg103.GameAccountID != nil {
+		t.Fatalf("仅凭联系方式报名应成功且 GameAccountID 为 nil: %+v %v", sg103, err)
+	}
+
 	if _, err := e.svc.Finish(adminCtx, draft.ID); err != nil {
 		t.Fatalf("Finish: %v", err)
 	}

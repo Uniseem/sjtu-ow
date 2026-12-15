@@ -140,6 +140,33 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toMatch(/\sstyle=/)
   })
 
+  test("filled public ranks always appear on the name card even when not checked in usual positions (359)", async () => {
+    const card = makeMemberCard({
+      main_role: "support",
+      roles: ["support"],
+      ranks: {
+        tank: { score: 43, label: "翡翠 3", is_expired: false },
+        damage: { score: 41, label: "翡翠 5", is_expired: false },
+        support: { score: 45, label: "翡翠 1", is_expired: false },
+      },
+    })
+    const roster: GetApiMembersOut = {
+      banner_image_id: null,
+      sections: [],
+      members: [card],
+      total: 1,
+      role: "",
+      filtering: false,
+    }
+    const res = await renderPath("/members/", { "/api/members": roster })
+    expect(res.status).toBe(200)
+    const html = mainOf(res.body)
+    expect(html).toContain("c-roleicon--tank")
+    expect(html).toContain("c-roleicon--damage")
+    expect(html).toContain("c-roleicon--support")
+    expect(html.match(/src="\/assets\/ow\/ranks\/emerald\.webp"/g)).toHaveLength(3)
+  })
+
   test("three-role (flex) member card shows only the normal three positions without a leading open-queue icon (356)", async () => {
     const flexMember = makeMemberCard({
       user_id: 45,

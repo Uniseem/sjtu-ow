@@ -79,16 +79,26 @@ func TestProfileGameAccountsContactsAndVersionedPatches(t *testing.T) {
 	var ga1 GameAccountResult
 	_ = json.Unmarshal(g1Rec.Body.Bytes(), &ga1)
 
+	// 359: incomplete battletag (no #digits) without contact is not yet signup-ready
+	profIncomplete := e.call("GET", "/api/me/profile", nil, cookie)
+	if profIncomplete.Code != http.StatusOK || !strings.Contains(profIncomplete.Body.String(), `"is_complete":false`) || !strings.Contains(profIncomplete.Body.String(), `"游戏 ID 或联系方式"`) {
+		t.Fatalf("expected incomplete profile when battletag lacks # suffix and no contact: %d %s", profIncomplete.Code, profIncomplete.Body.String())
+	}
+
 	if dup := e.call("POST", "/api/me/game-accounts", AddGameAccountInput{Battletag: "genjionly"}, otherCookie); dup.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("expected duplicate battletag rejection, got %d", dup.Code)
 	}
-	// Explicit null clears rank_tank, while rank_damage is set to Emerald
+	// Explicit null clears rank_tank, while rank_damage is set to Emerald; adding #1234 completes profile EVEN WITHOUT contacts!
 	gp := e.call("PATCH", "/api/me/game-accounts/1", map[string]any{
 		"base_version": ga1.Version,
 		"changes":      map[string]any{"battletag": "Genji#1234", "rank_tank": nil, "rank_damage": emScore},
 	}, cookie)
 	if gp.Code != http.StatusOK || !strings.Contains(gp.Body.String(), `"翡翠 3"`) || !strings.Contains(gp.Body.String(), `"tank_label":"未定级"`) {
 		t.Fatalf("game patch null/emerald semantics failed: %d %s", gp.Code, gp.Body.String())
+	}
+	profCompleteNoContact := e.call("GET", "/api/me/profile", nil, cookie)
+	if profCompleteNoContact.Code != http.StatusOK || !strings.Contains(profCompleteNoContact.Body.String(), `"is_complete":true`) || !strings.Contains(profCompleteNoContact.Body.String(), `"profile_gaps":[]`) {
+		t.Fatalf("expected complete profile with #1234 battletag even with zero contacts (359): %d %s", profCompleteNoContact.Code, profCompleteNoContact.Body.String())
 	}
 	// Non-owner gets 404
 	if nonOwner := e.call("PATCH", "/api/me/game-accounts/1", map[string]any{"base_version": 2, "changes": map[string]any{"battletag": "Steal"}}, otherCookie); nonOwner.Code != http.StatusNotFound {

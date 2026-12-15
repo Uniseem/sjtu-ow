@@ -1690,7 +1690,7 @@ export interface PostApiAuthRegisterIn {
   confirm_password: string;
   is_sjtu: boolean | null;
   agree_terms: boolean;
-  agree_cross_border: boolean;
+  agree_cross_border?: boolean;
 }
 
 export interface PostApiAuthRegisterOut {
@@ -1834,7 +1834,7 @@ export function postApiMeGameAccounts(r: Requester, body: PostApiMeGameAccountsI
 }
 
 export interface PostApiTournamentsIdSignupIn {
-  game_account_id: number;
+  game_account_id?: number;
   roles: string[];
 }
 

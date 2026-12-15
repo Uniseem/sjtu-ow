@@ -62,10 +62,11 @@ test("confirmation carries its email in SSR and missing context goes to login", 
   expect(result.body).toContain('autocomplete="one-time-code"')
   expect(result.body).toContain('name="action" value="resend"')
 })
-test("registration consents stay separate and affiliation has no default", async () => {
+test("registration requires terms consent without separate overseas storage checkbox and affiliation has no default (359)", async () => {
   const result = await page("/accounts/signup/")
   expect(result.body).toContain('name="agreed_terms"')
-  expect(result.body).toContain('name="agreed_cross_border"')
+  expect(result.body).not.toContain('name="agreed_cross_border"')
+  expect(result.body).not.toContain("境外服务器")
   expect(result.body).not.toMatch(/type="radio"[^>]*checked/)
   expect(result.body).toContain('rel="noopener"')
 })
@@ -144,7 +145,8 @@ test("social_login mode renders two-column WeChat/Google/GitHub + Email on both 
   expect(signupRes.body).toContain('action="/accounts/signup/"')
   expect(signupRes.body).toContain('name="nickname"')
   expect(signupRes.body).toContain('name="agreed_terms"')
-  expect(signupRes.body).toContain('name="agreed_cross_border"')
+  expect(signupRes.body).not.toContain('name="agreed_cross_border"')
+  expect(signupRes.body).not.toContain("境外服务器")
   expect(signupRes.body.indexOf("c-auth__col--social")).toBeLessThan(signupRes.body.indexOf("c-auth__col--email"))
 
   // Email+password user can still access password change & password reauth even when site.social_login is true

@@ -93,7 +93,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
           </div>
         </div>
         <dl class="c-career__ranks" data-member-facts>
-          <div v-for="role in career" :key="role.code" :class="['c-career__rank', { 'is-chosen': role.chosen, 'is-main': role.main }]">
+          <div v-for="role in career" :key="role.code" :class="['c-career__rank', { 'is-chosen': role.chosen || Boolean(role.label_rank), 'is-main': role.main }]">
             <dt><span :class="['c-roleicon', `c-roleicon--${role.code}`]" aria-hidden="true"></span>{{ role.label }}<span v-if="role.main" class="c-career__main">主位置</span></dt>
             <dd><CRankEmblem :label="role.label_rank" :stale="role.stale" large /></dd>
           </div>

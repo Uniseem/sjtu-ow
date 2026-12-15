@@ -131,3 +131,20 @@ test("receipt parser rejects legacy success, invalid values and contradictory er
     { version: 4, saved: ["show_rank"], values: { show_rank: "true" } },
   ]) expect(() => readSaveReceipt(receipt, initial, validator)).toThrow()
 })
+
+test("autosave waits 0.7s (700ms) of inactivity before automatically flushing (359)", async () => {
+  vi.useFakeTimers()
+  const transport = vi.fn<SaveTransport<typeof initial>>(async () => ({ version: 4, saved: ["motto"] }))
+  const save = setup(transport)
+  save.set("motto", "第一字", "text")
+  await vi.advanceTimersByTimeAsync(500)
+  expect(transport).not.toHaveBeenCalled()
+  // Continued editing resets the 700ms inactivity timer
+  save.set("motto", "第一字续写", "text")
+  await vi.advanceTimersByTimeAsync(690)
+  expect(transport).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(20)
+  expect(transport).toHaveBeenCalledTimes(1)
+  expect(save.snapshot().state).toBe("saved")
+  save.dispose()
+})

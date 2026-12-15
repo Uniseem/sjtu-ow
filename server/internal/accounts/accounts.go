@@ -223,7 +223,7 @@ type (
 		ConfirmPassword  string `json:"confirm_password"`
 		IsSJTU           *bool  `json:"is_sjtu"`
 		AgreeTerms       bool   `json:"agree_terms"`
-		AgreeCrossBorder bool   `json:"agree_cross_border"`
+		AgreeCrossBorder bool   `json:"agree_cross_border,omitempty"`
 	}
 	ResetPasswordInput struct {
 		Email string `json:"email"`
@@ -429,7 +429,7 @@ func NormalizeEmail(s string) string     { return strings.ToLower(strings.TrimSp
 func NormalizeBattletag(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
 func IsValidContactType(t string) bool   { _, ok := AllContactTypes[t]; return ok }
 func IsValidFeature(f app.Feature) bool  { _, ok := allFeatures[f]; return ok }
-func IsProfileComplete(g, c int) bool    { return g >= 1 && c >= 1 }
+func IsProfileComplete(g, c int) bool    { return g >= 1 || c >= 1 }
 func CapsForRole(role string) []app.Cap  { return append([]app.Cap(nil), roleCaps[role]...) }
 func ValidRankScore(score int) bool      { return score >= 0 && score <= emeraldEnd }
 func validRole(role string) bool         { _, ok := RoleLabels[role]; return ok }
@@ -575,6 +575,15 @@ func ValidateBattletag(tag string) error {
 		return c.Err
 	}
 	return nil
+}
+func IsCompleteBattletag(tag string) bool {
+	tag = strings.TrimSpace(tag)
+	if ValidateBattletag(tag) != nil {
+		return false
+	}
+	_, digits, hasHash := strings.Cut(tag, "#")
+	digits = strings.TrimSpace(digits)
+	return hasHash && len(digits) >= 1 && len(digits) <= 8 && allDigits(digits)
 }
 func ValidateContact(cType, value string) error {
 	t := strings.TrimSpace(value)
@@ -948,7 +957,7 @@ func (s *Service) oidcAccount(ctx context.Context, issuer, subject string, claim
 		}
 		now := s.clock.Now().UTC()
 		var err error
-		if id, err = insertUser(ctx, tx, &User{Email: email, EmailNorm: NormalizeEmail(email), PasswordHash: "!", Nickname: nick, IsActive: true, EmailVerifiedAt: &now, AgreedTermsAt: now, AgreedCrossBorderAt: now, CreatedAt: now, UpdatedAt: now}); err != nil {
+		if id, err = insertUser(ctx, tx, &User{Email: email, EmailNorm: NormalizeEmail(email), PasswordHash: "!", Nickname: nick, IsActive: true, ShowRank: true, EmailVerifiedAt: &now, AgreedTermsAt: now, AgreedCrossBorderAt: now, CreatedAt: now, UpdatedAt: now}); err != nil {
 			return err
 		}
 		return db.Exec(ctx, tx, "INSERT INTO oidc_identities(issuer,subject,user_id) VALUES(?,?,?)", issuer, subject, id)
@@ -1103,7 +1112,6 @@ func (s *Service) register(ctx *app.Ctx, in RegisterInput) (*EmailActionOut, err
 	_ = f.AddIf(in.ConfirmPassword == "", "confirm_password", "请再次输入密码。") || f.AddIf(in.ConfirmPassword != in.Password, "confirm_password", "每次输入的密码必须相同。")
 	f.AddIf(in.IsSJTU == nil, "is_sjtu", "请选择是否来自上海交通大学。")
 	f.AddIf(!in.AgreeTerms, "agree_terms", "请阅读并同意用户协议和隐私政策。")
-	f.AddIf(!in.AgreeCrossBorder, "agree_cross_border", "请同意将个人信息存储在境外服务器。")
 	if err := f.Err(); err != nil {
 		return nil, err
 	}
@@ -1601,13 +1609,20 @@ func (s *Service) personalContext(ctx *app.Ctx, user *User) (PersonalContext, er
 	if out.AvatarCanUpload = ctx.Viewer != nil && ctx.Viewer.CanUse(FeatureAvatarUpload); !out.AvatarCanUpload {
 		out.AvatarDenied = FeatureDeniedMessage
 	}
-	var games, contacts int
-	st.Scan(`SELECT (SELECT COUNT(*) FROM game_accounts WHERE user_id=?),(SELECT COUNT(*) FROM contacts WHERE user_id=?)`, []any{user.ID, user.ID}, &games, &contacts)
-	if games == 0 {
-		out.ProfileGaps = append(out.ProfileGaps, ProfileGap{Label: "游戏 ID", Href: "/me/game-accounts/", Hint: "至少绑定 1 个游戏 ID"})
+	tags, err := db.QueryCol[string](ctx.Context, rd, `SELECT battletag FROM game_accounts WHERE user_id=?`, user.ID)
+	if err != nil {
+		return out, err
 	}
-	if contacts == 0 {
-		out.ProfileGaps = append(out.ProfileGaps, ProfileGap{Label: "联系方式", Href: "/me/contacts/", Hint: "至少填写 1 种联系方式"})
+	completeGames := 0
+	for _, tag := range tags {
+		if IsCompleteBattletag(tag) {
+			completeGames++
+		}
+	}
+	var contacts int
+	st.Scan(`SELECT COUNT(*) FROM contacts WHERE user_id=?`, []any{user.ID}, &contacts)
+	if !IsProfileComplete(completeGames, contacts) {
+		out.ProfileGaps = append(out.ProfileGaps, ProfileGap{Label: "游戏 ID 或联系方式", Href: "/me/#game-accounts", Hint: "报名活动需至少绑定 1 个完整游戏 ID（含 #数字 后缀）或填写 1 种联系方式"})
 	}
 	var state, reason, note string
 	if st.ScanOpt(`SELECT status,reason,note FROM avatar_submissions WHERE user_id=? AND status<>'withdrawn' ORDER BY created_at DESC,id DESC LIMIT 1`, []any{user.ID}, &state, &reason, &note) && (state == "rejected" || state == "taken_down") {
@@ -1658,11 +1673,17 @@ func (s *Service) GetProfile(ctx *app.Ctx) (*ProfileResult, error) {
 		return nil, err
 	}
 	gas, contacts, err := loadUserItems(ctx.Context, s.d.ReadPool(), u.ID, true)
+	completeGames := 0
+	for _, ga := range gas {
+		if IsCompleteBattletag(ga.Battletag) {
+			completeGames++
+		}
+	}
 	var personal PersonalContext
 	db.Assign(&err, &personal, func() (PersonalContext, error) { return s.personalContext(ctx, u) })
 	return &ProfileResult{
 		PersonalContext: personal, ProfileValues: profileValsOf(u), ID: u.ID, Email: visibleAccountEmail(u.Email),
-		Version: u.Version, IsComplete: IsProfileComplete(len(gas), len(contacts)),
+		Version: u.Version, IsComplete: IsProfileComplete(completeGames, len(contacts)),
 		PublicRanks: CalculatePublicRanks(gas, u.ShowRank, s.clock.Now().UTC()), GameAccounts: mapGameResults(gas), Contacts: contacts,
 	}, err
 }
@@ -2116,6 +2137,13 @@ func (s *Service) uploadAvatar(ctx *app.Ctx, in UploadAvatarIn) (UploadAvatarOut
 		return UploadAvatarOut{}, err
 	}
 	s.retireOldAvatar(ctx, v.ID, oldID)
+	if warmer, ok := s.media.(interface {
+		RenderThumbnail(context.Context, int64, string) (string, error)
+	}); ok && img != nil {
+		for _, spec := range []string{"fill-88x88", "fill-176x176", "fill-288x288"} {
+			_, _ = warmer.RenderThumbnail(ctx.Context, img.ID, spec)
+		}
+	}
 	return UploadAvatarOut{Image: img}, nil
 }
 func (s *Service) RemoveAvatar(ctx *app.Ctx) error {

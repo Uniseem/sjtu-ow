@@ -132,12 +132,12 @@ func TestBootstrapMakesTheEmptySkeletonOnce(t *testing.T) {
 	if n, err := Bootstrap(context.Background(), d, now); err != nil || n != 0 {
 		t.Fatalf("second run adds nothing: %d %v", n, err)
 	}
-	var cats, open, bodies, users int
+	var cats, open, filledBodies, users int
 	_ = d.ReadPool().QueryRow(`SELECT COUNT(*), SUM(allow_submission) FROM article_categories`).Scan(&cats, &open)
-	_ = d.ReadPool().QueryRow(`SELECT COUNT(*) FROM site_pages WHERE body_md=''`).Scan(&bodies)
+	_ = d.ReadPool().QueryRow(`SELECT COUNT(*) FROM site_pages WHERE body_md<>'' AND body_html<>''`).Scan(&filledBodies)
 	_ = d.ReadPool().QueryRow(`SELECT COUNT(*) FROM users`).Scan(&users)
-	if cats != 4 || open != 4 || bodies != 3 || users != 0 {
-		t.Fatalf("categories=%d open=%d empty bodies=%d users=%d", cats, open, bodies, users)
+	if cats != 4 || open != 4 || filledBodies != 3 || users != 0 {
+		t.Fatalf("categories=%d open=%d filledBodies=%d users=%d", cats, open, filledBodies, users)
 	}
 	svc := content.NewService(content.NewStore(d), "https://sjtu.example")
 	ctx := &app.Ctx{Context: context.Background(), Clock: clock.Fixed(now)}

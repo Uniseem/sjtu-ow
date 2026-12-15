@@ -25,7 +25,7 @@ import CTournamentCard from "@sjtu-ow/ui/CTournamentCard.vue"
 import CStageCarousel from "@sjtu-ow/ui/CStageCarousel.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { coverPlaceholder, heroBanner, sectionCarousel } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, heroAvatarPlaceholder, heroBanner, sectionCarousel } from "@sjtu-ow/shared/pictures"
 import { owDate, owISO, owMd } from "@sjtu-ow/shared/time"
 import { usePageMeta } from "../meta"
 
@@ -83,7 +83,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
         <p v-if="article.summary" class="c-cover__summary">{{ article.summary }}</p>
         <ul class="c-cover__facts c-article__meta" aria-label="文章信息">
           <li>
-            <CAvatar :person="{ id: article.author?.user_id, nickname: article.author?.nickname ?? article.author_name }" size="xs" plain />
+            <CAvatar :person="{ id: article.author?.user_id, nickname: article.author?.nickname ?? article.author_name, is_active: article.author?.is_active, avatar_image_id: article.author?.avatar_image_id, default_avatar_url: article.author?.user_id ? heroAvatarPlaceholder(article.author.user_id) : undefined }" size="xs" plain />
             <span class="c-article__author">{{ article.author?.nickname ?? article.author_name }}</span>
           </li>
           <li v-if="article.first_published_at">
@@ -126,7 +126,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
 
         <aside v-if="article.author" class="c-author c-namecard c-namecard--author" aria-label="作者">
           <img class="c-namecard__art" :src="heroBanner(article.author.user_id || 0, article.author.namecard)" alt="" width="1200" height="351" loading="lazy">
-          <span class="c-namecard__icon"><CAvatar :person="{ id: article.author.user_id, nickname: article.author.nickname, is_active: article.author.is_active, avatar_image_id: article.author.avatar_image_id }" size="lg" plain /></span>
+          <span class="c-namecard__icon"><CAvatar :person="{ id: article.author.user_id, nickname: article.author.nickname, is_active: article.author.is_active, avatar_image_id: article.author.avatar_image_id, default_avatar_url: article.author.user_id ? heroAvatarPlaceholder(article.author.user_id) : undefined }" size="lg" plain /></span>
           <div class="c-namecard__id">
             <p class="c-namecard__title">作者<span v-if="article.author_article_count" class="c-author__meta"><span class="font-numeric">{{ article.author_article_count }}</span> 篇文章</span></p>
             <p class="c-author__name">

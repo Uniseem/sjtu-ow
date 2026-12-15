@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import MeLayout from "@sjtu-ow/ui/MeLayout.vue"
+import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
 import { PERSONAL_NAV, readRecord } from "../personal"
 import type { ViewerUser } from "../viewer"
 
@@ -12,21 +13,13 @@ const person = computed(() => ({
   avatar_image_id: typeof context.value?.avatar_image_id === "number" ? context.value.avatar_image_id : undefined,
   avatar_url: typeof context.value?.avatar_url === "string" ? context.value.avatar_url : undefined,
   default_avatar_image_id: typeof context.value?.default_avatar_image_id === "number" ? context.value.default_avatar_image_id : undefined,
+  default_avatar_url: typeof props.user.id === "number" && Number.isFinite(props.user.id) ? heroAvatarPlaceholder(props.user.id) : undefined,
   is_active: true,
 }))
-const gaps = computed(() => {
-  const entries = context.value?.profile_gaps
-  if (!Array.isArray(entries)) return []
-  return entries.flatMap((entry: unknown) => {
-    const gap = readRecord(entry)
-    if (!gap || typeof gap.label !== "string" || typeof gap.href !== "string" || typeof gap.hint !== "string") return []
-    return [{ label: gap.label, href: gap.href, hint: gap.hint }]
-  })
-})
 </script>
 
 <template>
-  <MeLayout :title="title" :current="current" :user="person" :nav="PERSONAL_NAV" :gaps="gaps">
+  <MeLayout :title="title" :current="current" :user="person" :nav="PERSONAL_NAV" :gaps="[]">
     <template #actions><slot name="actions" /></template>
     <slot />
   </MeLayout>

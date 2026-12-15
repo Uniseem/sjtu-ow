@@ -1,10 +1,25 @@
 <script setup lang="ts">
 import { HERO_BANNERS, heroBanner, heroBannerName, heroBannerThumb } from "@sjtu-ow/shared/pictures"
+import CRankEmblem from "@sjtu-ow/ui/CRankEmblem.vue"
+
+export type PreviewRoleSlot = {
+  code: "tank" | "damage" | "support"
+  label: string
+  main?: boolean
+  rankLabel?: string
+}
 
 // The name card background (design-next 328): a live preview of the
 // member's own card, then the official hero banners as one radio group; the
 // first choice leaves it to the member number, as before.
-defineProps<{ value: string; userId: number; nickname: string; avatarSrc: string; disabled?: boolean }>()
+defineProps<{
+  value: string
+  userId: number
+  nickname: string
+  avatarSrc: string
+  slots?: PreviewRoleSlot[]
+  disabled?: boolean
+}>()
 const emit = defineEmits<{ choose: [slug: string] }>()
 function pick(event: Event): void {
   const input = event.target
@@ -19,6 +34,12 @@ function pick(event: Event): void {
       <span class="c-namecard__icon"><img :src="avatarSrc" alt="" width="288" height="288"></span>
       <div class="c-namecard__id">
         <p class="c-namecard__name">{{ nickname }}</p>
+        <ul v-if="slots?.length" class="c-namecard__roles">
+          <li v-for="slot in slots" :key="slot.code" :class="['c-namecard__role', { 'is-main': slot.main }]" :title="slot.label">
+            <span :class="['c-roleicon', `c-roleicon--${slot.code}`]" aria-hidden="true"></span>
+            <CRankEmblem v-if="slot.rankLabel" :label="slot.rankLabel" />
+          </li>
+        </ul>
       </div>
     </div>
     <fieldset class="c-namepick__grid" :disabled="disabled">

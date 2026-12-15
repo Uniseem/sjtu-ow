@@ -60,12 +60,14 @@ test("legacy personal sub-routes redirect to merged anchors", async () => {
   }
 })
 
-test("registrations page includes account security actions without announcements endpoint", async () => {
+test("registrations page includes account security actions without email-change card or announcements endpoint (359)", async () => {
   const response = await page("/me/registrations/")
   expect(response.status).toBe(200)
   expect(response.body).toContain("我的报名与账号")
-  expect(response.body).toContain("修改邮箱")
+  expect(response.body).not.toContain("修改邮箱")
+  expect(response.body).not.toContain("用于接收网站通知。")
   expect(response.body).toContain("注销账号")
+  expect(response.body).toContain("/assets/ow/avatars/")
   expect(response.asked.filter((path) => path !== "/api/session")).toEqual(["/api/me/registrations"])
 })
 
@@ -87,7 +89,10 @@ test("malformed editable values fail closed rather than becoming false or null w
 test("the profile page offers the name card background: a live preview and one radio per official banner (328)", async () => {
   const auto = await page("/me/")
   const html = String(auto.body)
-  expect(html).toContain('<section id="namecard" class="scroll-mt-24" aria-labelledby="me-namecard" data-namecard>')
+  expect(html).toContain('id="namecard"')
+  expect(html).toContain('data-namecard')
+  expect(html).toContain('/assets/ow/avatars/')
+  expect(html).not.toContain("资料尚未完整")
   expect(html.match(/<input type="radio" name="namecard"/g)).toHaveLength(42)
   expect(html).toMatch(/<input type="radio" name="namecard" value="" checked>/)
   expect(html).toContain("自动分配")

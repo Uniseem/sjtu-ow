@@ -1,13 +1,23 @@
 import { computed, onMounted, onUnmounted, shallowRef } from "vue"
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from "vue-router"
-import { Autosave, type SaveOptions } from "@sjtu-ow/shared/autosave"
+import { Autosave, type SaveOptions, type SaveSnapshot } from "@sjtu-ow/shared/autosave"
 import { registerUnsaved } from "./leave"
 
+export type UseAutosaveOptions<T extends object> = SaveOptions<T> & {
+  onSaved?: (snapshot: SaveSnapshot<T>) => void
+}
+
 /** Vue bindings live here; the shared state machine needs no Vue dependency. */
-export function useAutosave<T extends object>(options: SaveOptions<T>) {
+export function useAutosave<T extends object>(options: UseAutosaveOptions<T>) {
   const controller = new Autosave(options)
   const snapshot = shallowRef(controller.snapshot())
-  const unsubscribe = controller.subscribe((value) => { snapshot.value = value })
+  let prevSaving = false
+  const unsubscribe = controller.subscribe((value) => {
+    const justSaved = prevSaving && !value.saving && value.state === "saved" && !value.dirty
+    prevSaving = value.saving
+    snapshot.value = value
+    if (justSaved) options.onSaved?.(value)
+  })
   const dirty = computed(() => snapshot.value.dirty)
   const pending = computed(() => snapshot.value.saving)
   const fields = computed(() => snapshot.value.fields)

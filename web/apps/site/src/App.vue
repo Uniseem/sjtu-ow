@@ -3,6 +3,7 @@ import { inject, onBeforeUnmount, onMounted, ref } from "vue"
 import { RouterView, useRoute, useRouter } from "vue-router"
 import PageFrame from "./components/PageFrame.vue"
 import CContextMenu from "./components/CContextMenu.vue"
+import CookieConsent from "./components/CookieConsent.vue"
 import SiteFooter from "./components/SiteFooter.vue"
 import SiteHeader from "./components/SiteHeader.vue"
 import Toasts from "./components/Toasts.vue"
@@ -281,6 +282,7 @@ onBeforeUnmount(() => {
     </RouterView>
     <SiteFooter />
   </div>
+  <CookieConsent />
   <Toasts />
   <CContextMenu />
 </template>

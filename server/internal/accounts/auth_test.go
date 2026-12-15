@@ -386,4 +386,26 @@ func TestReauthEmailChangeAndOIDC(t *testing.T) {
 	if u, err := url.Parse(out.URL); err != nil || u.Query().Get("provider_hint") != "github" || oidcNext("//evil.example") != "/" || oidcNext("/accounts/signup/") != "/" || oidcNext("/news/") != "/news/" {
 		t.Fatalf("unexpected OIDC start URL or next sanitization: %s", out.URL)
 	}
+
+	// 359: Register succeeds without agree_cross_border; OIDC account defaults ShowRank=true
+	isSJTU := true
+	regBody, _ := json.Marshal(RegisterInput{
+		Email:           "nocross@sjtu.edu.cn",
+		Nickname:        "无境外勾选",
+		Password:        "ValidPass123!",
+		ConfirmPassword: "ValidPass123!",
+		IsSJTU:          &isSJTU,
+		AgreeTerms:      true,
+	})
+	regReq := httptest.NewRequest("POST", "/api/auth/register", strings.NewReader(string(regBody)))
+	regReq.Header.Set("Content-Type", "application/json")
+	regRec := httptest.NewRecorder()
+	oh.ServeHTTP(regRec, regReq)
+	if regRec.Code != http.StatusOK {
+		t.Fatalf("expected register without agree_cross_border to succeed (359), got %d: %s", regRec.Code, regRec.Body.String())
+	}
+	oidcUser2, err := queryUser(ctx, e.d.ReadPool(), "id", id2)
+	if err != nil || oidcUser2 == nil || !oidcUser2.ShowRank {
+		t.Fatalf("expected OIDC user ShowRank=true by default: %+v (%v)", oidcUser2, err)
+	}
 }

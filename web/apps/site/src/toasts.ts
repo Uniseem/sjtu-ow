@@ -6,13 +6,14 @@ import { reactive } from "vue"
 export type ToastKind = "info" | "success" | "error" | "warning"
 
 export type ToastPhase = "visible" | "leaving"
-export type Toast = { id: number; text: string; kind: ToastKind; phase: ToastPhase }
+export type Toast = { id: number; text: string; kind: ToastKind; phase: ToastPhase; tag?: string }
 
 export const toasts = reactive<Toast[]>([])
 
 const LINGER = 4500
 const REMOVE_AFTER = 200 // 180ms exit, plus one paint before removing the node.
 let next = 1
+const taggedTimers = new Map<string, () => void>()
 
 export function beginToastLifetime(leave: () => void, remove: () => void): () => void {
   let exiting: ReturnType<typeof setTimeout> | undefined
@@ -20,11 +21,19 @@ export function beginToastLifetime(leave: () => void, remove: () => void): () =>
   return () => { clearTimeout(visible); if (exiting !== undefined) clearTimeout(exiting) }
 }
 
-export function toast(text: string, kind: ToastKind = "info") {
-  const item = reactive<Toast>({ id: next++, text, kind, phase: "visible" })
+export function toast(text: string, kind: ToastKind = "info", tag?: string) {
+  if (tag) {
+    taggedTimers.get(tag)?.()
+    taggedTimers.delete(tag)
+    const prevIdx = toasts.findIndex((t) => t.tag === tag)
+    if (prevIdx >= 0) toasts.splice(prevIdx, 1)
+  }
+  const item = reactive<Toast>({ id: next++, text, kind, phase: "visible", tag })
   toasts.push(item)
-  beginToastLifetime(() => { item.phase = "leaving" }, () => {
+  const stop = beginToastLifetime(() => { item.phase = "leaving" }, () => {
+    if (tag) taggedTimers.delete(tag)
     const at = toasts.indexOf(item)
     if (at >= 0) toasts.splice(at, 1)
   })
+  if (tag) taggedTimers.set(tag, stop)
 }

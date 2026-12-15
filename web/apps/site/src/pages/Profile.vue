@@ -12,7 +12,6 @@ import { computed, inject, onMounted, reactive, ref } from "vue"
 import { useHead } from "@unhead/vue"
 import { deleteApiMeContactsId, deleteApiMeGameAccountsId } from "@sjtu-ow/api"
 import { useConfirm } from "@sjtu-ow/shared/confirm"
-import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CAutosave from "@sjtu-ow/ui/CAutosave.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -28,16 +27,21 @@ import ContactCreate from "../components/ContactCreate.vue"
 import ContactEditor from "../components/ContactEditor.vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
 import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
+import { rankLabel, rankStrength, validRankScore } from "@sjtu-ow/shared/rank"
 import { useApi } from "../api"
+import { toast } from "../toasts"
+import { useViewer } from "../viewer"
 import { useAutosave } from "../use-autosave"
 import { useMutation } from "../use-mutation"
-import { CONTACT_TYPES, profileValues, readProfileCurrent, requirePageData, usePersonalUser } from "../personal"
+import { CONTACT_TYPES, PLAY_ROLES, parseRoles, profileValues, readProfileCurrent, requirePageData, usePersonalUser } from "../personal"
 import type { PersonalPageData } from "../personal"
+import type { PreviewRoleSlot } from "../components/NamecardPicker.vue"
 import { getPersonalProfile, patchPersonalProfile, validVersion, type Contact, type GameAccount } from "../pending-api"
 
 const data = requirePageData(inject<PersonalPageData>("page-data"))
 const profile = reactive({ ...data.profile })
 const api = useApi()
+const viewer = useViewer()
 const confirm = useConfirm()
 const user = usePersonalUser(profile)
 const save = useAutosave({
@@ -47,16 +51,54 @@ const save = useAutosave({
   available: () => validVersion(profile.version),
   readCurrent: readProfileCurrent,
   transport: (body, key, signal) => patchPersonalProfile(api, body, { key, signal, unauthorized: "throw" }),
+  onSaved: (snap) => {
+    if (viewer.user) {
+      viewer.user.nickname = snap.committed.nickname
+      viewer.user.is_sjtu = snap.committed.is_sjtu
+    }
+    toast("修改已自动保存", "success", "autosave")
+  },
 })
 const person = computed(() => ({
   ...user,
   nickname: save.values.value.nickname,
   avatar_image_id: profile.avatar_image_id,
+  default_avatar_image_id: profile.default_avatar_image_id,
+  default_avatar_url: heroAvatarPlaceholder(profile.id),
 }))
 // The face on the name card preview: the uploaded avatar or the pool's.
 const cardFace = computed(() => {
   const face = profile.avatar_image_id || profile.default_avatar_image_id
   return face ? imageUrl(face, "fill-288x288") : heroAvatarPlaceholder(profile.id)
+})
+const previewSlots = computed<PreviewRoleSlot[]>(() => {
+  const vals = save.values.value
+  const chosenSet = new Set(parseRoles(vals.flex_roles))
+  if (vals.main_role) chosenSet.add(vals.main_role)
+  const bestRank = (key: "rank_tank" | "rank_damage" | "rank_support"): string => {
+    if (!vals.show_rank) return ""
+    let best: number | null = null
+    for (const acc of profile.game_accounts) {
+      const sc = acc[key]
+      if (validRankScore(sc) && (best === null || rankStrength(sc) > rankStrength(best))) {
+        best = sc
+      }
+    }
+    return best !== null ? (rankLabel(best) ?? "") : ""
+  }
+  const rankMap = {
+    tank: bestRank("rank_tank"),
+    damage: bestRank("rank_damage"),
+    support: bestRank("rank_support"),
+  }
+  return PLAY_ROLES
+    .filter((r) => chosenSet.has(r.value) || Boolean(rankMap[r.value]))
+    .map((r) => ({
+      code: r.value,
+      label: r.label,
+      main: vals.main_role === r.value,
+      rankLabel: rankMap[r.value] || undefined,
+    }))
 })
 const enhanced = ref(false)
 onMounted(() => { enhanced.value = true })
@@ -90,6 +132,7 @@ useHead({ title: "个人资料 · SJTU-OW", meta: [{ name: "robots", content: "n
 
 function avatarChanged(image: number | null): void {
   profile.avatar_image_id = image
+  if (viewer.user) viewer.user.avatar_image_id = image
 }
 
 function choose(changes: Partial<ReturnType<typeof profileValues>>): void {
@@ -102,6 +145,7 @@ async function refreshProfile(): Promise<void> {
     profile.game_accounts = fresh.game_accounts
     profile.contacts = fresh.contacts
     profile.profile_gaps = fresh.profile_gaps
+    if (viewer.user) viewer.user.profile_gaps = fresh.profile_gaps
   } catch {
     // Keep local state if background refresh fails.
   }
@@ -146,18 +190,11 @@ function deleteContact(id: number): void {
   <PersonalLayout title="个人资料" current="/me/" :profile="profile" :user="person">
     <AvatarPanel :profile="profile" :person="person" @changed="avatarChanged" />
 
-    <section aria-labelledby="me-basic">
-      <SectionHead title="基本资料" heading-id="me-basic" />
-      <form
-        method="post"
-        action="/me/"
-        class="c-form max-w-xl"
-        data-autosave
-        :aria-busy="save.pending.value || undefined"
-        @submit.prevent="save.save"
-      >
+    <section class="c-me-card" aria-labelledby="me-basic">
+      <div class="c-sectionhead">
+        <h2 id="me-basic">基本资料</h2>
         <CAutosave
-          class="contents"
+          bare
           :state="save.snapshot.value.state"
           :message="save.snapshot.value.message"
           :dirty="save.dirty.value"
@@ -166,6 +203,15 @@ function deleteContact(id: number): void {
           :login-href="loginHref"
           @retry="save.save"
         />
+      </div>
+      <form
+        method="post"
+        action="/me/"
+        class="c-form max-w-xl"
+        data-autosave
+        :aria-busy="save.pending.value || undefined"
+        @submit.prevent="save.save"
+      >
         <ProfileFields
           :values="save.values.value"
           :fields="save.fields.value"
@@ -182,30 +228,33 @@ function deleteContact(id: number): void {
       </form>
     </section>
 
-    <section id="namecard" class="scroll-mt-24" aria-labelledby="me-namecard" data-namecard>
-      <SectionHead title="名片背景" heading-id="me-namecard" />
-      <CAutosave
-        class="contents"
-        :state="save.snapshot.value.state"
-        :message="save.snapshot.value.message"
-        :dirty="save.dirty.value"
-        :pending="save.pending.value"
-        :login-required="save.snapshot.value.loginRequired"
-        :login-href="loginHref"
-        @retry="save.save"
-      />
+    <section id="namecard" class="c-me-card scroll-mt-24" aria-labelledby="me-namecard" data-namecard>
+      <div class="c-sectionhead">
+        <h2 id="me-namecard">名片背景</h2>
+        <CAutosave
+          bare
+          :state="save.snapshot.value.state"
+          :message="save.snapshot.value.message"
+          :dirty="save.dirty.value"
+          :pending="save.pending.value"
+          :login-required="save.snapshot.value.loginRequired"
+          :login-href="loginHref"
+          @retry="save.save"
+        />
+      </div>
       <NamecardPicker
         :value="save.values.value.namecard"
         :user-id="profile.id"
         :nickname="save.values.value.nickname"
         :avatar-src="cardFace"
+        :slots="previewSlots"
         :disabled="!validVersion(profile.version)"
         @choose="(slug) => choose({ namecard: slug })"
       />
       <p v-for="(error, index) in save.fields.value.namecard ?? []" :key="index" class="c-field__error" role="alert">{{ error }}</p>
     </section>
 
-    <section id="game-accounts" class="scroll-mt-24" aria-labelledby="me-games">
+    <section id="game-accounts" class="c-me-card scroll-mt-24" aria-labelledby="me-games">
       <div class="c-sectionhead">
         <h2 id="me-games">游戏 ID 与段位</h2>
         <button
@@ -248,9 +297,12 @@ function deleteContact(id: number): void {
       <CMutationError :message="removeGame.message.value" :uncertain="removeGame.uncertain.value" :pending="removeGame.pending.value" @retry="removeGame.retry" />
     </section>
 
-    <section id="contacts" class="scroll-mt-24" aria-labelledby="me-contacts">
+    <section id="contacts" class="c-me-card scroll-mt-24" aria-labelledby="me-contacts">
       <div class="c-sectionhead">
-        <h2 id="me-contacts">联系方式</h2>
+        <div>
+          <h2 id="me-contacts">联系方式</h2>
+          <p class="mt-1 text-xs text-fg-3">选填，默认不对外公开；未绑定带 #数字 后缀的完整游戏 ID 时可用于报名活动联络。</p>
+        </div>
         <button
           v-if="!addingContact"
           type="button"

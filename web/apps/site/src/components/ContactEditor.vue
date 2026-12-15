@@ -5,6 +5,7 @@ import { patchPersonalContact, validVersion } from "../pending-api"
 import type { Contact, ContactValues } from "../pending-api"
 import { readContactCurrent } from "../personal"
 import { useApi } from "../api"
+import { toast } from "../toasts"
 import { useAutosave } from "../use-autosave"
 
 const props = defineProps<{ contact: Contact }>()
@@ -18,6 +19,7 @@ const save = useAutosave({
   available: () => validVersion(props.contact.version),
   readCurrent: readContactCurrent,
   transport: (body, key, signal) => patchPersonalContact(api, props.contact.id, body, { key, signal, unauthorized: "throw" }),
+  onSaved: () => toast("联系方式已自动保存", "success", "autosave"),
 })
 
 async function done(): Promise<void> {

@@ -5,6 +5,7 @@ export type PersonalSignup = {
   starts_at: string | null
   starts_label: string
   battletag: string | null
+  game_account_id?: number | null
   role_tank: boolean
   role_damage: boolean
   role_support: boolean

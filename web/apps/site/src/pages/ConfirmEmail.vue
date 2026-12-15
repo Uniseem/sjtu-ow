@@ -21,6 +21,7 @@ import { postApiAuthVerifyEmail, postApiAuthResendCode, postApiAuthLogout, postA
 import AuthLayout from "@sjtu-ow/ui/AuthLayout.vue"
 import AuthError from "@sjtu-ow/ui/AuthError.vue"
 import CField from "@sjtu-ow/ui/CField.vue"
+import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import { useApi } from "../api"
 import { useViewer } from "../viewer"
 import { finishAccountAction, useAccountForm, useCodeCooldown } from "../account-form"
@@ -68,15 +69,47 @@ function cancel() { return submit(async () => { if (viewer.user) await postApiAu
 </script>
 <template>
   <AuthLayout>
-    <h1>输入邮箱验证码</h1><p>验证码已发送到 <a :href="'mailto:' + email" class="c-link">{{ email }}</a>。</p>
-    <form method="post" action="/accounts/confirm-email/" :aria-busy="pending || undefined" @submit.prevent="verify">
-      <AuthError :message="message" />
-      <CField label="验证码" input-id="id_code" required :errors="fields.code"><input id="id_code" v-model="code" type="text" name="code" placeholder="6 位数字" autocomplete="one-time-code" required></CField>
-      <input v-if="data?.next" type="hidden" name="next" :value="data.next">
-      <button type="submit" class="c-btn c-btn--primary" :disabled="pending">确认</button>
-    </form>
-    <form method="post" action="/accounts/confirm-email/" @submit.prevent="resend"><input type="hidden" name="action" value="resend"><button type="submit" class="c-btn c-btn--quiet" :disabled="pending || seconds > 0">{{ seconds ? seconds + ' 秒后可重新发送' : '重新发送验证码' }}</button></form>
-    <p v-if="sent" role="status" class="text-sm text-fg-2">验证码已重新发送，请检查邮箱。</p>
-    <form v-if="!data?.change" method="post" action="/accounts/logout/" @submit.prevent="cancel"><input type="hidden" name="next" value="/accounts/login/"><button type="submit" class="c-btn c-btn--quiet" :disabled="pending">取消</button></form>
+    <h1>输入邮箱验证码</h1>
+    <div class="c-auth__verify-pane">
+      <div class="c-auth__verify-box" role="status">
+        <CIcon name="mail" class="c-auth__verify-icon" />
+        <div class="min-w-0">
+          <p class="c-auth__verify-lead">6 位数字验证码已发送至</p>
+          <p class="c-auth__verify-email font-code"><a :href="'mailto:' + email" class="c-link">{{ email }}</a></p>
+          <p class="c-auth__verify-hint">验证码 15 分钟内有效，如未收到请检查垃圾邮件箱。</p>
+        </div>
+      </div>
+      <form method="post" action="/accounts/confirm-email/" :aria-busy="pending || undefined" @submit.prevent="verify">
+        <AuthError :message="message" />
+        <CField label="验证码" input-id="id_code" required :errors="fields.code">
+          <input
+            id="id_code"
+            v-model="code"
+            type="text"
+            name="code"
+            class="c-auth__code-input"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            placeholder="000000"
+            autocomplete="one-time-code"
+            required
+          >
+        </CField>
+        <input v-if="data?.next" type="hidden" name="next" :value="data.next">
+        <div><button type="submit" class="c-btn c-btn--primary c-btn--block" :disabled="pending">确认并继续</button></div>
+      </form>
+      <p v-if="sent" role="status" class="c-autosave" data-state="saved"><CIcon name="check-circle" /><span>验证码已重新发送，请检查邮箱。</span></p>
+      <div class="c-auth__verify-actions">
+        <form method="post" action="/accounts/confirm-email/" @submit.prevent="resend">
+          <input type="hidden" name="action" value="resend">
+          <button type="submit" class="c-btn c-btn--secondary c-btn--sm" :disabled="pending || seconds > 0">{{ seconds ? seconds + ' 秒后可重新发送' : '重新发送验证码' }}</button>
+        </form>
+        <form v-if="!data?.change" method="post" action="/accounts/logout/" @submit.prevent="cancel">
+          <input type="hidden" name="next" value="/accounts/login/">
+          <button type="submit" class="c-btn c-btn--quiet c-btn--sm" :disabled="pending">返回登录</button>
+        </form>
+      </div>
+    </div>
   </AuthLayout>
 </template>

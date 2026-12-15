@@ -248,7 +248,7 @@ type (
 	}
 	SignupIn struct {
 		api.IDIn
-		GameAccountID int64    `json:"game_account_id"`
+		GameAccountID int64    `json:"game_account_id,omitempty"`
 		Roles         []string `json:"roles"`
 	}
 	SignupOut struct {
@@ -889,9 +889,19 @@ func (s *Service) individualProblems(ctx context.Context, q db.DBTX, t *Tourname
 	if !t.RegistrationOpen(now) {
 		out = append(out, "当前不在报名时间内")
 	}
-	var active, sjtu, verified, contacts, gas int
-	if err := q.QueryRowContext(ctx, "SELECT u.is_active,u.is_sjtu,u.email_verified_at IS NOT NULL,(SELECT COUNT(*) FROM contacts c WHERE c.user_id=u.id),(SELECT COUNT(*) FROM game_accounts g WHERE g.user_id=u.id) FROM users u WHERE u.id=?", userID).Scan(&active, &sjtu, &verified, &contacts, &gas); err != nil {
+	var active, sjtu, verified, contacts int
+	if err := q.QueryRowContext(ctx, "SELECT u.is_active,u.is_sjtu,u.email_verified_at IS NOT NULL,(SELECT COUNT(*) FROM contacts c WHERE c.user_id=u.id) FROM users u WHERE u.id=?", userID).Scan(&active, &sjtu, &verified, &contacts); err != nil {
 		return nil, err
+	}
+	tags, err := db.QueryCol[string](ctx, q, "SELECT battletag FROM game_accounts WHERE user_id=?", userID)
+	if err != nil {
+		return nil, err
+	}
+	completeGames := 0
+	for _, tag := range tags {
+		if accounts.IsCompleteBattletag(tag) {
+			completeGames++
+		}
 	}
 	if active != 1 {
 		return append(out, "你的账号已停用"), nil
@@ -911,7 +921,7 @@ func (s *Service) individualProblems(ctx context.Context, q db.DBTX, t *Tourname
 	for _, p := range []struct {
 		bad bool
 		msg string
-	}{{t.SjtuOnly && sjtu != 1, "本活动仅限交大成员报名"}, {gas == 0, "需要先添加至少一个游戏 ID"}, {contacts == 0, "需要先填写至少一种联系方式"}} {
+	}{{t.SjtuOnly && sjtu != 1, "本活动仅限交大成员报名"}, {!accounts.IsProfileComplete(completeGames, contacts), "需要先绑定一个完整游戏 ID（含 #数字 后缀）或填写至少一种联系方式"}} {
 		if p.bad {
 			out = append(out, p.msg)
 		}
@@ -963,15 +973,28 @@ func (s *Service) SignUpIndividual(ctx *app.Ctx, in SignupInput) (*SignupView, e
 			return api.ErrOr(err, api.NotFound("活动不存在"))
 		}
 		probs, err := s.individualProblems(c, tx, t, v.ID, now)
-		var owned int
-		if err == nil && in.GameAccountID > 0 {
-			owned, err = db.Count(c, tx, "SELECT COUNT(*) FROM game_accounts WHERE id=? AND user_id=?", in.GameAccountID, v.ID)
-		}
 		if err != nil {
 			return err
 		}
-		if owned == 0 {
-			probs = append(probs, "请选择你自己的游戏 ID")
+		var contacts int
+		if err := tx.QueryRowContext(c, "SELECT COUNT(*) FROM contacts WHERE user_id=?", v.ID).Scan(&contacts); err != nil {
+			return err
+		}
+		var gaArg any
+		if in.GameAccountID > 0 {
+			var selectedTag string
+			if scanErr := tx.QueryRowContext(c, "SELECT battletag FROM game_accounts WHERE id=? AND user_id=?", in.GameAccountID, v.ID).Scan(&selectedTag); errors.Is(scanErr, sql.ErrNoRows) {
+				probs = append(probs, "请选择你自己的游戏 ID")
+			} else if scanErr != nil {
+				return scanErr
+			} else {
+				if contacts == 0 && !accounts.IsCompleteBattletag(selectedTag) {
+					probs = append(probs, "未填写联系方式时，请选择带 #数字 后缀的完整游戏 ID")
+				}
+				gaArg = in.GameAccountID
+			}
+		} else if contacts == 0 {
+			probs = append(probs, "请选择带 #数字 后缀的完整游戏 ID，或先填写联系方式")
 		}
 		tank, damage, support := db.BoolInt(slices.Contains(in.Roles, "tank")), db.BoolInt(slices.Contains(in.Roles, "damage")), db.BoolInt(slices.Contains(in.Roles, "support"))
 		if tank+damage+support == 0 {
@@ -986,9 +1009,9 @@ func (s *Service) SignUpIndividual(ctx *app.Ctx, in SignupInput) (*SignupView, e
 		}
 		ts := db.FormatUTC(now)
 		if existing == nil {
-			err = db.Exec(c, tx, "INSERT INTO individual_signups (tournament_id,user_id,game_account_id,role_tank,role_damage,role_support,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)", t.ID, v.ID, in.GameAccountID, tank, damage, support, ts, ts)
+			err = db.Exec(c, tx, "INSERT INTO individual_signups (tournament_id,user_id,game_account_id,role_tank,role_damage,role_support,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)", t.ID, v.ID, gaArg, tank, damage, support, ts, ts)
 		} else {
-			err = db.Exec(c, tx, "UPDATE individual_signups SET game_account_id=?,role_tank=?,role_damage=?,role_support=?,updated_at=? WHERE id=?", in.GameAccountID, tank, damage, support, ts, existing.ID)
+			err = db.Exec(c, tx, "UPDATE individual_signups SET game_account_id=?,role_tank=?,role_damage=?,role_support=?,updated_at=? WHERE id=?", gaArg, tank, damage, support, ts, existing.ID)
 		}
 		var sg *IndividualSignup
 		db.Assign(&err, &sg, func() (*IndividualSignup, error) { return getSignup(c, tx, t.ID, v.ID) })

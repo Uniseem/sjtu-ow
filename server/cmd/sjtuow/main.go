@@ -40,6 +40,7 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/jobs"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/mail"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/markdown"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
 	"github.com/Uniseem/sjtu-ow/server/internal/tournaments"
 	_ "modernc.org/sqlite"
@@ -380,6 +381,108 @@ func runBootstrap() error {
 	})
 }
 
+var bootstrapSitePageBodies = map[string]string{
+	"about": strings.TrimSpace(`
+SJTU-OW 是由上海交通大学《守望先锋》玩家自发组建与维护的校园游戏同好社区网站。本站为学生爱好者自办非营利交流平台，并非上海交通大学官方网站，亦与暴雪娱乐（Blizzard Entertainment）及游戏运营商无隶属或商业合作关系。
+
+## 我们在做什么
+
+- **校内与高校交流活动**：组织校内娱乐赛、水友赛、观赛活动及高校联赛校队选拔。
+- **代表战队与成员名录**：展示代表社区出战高校赛事的战队阵容，以及社区成员的自主个性化名片。
+- **资讯、战报与攻略**：同步《守望先锋》官方重要版本资讯，沉淀社区赛事战报与各位置实战心得。
+
+## 如何参与
+
+注册并登录账号后，你可以在个人中心定制专属英雄横幅名片、按需选填游戏 ID 与竞技段位，自由报名开放中的社区活动，或直接在后台撰写发布攻略与战报文章。
+`),
+	"terms": strings.TrimSpace(`
+欢迎访问并使用 SJTU-OW 社区网站（以下简称「本站」）。注册账号、使用第三方账号登录或使用本站服务，即表示你已阅读、理解并同意遵守本《用户协议》。
+
+## 一、服务性质与适用范围
+
+1. 本站为学生玩家自发维护的非营利游戏同好社区，面向上海交通大学在校师生、校友及受邀友校《守望先锋》爱好者提供活动报名、文章交流与成员展示服务。
+2. 本站非上海交通大学官方网站，亦非暴雪娱乐或其授权运营商的官方平台。站内使用的《守望先锋》英雄形象、段位图标与相关美术素材版权均归暴雪娱乐所有。
+
+## 二、账号注册、登录与使用安全
+
+1. 你可通过微信、Google、GitHub 第三方授权登录，或使用本人有效电子邮箱完成验证码注册。
+2. 请妥善保管你的账号密码及在后台生成的个人 API 密钥（` + "`owk_*`" + `）。因个人保管不当造成的账号操作后果由本人承担。
+3. 请使用真实、合法的个人资料，不得冒用他人身份、昵称或战网游戏 ID。
+
+## 三、社区内容与行为规范
+
+在使用本站（包括但不限于设置昵称、头像、个人宣言、绑定游戏 ID 及发表文章）时，你同意遵守相关法律法规及以下社区准则：
+
+1. **友善与尊重**：尊重每一位队友、对手与社区成员，不发布侮辱、诽谤、歧视、引战、人肉搜索或骚扰他人的内容。
+2. **公平竞技**：严禁宣传、售卖或分享游戏外挂、脚本、作弊工具、恶意炸鱼及违规代练信息。
+3. **合法合规**：严禁上传或发布含有违法违规、色情低俗、暴力血腥、赌博诈骗、商业广告刷屏或侵犯他人知识产权、肖像权与隐私权的内容。
+
+## 四、活动报名与守约
+
+1. 报名本站活动或赛事时，你需至少绑定一个包含 ` + "`#数字`" + ` 后缀的完整游戏 ID，或填写至少一种有效联系方式，以便活动组织者建联与编排对阵。
+2. 报名成功后如因故无法按时参加，请在报名截止时间前前往「我的报名与账号」或活动详情页主动取消报名，避免影响其他参与成员的赛程安排。
+
+## 五、知识产权与免责声明
+
+1. 你在本站发表的原创文章著作权归你本人所有；发布即视为授予本站非独占、免费的站内展示与归档传播许可。
+2. 本站按「现状」尽力提供稳定服务，但不对因网络波动、服务器维护或不可抗力导致的服务中断作商业担保。
+
+## 六、违规处理与账号终止
+
+1. 若你发布的内容或使用的头像违反本协议，站务管理有权依法依规予以撤下或限制相关功能，严重违规者将被停用账号。
+2. 你有权随时在「我的报名与账号」页面导出个人数据，或自助申请永久注销账号。
+`),
+	"privacy": strings.TrimSpace(`
+SJTU-OW 重视并尊重每一位社区成员的个人隐私。本《隐私政策》以清晰易懂的方式说明我们如何收集、使用、展示与保护你的个人信息，以及你所享有的自主控制权。
+
+## 一、我们收集哪些信息
+
+我们遵循「最小必要」原则，仅收集维持社区功能所必需的信息：
+
+1. **账号身份信息**
+   - **邮箱注册**：你填写的电子邮箱地址、经 Argon2id 单向高强度哈希后的密码摘要、昵称及是否来自上海交通大学的标记。
+   - **第三方快捷登录（微信 / Google / GitHub）**：由统一身份认证服务返回并经数字签名校验的发行方与唯一主体标识（` + "`issuer` / `subject`" + `）、显示名称及已验证邮箱（如有）。我们不会也无法获取你在第三方平台的密码。
+2. **你自愿选填的社区资料**
+   - 自定义头像图片、名片背景、个人宣言、常用位置、绑定的游戏 ID 与各位置竞技段位。
+   - **联系方式（QQ、微信、手机号或其他）**：**完全选填，绝不强制要求**。仅在你希望对外公开交友或需要凭联系方式报名活动时由你自愿填写。
+3. **安全与防滥用记录**
+   - 登录会话令牌摘要、必要的访问频率限制计数（如防范密码与验证码暴力破解）及管理操作审计日志。
+
+## 二、信息的展示范围与你的自主开关
+
+你可以随时在「个人中心」自主决定哪些信息对外可见：
+
+1. **社区公开名片**：你的昵称、头像、名片背景、个人宣言、常用位置及已绑定游戏 ID 会在成员墙与你的个人主页展示。
+2. **竞技段位公开控制**：在个人资料中勾选「公开展示我的段位」后，你已填写的各位置段位将在成员名片与个人主页公开展示；取消勾选后对外立即隐藏。
+3. **联系方式公开控制**：默认**不对外公开**。仅当你主动勾选「公开展示我的联系方式」时，才会在你的个人主页显示；报名活动时，活动组织者仅在赛事联络范围内查看必要联络信息。
+4. **电子邮箱**：仅用于账号登录、验证码校验与你参与的活动通知，不会在任何公开页面向访客或其他普通成员展示。
+
+## 三、Cookie 与本地存储（Local Storage）使用说明
+
+正如主流互联网服务一样，本站使用 Cookie 与浏览器本地存储保障核心体验，且**不使用任何跨站广告追踪或第三方画像分析插件**：
+
+1. **严格必要 Cookie（始终启用）**：用于保持登录会话（` + "`HttpOnly`" + `、` + "`Secure`" + `、` + "`SameSite`" + `）、跨站请求伪造（CSRF）防护、邮箱验证码安全流程，以及记录你的 Cookie 确认状态。没有这些 Cookie，登录与账号安全功能将无法运作。
+2. **功能偏好存储（可选）**：用于记住你的界面交互与显示偏好。
+3. **体验与运行统计（可选）**：仅用于匿名评估页面可用性与加载体验，不关联广告商。
+
+你可以随时通过首次访问时的底部 Cookie 确认栏，或点击网站页脚的「Cookie 设置」查看与更改你的偏好选择。
+
+## 四、数据安全保护
+
+1. 全站通信强制启用 HTTPS / TLS 加密传输，页面启用严格的内容安全策略（CSP）。
+2. 用户密码采用 Argon2id 单向哈希存储，系统发信等业务凭据采用对称加密存储，任何人均无法查看明文密码。
+3. 我们不会向任何第三方广告商、数据经纪商出售、出租或交易你的个人信息。
+
+## 五、你的权利：随时查阅、导出与永久注销
+
+你对自己的账号数据拥有完整控制权，无需人工审批即可在「个人中心 → 我的报名与账号」自助完成：
+
+1. **更正与删除单项信息**：随时修改昵称、撤回公开段位/联系方式开关、恢复默认头像或删除已绑定的游戏 ID 与联系方式。
+2. **可携带数据导出**：点击「导出我的个人信息」，一键下载包含你账号资料、游戏 ID、联系方式与分组记录的完整 JSON 文件。
+3. **永久注销账号**：执行「注销账号」后，系统将立即删除你的邮箱、第三方登录绑定、游戏 ID、联系方式、自定义头像图片并使全部登录会话与 API 密钥失效，原账号昵称脱敏为「已注销用户」且不可恢复。
+`),
+}
+
 // Bootstrap is runBootstrap's work, returning how many rows it added.
 func Bootstrap(ctx context.Context, d *db.DB, now time.Time) (int64, error) {
 	ts := db.FormatUTC(now)
@@ -399,9 +502,19 @@ func Bootstrap(ctx context.Context, d *db.DB, now time.Time) (int64, error) {
 			if err := run(`INSERT INTO pages (kind,slug,title,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (?,?,?,1,1,1,?,?,?,?) ON CONFLICT(kind,slug) DO NOTHING`, p.kind, p.slug, p.title, ts, ts, ts, ts); err != nil {
 				return err
 			}
-			body := api.If(p.kind == "news_index", `INSERT INTO news_index (page_id,intro) SELECT id,'' FROM pages WHERE kind=? AND slug=? ON CONFLICT(page_id) DO NOTHING`, `INSERT INTO site_pages (page_id) SELECT id FROM pages WHERE kind=? AND slug=? ON CONFLICT(page_id) DO NOTHING`)
-			if err := run(body, p.kind, p.slug); err != nil {
-				return err
+			if p.kind == "news_index" {
+				if err := run(`INSERT INTO news_index (page_id,intro) SELECT id,'' FROM pages WHERE kind=? AND slug=? ON CONFLICT(page_id) DO NOTHING`, p.kind, p.slug); err != nil {
+					return err
+				}
+			} else {
+				md := bootstrapSitePageBodies[p.slug]
+				rendered, plain, _, _, _, rErr := markdown.Facts(md, "https://sjtu.ow-shanghaiuniversity.com", nil)
+				if rErr != nil {
+					return rErr
+				}
+				if err := run(`INSERT INTO site_pages (page_id,body_md,body_html,body_plain) SELECT id,?,?,? FROM pages WHERE kind=? AND slug=? ON CONFLICT(page_id) DO NOTHING`, md, rendered, plain, p.kind, p.slug); err != nil {
+					return err
+				}
 			}
 		}
 		for i, cat := range [][2]string{{"公告", "notice"}, {"战报", "reports"}, {"攻略", "guides"}, {"暴雪官方", "blizzard"}} {

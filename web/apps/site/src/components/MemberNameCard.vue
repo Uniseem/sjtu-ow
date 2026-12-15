@@ -21,9 +21,10 @@ const avatarSrc = computed(() => {
 // post at all; the management group's cards show the post they hold.
 const allTitles = computed(() => (props.plain ? [] : props.titles?.length ? props.titles : memberTags(props.member)))
 const play = computed(() => memberPlay(props.member))
+const ALL_ROLES: RoleCode[] = ["tank", "damage", "support"]
 const slots = computed(() => {
-  const chosen = play.value.roles.map((role) => role.code as RoleCode)
-  const codes = chosen.length ? chosen : (["tank", "damage", "support"] as RoleCode[]).filter((code) => rankOf(code))
+  const chosenSet = new Set(play.value.roles.map((role) => role.code as RoleCode))
+  const codes = ALL_ROLES.filter((code) => chosenSet.has(code) || Boolean(rankOf(code)))
   return codes.map((code) => ({ code, label: ROLE_LABEL[code], main: play.value.roles.some((role) => role.code === code && role.main), rank: rankOf(code) }))
 })
 function rankOf(code: RoleCode) {
