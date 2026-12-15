@@ -73,7 +73,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-career is-night c-seam--a c-seam--h-2" data-member-head>
+    <header class="c-career is-night" data-member-head>
       <img class="c-career__art" :src="heroBanner(member.user_id, member.namecard)" alt="" width="1200" height="351">
       <div class="l-container l-container--narrow c-career__body">
         <nav class="c-crumbs" aria-label="位置">
@@ -104,7 +104,8 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
         </dl>
       </div>
     </header>
-    <div class="l-container l-container--narrow pt-14 pb-20 lg:pt-20 lg:pb-24">
+    <div class="c-curtain">
+      <div class="l-container l-container--narrow pt-14 pb-20 lg:pt-20 lg:pb-24">
       <div class="flex flex-col gap-14">
         <section v-if="data.page.is_owner" :class="[(!member.motto || !member.roles.length) ? 'c-panel' : '', 'flex flex-wrap items-center gap-4']" aria-label="个人主页管理" data-owner-panel>
           <SLink to="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</SLink>
@@ -154,6 +155,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
             </li>
           </ol>
         </section>
+      </div>
       </div>
     </div>
   </main>

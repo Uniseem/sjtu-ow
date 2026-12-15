@@ -439,9 +439,7 @@
   }
 
   body {
-    /* The page colour lives on <html> so the moving mosaic (body::before,
-       z-index -1) shows through; an opaque body would paint over it. */
-    background-color: transparent;
+    background-color: var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-body);
     font-weight: var(--font-body-weight);
@@ -5667,16 +5665,13 @@
 
   /* Light on the stages (design-next 329): never a flat fill, so a straight
      join is two lit planes meeting rather than a line between two colours. */
-  /* 349: the page colour and its moving mosaic live behind <main>, so the
-     content area is see-through; the dark stages paint their own. */
   .ow-front #main {
-    background-color: transparent;
+    background-color: var(--color-bg);
     background-image: none;
   }
 
-  /* 349: the light band lets the page's moving mosaic through. */
   .ow-front .l-stage:not(.is-night) {
-    background-color: transparent;
+    background-color: var(--color-bg);
     background-image: none;
   }
 
@@ -9065,25 +9060,9 @@ body {
   line-height: var(--lh-12);
 }
 
-/* The teams stage tucks under the page head's seam, so the two dark bands
-   meet on the diagonal with no page background showing between them. */
-.ow-front .c-tm-arena {
-  --seam: 2.5rem;
-  margin-top: calc(-1 * var(--seam));
-  clip-path: polygon(0 var(--seam), 100% 0, 100% 100%, 0 100%);
-}
-
-@media (max-width: 640px) {
-  .ow-front .c-tm-arena {
-    --seam: 1.5rem;
-  }
-}
-
-
-/* ---- Reading pages: the measure, the contents beside it, a moving mosaic -- */
+/* ---- Reading pages: 40-character measure, contents beside it (347) -------- */
 
 :root {
-  /* 347: 40 characters a line; the sheet is the measure plus its padding. */
   --measure: 40rem;
 }
 
@@ -9101,82 +9080,680 @@ body {
   grid-column: 3;
 }
 
-/* ---- The stage head's pictures: one banner at a time, each coming into
-   focus (blurred and large, then sharp at size) before the next one. ------- */
+/* ---- Stage head carousel: rack-focus loop with active z-index handoff (352) --
+   Five official hero banners per section on a 30s loop (6s stride). Animating
+   z-index inside the keyframe puts the incoming banner on top for 5 -> 1 just
+   as for 1 -> 2..5, while a gentle pan keeps the focused frame alive instead
+   of freezing between transitions. Slide 1 starts at -4s so first paint is
+   already sharp. */
 
 .c-stage-carousel {
   position: absolute;
-  inset: 0;
+  inset: 0 0 -3.5rem 0;
   overflow: hidden;
 }
 
 .c-stage-carousel__slide {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 70% 30%;
+  object-position: 70% 28%;
   opacity: 0;
-  animation: c-stage-slide 30s linear infinite;
+  animation: c-stage-slide 30s cubic-bezier(0.33, 0, 0.2, 1) infinite;
   will-change: opacity, transform, filter;
 }
 
 .c-stage-carousel__slide:nth-child(1) {
-  animation-delay: -6s;
+  animation-delay: -4s;
 }
 
 .c-stage-carousel__slide:nth-child(2) {
-  animation-delay: 0s;
+  animation-delay: 2s;
 }
 
 .c-stage-carousel__slide:nth-child(3) {
-  animation-delay: 6s;
+  animation-delay: 8s;
 }
 
 .c-stage-carousel__slide:nth-child(4) {
-  animation-delay: 12s;
+  animation-delay: 14s;
 }
 
 .c-stage-carousel__slide:nth-child(5) {
-  animation-delay: 18s;
+  animation-delay: 20s;
 }
 
 @keyframes c-stage-slide {
   0% {
+    z-index: 3;
     opacity: 0;
-    transform: scale(1.18);
-    filter: blur(18px);
+    transform: scale(1.16) translate3d(0.6%, 0, 0);
+    filter: blur(16px);
   }
 
   7% {
+    z-index: 3;
     opacity: 1;
-    transform: scale(1.05);
+    transform: scale(1.07) translate3d(0.1%, 0, 0);
     filter: blur(3px);
   }
 
-  12% {
+  13% {
+    z-index: 3;
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1.035) translate3d(-0.3%, 0, 0);
     filter: blur(0);
   }
 
-  26% {
+  20% {
+    z-index: 3;
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1.016) translate3d(-0.8%, 0, 0);
     filter: blur(0);
   }
 
-  33% {
+  20.1% {
+    z-index: 2;
+    opacity: 1;
+    transform: scale(1.016) translate3d(-0.8%, 0, 0);
+    filter: blur(0);
+  }
+
+  30% {
+    z-index: 2;
+    opacity: 1;
+    transform: scale(1) translate3d(-1.3%, 0, 0);
+    filter: blur(0);
+  }
+
+  35% {
+    z-index: 1;
     opacity: 0;
-    transform: scale(1);
+    transform: scale(1) translate3d(-1.5%, 0, 0);
     filter: blur(0);
   }
 
   100% {
+    z-index: 1;
     opacity: 0;
-    transform: scale(1);
-    filter: blur(0);
+    transform: scale(1.16) translate3d(0.6%, 0, 0);
+    filter: blur(16px);
+  }
+}
+
+/* ---- Route-aware diagonal seams, parallax stage heads & tactical grounds (352)
+   1. Registered custom lengths (--seam-l, --seam-r, --footer-l, --footer-r)
+      live on the persistent .c-route-stage shell so route switches interpolate
+      continuously from the exact previous slope/height with nonlinear easing.
+   2. Stage heads stay anchored at the top (sticky, z-index 0) with 3-speed
+      depth parallax (art slow, title medium), while the full-bleed foreground
+      curtain (.c-curtain, z-index 2) carries the diagonal top cut + live 2px
+      glint edge and sweeps up over the head at full scroll speed.
+   3. Both light and dark stages run full-bleed, edge-to-edge tactical
+      geometric + atmospheric light motion rooted in the SJTU-OW / Overwatch
+      palette. */
+
+@property --seam-l {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --seam-r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --footer-l {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --footer-r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root.ow-front {
+  --tactical-pattern-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath d='M28 78L116 46L116 64L28 96Z' fill='%233f588a' fill-opacity='0.05'/%3E%3Cpath d='M28 78L116 46' stroke='%233f588a' stroke-width='1.35' stroke-opacity='0.15'/%3E%3Cpath d='M204 166L286 136L286 152L204 182Z' fill='%23e07b18' fill-opacity='0.052'/%3E%3Cpath d='M204 166L286 136' stroke='%23e07b18' stroke-width='1.35' stroke-opacity='0.19'/%3E%3Cpath d='M74 288L166 254L166 271L74 305Z' fill='%23a2352f' fill-opacity='0.046'/%3E%3Cpath d='M74 288L166 254' stroke='%23a2352f' stroke-width='1.35' stroke-opacity='0.17'/%3E%3Cpath d='M242 304L324 274L324 288L242 318Z' fill='%233f588a' fill-opacity='0.042'/%3E%3Cpath d='M150 98L158 85L166 98' fill='none' stroke='%23a2352f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.2'/%3E%3Cpath d='M153 103L163 103' stroke='%23e07b18' stroke-width='1.6' stroke-linecap='round' stroke-opacity='0.22'/%3E%3Cpath d='M304 80L312 68L320 80' fill='none' stroke='%23e07b18' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.19'/%3E%3Cpath d='M44 203L52 190L60 203' fill='none' stroke='%233f588a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.18'/%3E%3Cpath d='M208 258L216 246L224 258' fill='none' stroke='%23a2352f' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.17'/%3E%3Cg stroke='%234a5d82' stroke-width='1.3' stroke-linecap='round' stroke-opacity='0.17'%3E%3Cpath d='M130 174H138M134 170V178'/%3E%3Cpath d='M290 214H298M294 210V218'/%3E%3Cpath d='M40 326H48M44 322V330'/%3E%3Cpath d='M250 48H258M254 44V52'/%3E%3Cpath d='M90 138V130H98' fill='none'/%3E%3Cpath d='M186 314V322H178' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+  --tactical-pattern-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cpath d='M30 82L122 48L122 66L30 100Z' fill='%236b96ff' fill-opacity='0.042'/%3E%3Cpath d='M30 82L122 48' stroke='%2388b0ff' stroke-width='1.25' stroke-opacity='0.15'/%3E%3Cpath d='M206 168L292 136L292 152L206 184Z' fill='%23ff9429' fill-opacity='0.038'/%3E%3Cpath d='M206 168L292 136' stroke='%23ff9c38' stroke-width='1.25' stroke-opacity='0.17'/%3E%3Cpath d='M78 290L170 256L170 272L78 306Z' fill='%23d94e45' fill-opacity='0.038'/%3E%3Cpath d='M78 290L170 256' stroke='%23e25d54' stroke-width='1.25' stroke-opacity='0.15'/%3E%3Cpath d='M150 98L158 85L166 98' fill='none' stroke='%23ff9c38' stroke-width='1.85' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.18'/%3E%3Cpath d='M304 80L312 68L320 80' fill='none' stroke='%2388b0ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.16'/%3E%3Cpath d='M44 203L52 190L60 203' fill='none' stroke='%2388b0ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.15'/%3E%3Cpath d='M208 258L216 246L224 258' fill='none' stroke='%23e25d54' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='0.16'/%3E%3Cg stroke='%239ab4e8' stroke-width='1.2' stroke-linecap='round' stroke-opacity='0.14'%3E%3Cpath d='M130 174H138M134 170V178'/%3E%3Cpath d='M290 214H298M294 210V218'/%3E%3Cpath d='M250 48H258M254 44V52'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.ow-front .c-route-stage {
+  --seam-scale: 1;
+  --seam-max: 4rem;
+  --seam-l: calc(2.25rem * var(--seam-scale));
+  --seam-r: 0px;
+  --footer-l: calc(var(--seam-r) * 0.75);
+  --footer-r: calc(var(--seam-l) * 0.75);
+  transition:
+    --seam-l 760ms cubic-bezier(0.65, 0, 0.35, 1),
+    --seam-r 760ms cubic-bezier(0.65, 0, 0.35, 1),
+    --footer-l 760ms cubic-bezier(0.65, 0, 0.35, 1),
+    --footer-r 760ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (max-width: 640px) {
+  .ow-front .c-route-stage {
+    --seam-scale: 0.625;
+    --seam-max: 2.5rem;
+  }
+}
+
+.ow-front .c-route-stage--home {
+  --seam-l: calc(1.75rem * var(--seam-scale));
+  --seam-r: calc(1.75rem * var(--seam-scale));
+  --footer-l: calc(2.375rem * var(--seam-scale));
+  --footer-r: 0px;
+}
+
+.ow-front .c-route-stage--tournaments {
+  --seam-l: calc(2.5rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--news {
+  --seam-l: 0px;
+  --seam-r: calc(3.25rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--teams {
+  --seam-l: calc(3.75rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--members {
+  --seam-l: 0px;
+  --seam-r: calc(2.25rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--tournament-detail {
+  --seam-l: 0px;
+  --seam-r: calc(2.875rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--tournament-signup {
+  --seam-l: calc(1.75rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--article-detail {
+  --seam-l: calc(3.125rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--member-detail {
+  --seam-l: calc(2rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--about {
+  --seam-l: 0px;
+  --seam-r: calc(2rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--terms {
+  --seam-l: calc(2.375rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--privacy {
+  --seam-l: 0px;
+  --seam-r: calc(2.75rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--me-profile {
+  --seam-l: calc(2.125rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--me-registrations {
+  --seam-l: 0px;
+  --seam-r: calc(2.625rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--me-delete {
+  --seam-l: calc(2.875rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+.ow-front .c-route-stage--auth {
+  --seam-l: 0px;
+  --seam-r: calc(2rem * var(--seam-scale));
+}
+
+.ow-front .c-route-stage--page {
+  --seam-l: calc(2.25rem * var(--seam-scale));
+  --seam-r: 0px;
+}
+
+/* ---- Sticky stage heads & 3-layer scroll parallax ------------------------- */
+
+.ow-front #main:has(> .c-curtain) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ow-front :is(.c-pagehead--stage, .c-pagehead:not(.c-pagehead--stage), .c-cover, .c-stage:not(.c-stage--plain), .c-career, .c-hero) {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Extra bottom clearance on stage heads so the overlapping diagonal curtain
+   never crowds the head's title, tabs or rank panels at scroll 0. */
+.ow-front .c-pagehead--stage {
+  padding-bottom: calc(3.25rem + var(--seam-max));
+}
+
+.ow-front .c-pagehead:not(.c-pagehead--stage) {
+  isolation: isolate;
+  padding-bottom: calc(2rem + var(--seam-max));
+}
+
+.ow-front .c-cover {
+  padding-bottom: calc(3.25rem + var(--seam-max));
+}
+
+.ow-front .c-stage:not(.c-pagehead--stage):not(.c-stage--plain) .c-stage__body {
+  padding-bottom: calc(3rem + var(--seam-max));
+}
+
+.ow-front .c-career {
+  padding-bottom: calc(2.75rem + var(--seam-max));
+}
+
+@media (min-width: 1024px) {
+  .ow-front .c-pagehead--stage {
+    padding-bottom: calc(3.75rem + var(--seam-max));
+  }
+
+  .ow-front .c-pagehead:not(.c-pagehead--stage) {
+    padding-bottom: calc(2.5rem + var(--seam-max));
+  }
+
+  .ow-front .c-cover {
+    padding-bottom: calc(4rem + var(--seam-max));
+  }
+
+  .ow-front .c-stage:not(.c-stage--plain) .c-stage__body {
+    padding-bottom: calc(3.75rem + var(--seam-max));
+  }
+}
+
+/* Extend backdrop pictures slightly below the head box so upward parallax
+   never exposes a bottom gap before the foreground curtain covers it. */
+.ow-front :is(.c-pagehead__img, .c-cover__img, .c-stage:not(.c-stage--plain) .c-stage__img, .c-career__art, .c-hero__img) {
+  inset: 0 0 -3.5rem 0;
+  height: calc(100% + 3.5rem);
+}
+
+/* Compact navy heads (about, terms, privacy, account centre, signup) get the
+   dark tactical HUD motion so they feel part of the same stage family. */
+.ow-front .c-pagehead:not(.c-pagehead--stage)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    var(--tactical-pattern-dark),
+    radial-gradient(48% 90% at 22% 35%, rgb(68 112 220 / 0.24), transparent 72%),
+    radial-gradient(40% 85% at 80% 65%, rgb(186 58 48 / 0.2), transparent 70%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 360px 360px, 100% 100%, 100% 100%;
+  animation: c-dark-three-layer-drift 28s linear infinite;
+}
+
+.ow-front .c-pagehead:not(.c-pagehead--stage) > .l-container {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .ow-front :is(.c-pagehead__img, .c-stage-carousel, .c-cover__img, .c-stage:not(.c-stage--plain) .c-stage__img, .c-career__art, .c-hero__img) {
+      animation: c-head-art-parallax linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 640px;
+    }
+
+    .ow-front :is(.c-pagehead--stage > .l-container, .c-pagehead:not(.c-pagehead--stage) > .l-container, .c-cover__body, .c-stage:not(.c-stage--plain) .c-stage__body, .c-career__body, .c-hero__body) {
+      animation: c-head-body-parallax linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 520px;
+    }
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    .ow-front :is(.c-pagehead__img, .c-stage-carousel, .c-cover__img, .c-stage:not(.c-stage--plain) .c-stage__img, .c-career__art, .c-hero__img) {
+      transform: translate3d(0, calc(var(--head-scroll, 0) * -3rem), 0);
+    }
+
+    .ow-front :is(.c-pagehead--stage > .l-container, .c-pagehead:not(.c-pagehead--stage) > .l-container, .c-cover__body, .c-stage:not(.c-stage--plain) .c-stage__body, .c-career__body, .c-hero__body) {
+      transform: translate3d(0, calc(var(--head-scroll, 0) * -4.75rem), 0);
+    }
+  }
+}
+
+@keyframes c-head-art-parallax {
+  to {
+    transform: translate3d(0, -3rem, 0);
+  }
+}
+
+@keyframes c-head-body-parallax {
+  to {
+    opacity: 0.32;
+    transform: translate3d(0, -4.75rem, 0);
+  }
+}
+
+/* ---- The foreground curtain (.c-curtain) & diagonal glint edge ------------ */
+
+.ow-front .c-curtain {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  flex: 1 0 auto;
+  width: 100%;
+  margin-top: calc(-1 * var(--seam-max));
+  padding-top: var(--seam-max);
+  background-color: var(--page-bg);
+  clip-path: polygon(0 var(--seam-l), 100% var(--seam-r), 100% 100%, 0 100%);
+}
+
+/* When the first band inside the curtain is a dark stage (Teams arena or
+   Tournaments featured event), let that band paint all the way up to the
+   diagonal cut so two dark planes meet cleanly on the glowing seam. */
+.ow-front .c-curtain--flush {
+  padding-top: 0;
+}
+
+.ow-front .c-curtain--arena {
+  background-color: #0d1322;
+}
+
+.ow-front .c-curtain--arena > .c-tm-arena {
+  min-height: 100%;
+}
+
+.ow-front .c-curtain--arena > .c-tm-arena > .c-tm-arena__inner {
+  padding-top: calc(2.5rem + var(--seam-max));
+}
+
+.ow-front .c-curtain--flush > .l-stage.is-night:first-child {
+  padding-top: calc(1.75rem + var(--seam-max));
+}
+
+@media (min-width: 1024px) {
+  .ow-front .c-curtain--arena > .c-tm-arena > .c-tm-arena__inner {
+    padding-top: calc(3.25rem + var(--seam-max));
+  }
+
+  .ow-front .c-curtain--flush > .l-stage.is-night:first-child {
+    padding-top: calc(2.5rem + var(--seam-max));
+  }
+}
+
+/* Full-bleed light tactical dynamic ground: atmospheric angled light wash +
+   architectural drafting grid + seamless 360x360 SJTU-OW tactical geometry. */
+.ow-front .c-curtain:not(.c-curtain--arena)::before,
+.ow-front .l-stage:not(.is-night)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    var(--tactical-pattern-light),
+    repeating-linear-gradient(110deg, rgb(63 88 138 / 0.055) 0 1px, transparent 1px 108px),
+    linear-gradient(
+      118deg,
+      rgb(66 102 182 / 0.13) 0%,
+      rgb(237 240 245 / 0) 30%,
+      rgb(234 132 28 / 0.105) 52%,
+      rgb(237 240 245 / 0) 74%,
+      rgb(162 53 47 / 0.115) 100%
+    );
+  background-size: 360px 360px, 216px 216px, 240% 240%;
+  background-position: 0 0, 0 0, 0% 20%;
+  animation: c-light-ground-drift 22s linear infinite;
+}
+
+/* Home page sections sit above the sticky .c-hero so scrolling sweeps the
+   winged Events band and subsequent stages cleanly up over the first viewport. */
+.ow-front .l-stage {
+  z-index: 2;
+}
+
+.ow-front .l-stage:not(.is-night) {
+  isolation: isolate;
+  overflow: clip;
+}
+
+@media (min-width: 768px) {
+  .ow-front .l-stage.c-wings {
+    z-index: 3;
+  }
+}
+
+/* Live 2px diagonal rim + travelling glint locked onto (0, --seam-l) ->
+   (100%, --seam-r), bending with the curtain edge in real time. */
+.ow-front .c-curtain::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 4;
+  height: calc(var(--seam-max) + 4px);
+  pointer-events: none;
+  clip-path: polygon(
+    0 var(--seam-l),
+    100% var(--seam-r),
+    100% calc(var(--seam-r) + 2.25px),
+    0 calc(var(--seam-l) + 2.25px)
+  );
+  background-image: linear-gradient(
+    100deg,
+    rgb(255 255 255 / 0.34) 0%,
+    rgb(255 255 255 / 0.34) 38%,
+    rgb(255 186 92 / 0.92) 47%,
+    rgb(255 255 255 / 1) 50%,
+    rgb(142 184 255 / 0.9) 53%,
+    rgb(255 255 255 / 0.34) 62%,
+    rgb(255 255 255 / 0.34) 100%
+  );
+  background-size: 260% 100%;
+  animation: c-seam-glint 7.5s linear infinite;
+}
+
+/* ---- Dark tactical stages (Teams arena, Home night bands, Auth stage) ----- */
+
+.c-tm-arena {
+  background-image:
+    var(--tactical-pattern-dark),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.022) 0 1.5px, transparent 1.5px 24px);
+  background-repeat: repeat, repeat;
+  background-size: 360px 360px, auto;
+  animation: c-dark-two-layer-drift 26s linear infinite;
+}
+
+.c-tm-arena::before {
+  background-image:
+    radial-gradient(40% 36% at 26% 38%, rgb(68 114 224 / 0.34), transparent 72%),
+    radial-gradient(36% 34% at 74% 62%, rgb(192 62 50 / 0.24), transparent 70%),
+    radial-gradient(28% 28% at 54% 24%, rgb(245 146 35 / 0.14), transparent 68%);
+  animation: c-arena-drift 20s ease-in-out infinite alternate;
+}
+
+.ow-front .l-stage.is-night:not(.c-wings) {
+  isolation: isolate;
+  overflow: clip;
+}
+
+.ow-front .l-stage.is-night:not(.c-wings)::before {
+  content: "";
+  position: absolute;
+  inset: -24% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    var(--tactical-pattern-dark),
+    radial-gradient(40% 38% at 24% 40%, rgb(68 114 224 / 0.28), transparent 72%),
+    radial-gradient(36% 34% at 76% 62%, rgb(186 58 48 / 0.22), transparent 70%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 360px 360px, 100% 100%, 100% 100%;
+  animation:
+    c-arena-drift 22s ease-in-out infinite alternate,
+    c-dark-three-layer-drift 28s linear infinite;
+}
+
+/* Account pages sit over the full heroes key-art illustration: breathe twin
+   aurora light pools over the art without drawing geometric marks across faces. */
+.ow-front #main:has(.c-auth)::before {
+  content: "";
+  position: absolute;
+  inset: -24% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(42% 38% at 24% 38%, rgb(68 114 224 / 0.3), transparent 72%),
+    radial-gradient(38% 36% at 76% 64%, rgb(186 58 48 / 0.24), transparent 70%);
+  animation: c-arena-drift 22s ease-in-out infinite alternate;
+}
+
+/* Home winged Events band: keep 329's ::before wing rim & ::after wing clip
+   untouched in shape, enriching ::after's lit face with the tactical drift.
+   Note: --light-night expands to 3 linear-gradients, so total layers = 5. */
+@media (min-width: 768px) {
+  .ow-front .l-stage.c-wings::after {
+    background-image:
+      var(--tactical-pattern-dark),
+      radial-gradient(44% 65% at 82% 45%, rgb(186 58 48 / 0.18), transparent 72%),
+      var(--light-night);
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+    background-size: 360px 360px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+    animation: c-dark-five-layer-drift 28s linear infinite;
+  }
+}
+
+@media (max-width: 767px) {
+  .ow-front .l-stage.c-wings {
+    isolation: isolate;
+    overflow: clip;
+  }
+
+  .ow-front .l-stage.c-wings::before {
+    content: "";
+    position: absolute;
+    inset: -20% -10%;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      var(--tactical-pattern-dark),
+      radial-gradient(42% 40% at 25% 38%, rgb(68 114 224 / 0.26), transparent 72%),
+      radial-gradient(38% 36% at 75% 64%, rgb(186 58 48 / 0.2), transparent 70%);
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size: 360px 360px, 100% 100%, 100% 100%;
+    animation: c-dark-three-layer-drift 28s linear infinite;
+  }
+}
+
+/* ---- Footer: counter-sloped diagonal lapping cleanly over the page foot --- */
+
+.ow-front .c-footer {
+  position: relative;
+  z-index: 3;
+  margin-top: calc(-1 * var(--seam-max) * 0.75);
+  padding-top: calc(3.25rem + var(--seam-max) * 0.75);
+  clip-path: polygon(0 var(--footer-l), 100% var(--footer-r), 100% 100%, 0 100%);
+}
+
+.ow-front .c-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  height: calc(var(--seam-max) + 4px);
+  pointer-events: none;
+  clip-path: polygon(
+    0 var(--footer-l),
+    100% var(--footer-r),
+    100% calc(var(--footer-r) + 2px),
+    0 calc(var(--footer-l) + 2px)
+  );
+  background-image: linear-gradient(
+    100deg,
+    rgb(255 255 255 / 0.24) 0%,
+    rgb(255 255 255 / 0.24) 38%,
+    rgb(255 186 92 / 0.78) 47%,
+    rgb(255 255 255 / 0.92) 50%,
+    rgb(142 184 255 / 0.78) 53%,
+    rgb(255 255 255 / 0.24) 62%,
+    rgb(255 255 255 / 0.24) 100%
+  );
+  background-size: 260% 100%;
+  animation: c-seam-glint 9s linear infinite reverse;
+}
+
+@keyframes c-light-ground-drift {
+  0% {
+    background-position: 0 0, 0 0, 0% 20%;
+  }
+
+  50% {
+    background-position: 180px -90px, -108px 54px, 100% 80%;
+  }
+
+  100% {
+    background-position: 360px -180px, -216px 108px, 0% 20%;
+  }
+}
+
+@keyframes c-dark-two-layer-drift {
+  from {
+    background-position: 0 0, 0 0;
+  }
+
+  to {
+    background-position: -360px 180px, 0 0;
+  }
+}
+
+@keyframes c-dark-three-layer-drift {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+
+  to {
+    background-position: -360px 180px, 0 0, 0 0;
+  }
+}
+
+@keyframes c-dark-five-layer-drift {
+  from {
+    background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+  }
+
+  to {
+    background-position: -360px 180px, 0 0, 0 0, 0 0, 0 0;
+  }
+}
+
+@keyframes c-seam-glint {
+  from {
+    background-position: 160% 0;
+  }
+
+  to {
+    background-position: -100% 0;
   }
 }
 
@@ -9189,216 +9766,25 @@ body {
   }
 
   .c-stage-carousel__slide:first-child {
+    z-index: 2;
     opacity: 1;
   }
 
-  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career)::before {
+  .ow-front .c-route-stage {
+    transition: none;
+  }
+
+  .ow-front .c-curtain:not(.c-curtain--arena)::before,
+  .ow-front .l-stage:not(.is-night)::before,
+  .ow-front .c-curtain::after,
+  .ow-front .c-pagehead:not(.c-pagehead--stage)::before,
+  .ow-front .l-stage.is-night:not(.c-wings)::before,
+  .ow-front .l-stage.c-wings::before,
+  .ow-front .l-stage.c-wings::after,
+  .ow-front #main:has(.c-auth)::before,
+  .ow-front .c-footer::before,
+  .c-tm-arena,
+  .c-tm-arena::before {
     animation: none;
   }
-}
-
-
-
-/* The wings of the home bands own their ::before, so they keep out of this. */
-
-
-/* ---- Page heads, seams and the moving ground (350) --------------------------
-   A stage head stays put while the page slides up over it; the head's own
-   words drift up a little as that happens. Each head's bottom edge is a
-   shallow diagonal whose direction alternates from page to page and whose
-   height differs per page; on arrival the edge eases from the other
-   direction into its own. The ground under the content is a field of small
-   chevrons (the site's mark) drifting slowly. */
-
-.ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career) {
-  position: sticky;
-  top: 0;
-  z-index: 0;
-}
-
-/* The content sits above the head and brings its own page colour, so it
-   covers the head as it scrolls. Dark stages paint their own. */
-/* The content is only as wide as the container; a band beside it carries the
-   page colour out to the window edges from the content's own top down, so
-   the head underneath is covered there as the content slides over it — and
-   not above the content, where the head still shows. */
-/* Only the horizontal overflow of the side bands is clipped: clipping the
-   vertical axis too would cut off the head's top, which is pulled up under
-   the floating masthead. */
-.ow-front #main:not(:has(.c-auth)) {
-  overflow-x: clip;
-}
-
-.ow-front #main:not(:has(.c-auth)) > :not(.c-pagehead--stage, .c-cover, .c-stage, .c-career, .c-hero, .l-stage.is-night, .c-tm-arena) {
-  position: relative;
-  z-index: 1;
-  background-color: var(--color-bg);
-}
-
-.ow-front #main:not(:has(.c-auth)) > :not(.c-pagehead--stage, .c-cover, .c-stage, .c-career, .c-hero, .l-stage.is-night, .c-tm-arena)::after {
-  content: "";
-  position: absolute;
-  inset: 0 -100vw;
-  z-index: -2;
-  pointer-events: none;
-  background-color: var(--color-bg);
-}
-
-.ow-front #main:not(:has(.c-auth)) > :not(.c-pagehead--stage, .c-cover, .c-stage, .c-career, .c-hero, .l-stage.is-night, .c-tm-arena)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E<path d='M0 14 L7 0 L14 14' transform='translate(92 46) rotate(0 7 7)' fill='none' stroke='%236a7590' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'/><path d='M0 14 L7 0 L14 14' transform='translate(44 151) rotate(0 7 7)' fill='none' stroke='%23e07b18' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/><path d='M0 12 L6 0 L12 12' transform='translate(60 48) rotate(-18 6 6)' fill='none' stroke='%236a7590' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/><path d='M0 18 L9 0 L18 18' transform='translate(123 157) rotate(-8 9 9)' fill='none' stroke='%23a2352f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/><path d='M0 18 L9 0 L18 18' transform='translate(135 109) rotate(0 9 9)' fill='none' stroke='%23a2352f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'/><path d='M0 12 L6 0 L12 12' transform='translate(44 37) rotate(0 6 6)' fill='none' stroke='%23a2352f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'/><path d='M0 10 L5 0 L10 10' transform='translate(16 98) rotate(-8 5 5)' fill='none' stroke='%23e07b18' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.14'/><path d='M0 10 L5 0 L10 10' transform='translate(14 102) rotate(-8 5 5)' fill='none' stroke='%231d253a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.18'/><path d='M0 8 L4 0 L8 8' transform='translate(3 108) rotate(18 4 4)' fill='none' stroke='%23a2352f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/><path d='M0 12 L6 0 L12 12' transform='translate(66 11) rotate(8 6 6)' fill='none' stroke='%231d253a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/><path d='M0 18 L9 0 L18 18' transform='translate(23 93) rotate(0 9 9)' fill='none' stroke='%23a2352f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.1'/><path d='M0 12 L6 0 L12 12' transform='translate(105 67) rotate(0 6 6)' fill='none' stroke='%23a2352f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/><path d='M0 12 L6 0 L12 12' transform='translate(123 6) rotate(18 6 6)' fill='none' stroke='%23e07b18' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.1'/><path d='M0 14 L7 0 L14 14' transform='translate(32 5) rotate(0 7 7)' fill='none' stroke='%236a7590' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.24'/>%3C/svg%3E");
-  animation: c-ground-drift 48s linear infinite;
-}
-
-@keyframes c-ground-drift {
-  to {
-    background-position: 160px 160px;
-  }
-}
-
-
-
-/* The head's words move up a little while the page slides over it. */
-@supports (animation-timeline: scroll()) {
-  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career) :is(.l-container, .c-cover__body, .c-stage__body, .c-career__body) {
-    animation: c-head-drift linear both;
-    animation-timeline: scroll(root block);
-    animation-range: 0 640px;
-  }
-}
-
-@keyframes c-head-drift {
-  to {
-    transform: translate3d(0, -3rem, 0);
-  }
-}
-
-/* Seams: A rises to the right, B to the left; the height is per page. */
-.ow-front :is(.c-seam--a, .c-seam--b, .c-footer) {
-  --seam: 2.5rem;
-  --seam-from: 1.5rem;
-}
-
-.ow-front .c-seam--h-2 {
-  --seam: 2rem;
-  --seam-from: 3rem;
-}
-
-.ow-front .c-seam--h-25 {
-  --seam: 2.5rem;
-  --seam-from: 1.75rem;
-}
-
-.ow-front .c-seam--h-3 {
-  --seam: 3rem;
-  --seam-from: 2rem;
-}
-
-.ow-front .c-seam--h-35 {
-  --seam: 3.5rem;
-  --seam-from: 2.25rem;
-}
-
-.ow-front .c-seam--a {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--seam)), 0 100%);
-  animation: c-seam-to-a 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-.ow-front .c-seam--b {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--seam)));
-  animation: c-seam-to-b 900ms cubic-bezier(0.65, 0, 0.35, 1) both;
-}
-
-@keyframes c-seam-to-a {
-  from {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--seam-from)));
-  }
-
-  to {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--seam)), 0 100%);
-  }
-}
-
-@keyframes c-seam-to-b {
-  from {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--seam-from)), 0 100%);
-  }
-
-  to {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - var(--seam)));
-  }
-}
-
-/* The hairline on the seam fades in once the edge has settled, with the
-   glint travelling along it. */
-.ow-front :is(.c-seam--a, .c-seam--b)::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  z-index: 2;
-  height: var(--seam);
-  pointer-events: none;
-  background-image: linear-gradient(100deg, rgb(255 255 255 / 0.3) 0 42%, rgb(255 255 255 / 0.95) 50%, rgb(255 255 255 / 0.3) 58% 100%);
-  background-size: 300% 100%;
-  animation:
-    c-seam-line 500ms 800ms both,
-    c-seam-glint 9s 1300ms linear infinite;
-}
-
-.ow-front .c-seam--a::before {
-  -webkit-mask-image: linear-gradient(to top left, transparent calc(50% + 1px), #000 calc(50% + 1px), #000 calc(50% + 2px), transparent calc(50% + 2px));
-  mask-image: linear-gradient(to top left, transparent calc(50% + 1px), #000 calc(50% + 1px), #000 calc(50% + 2px), transparent calc(50% + 2px));
-}
-
-.ow-front .c-seam--b::before {
-  -webkit-mask-image: linear-gradient(to top right, transparent calc(50% - 2px), #000 calc(50% - 2px), #000 calc(50% - 1px), transparent calc(50% - 1px));
-  mask-image: linear-gradient(to top right, transparent calc(50% - 2px), #000 calc(50% - 2px), #000 calc(50% - 1px), transparent calc(50% - 1px));
-}
-
-@keyframes c-seam-line {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ow-front :is(.c-seam--a, .c-seam--b) {
-    animation: none;
-  }
-
-  .ow-front :is(.c-seam--a, .c-seam--b)::before {
-    animation: none;
-  }
-
-  .ow-front #main:not(:has(.c-auth)) > :not(.c-pagehead--stage, .c-cover, .c-stage, .c-career, .c-hero, .l-stage.is-night, .c-tm-arena)::before {
-    animation: none;
-  }
-}
-
-/* The footer keeps its own diagonal, opposite to the head above it. */
-.ow-front .c-footer {
-  position: relative;
-  clip-path: polygon(0 var(--seam), 100% 0, 100% 100%, 0 100%);
-}
-
-.ow-front .c-footer::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: 2;
-  height: var(--seam);
-  pointer-events: none;
-  background-image: linear-gradient(100deg, rgb(255 255 255 / 0.24) 0 42%, rgb(255 255 255 / 0.8) 50%, rgb(255 255 255 / 0.24) 58% 100%);
-  background-size: 300% 100%;
-  animation: c-seam-glint 9s linear infinite;
-  -webkit-mask-image: linear-gradient(to top left, transparent calc(50% - 2px), #000 calc(50% - 2px), #000 calc(50% - 1px), transparent calc(50% - 1px));
-  mask-image: linear-gradient(to top left, transparent calc(50% - 2px), #000 calc(50% - 2px), #000 calc(50% - 1px), transparent calc(50% - 1px));
 }

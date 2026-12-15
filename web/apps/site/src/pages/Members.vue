@@ -24,37 +24,39 @@ const members = computed(() => data.roster.members)
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--stage is-night c-seam--b c-seam--h-25">
+    <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="members" :image-id="data.roster.banner_image_id" />
       <div class="l-container">
         <h1>成员展示</h1>
       </div>
     </header>
-    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
-      <div class="flex flex-col gap-16">
-        <section v-if="officers.length" class="c-group scroll-mt-24" aria-labelledby="officers-title">
-          <div class="c-group__head">
-            <div class="c-group__lead">
-              <SectionHead title="管理组" heading-id="officers-title" />
+    <div class="c-curtain">
+      <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
+        <div class="flex flex-col gap-16">
+          <section v-if="officers.length" class="c-group scroll-mt-24" aria-labelledby="officers-title">
+            <div class="c-group__head">
+              <div class="c-group__lead">
+                <SectionHead title="管理组" heading-id="officers-title" />
+              </div>
             </div>
-          </div>
-          <ul class="c-namecards c-namecards--group">
-            <MemberNameCard v-for="entry in officers" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" size="group" />
-          </ul>
-        </section>
-        <section id="all-members" class="c-group scroll-mt-24" aria-labelledby="all-members-title">
-          <div class="c-group__head">
-            <div class="c-group__lead">
-              <SectionHead title="全体成员" heading-id="all-members-title" />
-            </div>
-          </div>
-          <div class="min-w-0">
-            <ul v-if="members.length" class="c-namecards">
-              <MemberNameCard v-for="member in members" :key="member.user_id" :member="member" plain />
+            <ul class="c-namecards c-namecards--group">
+              <MemberNameCard v-for="entry in officers" :key="entry.member.user_id" :member="entry.member" :titles="entry.titles" size="group" />
             </ul>
-            <p v-else class="text-fg-2">还没有成员。</p>
-          </div>
-        </section>
+          </section>
+          <section id="all-members" class="c-group scroll-mt-24" aria-labelledby="all-members-title">
+            <div class="c-group__head">
+              <div class="c-group__lead">
+                <SectionHead title="全体成员" heading-id="all-members-title" />
+              </div>
+            </div>
+            <div class="min-w-0">
+              <ul v-if="members.length" class="c-namecards">
+                <MemberNameCard v-for="member in members" :key="member.user_id" :member="member" plain />
+              </ul>
+              <p v-else class="text-fg-2">还没有成员。</p>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </main>

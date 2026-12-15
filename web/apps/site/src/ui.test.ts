@@ -84,6 +84,10 @@ for (const [i, fixture] of fixtures.entries()) {
       expected = expected.replace(/<div class="c-notice c-notice--info" role="status" data-held-reminder>[\s\S]*?<\/div>\s*<\/div>/, "")
       // 327: the content column carries the hook for its white section sheets.
       expected = expected.replace('class="flex min-w-0 flex-col gap-10"', 'class="c-me__main flex min-w-0 flex-col gap-6"')
+      // 352: the foreground body sits inside .c-curtain so it sweeps over the sticky head.
+      expected = expected
+        .replace(/<\/header>\s*<div class="l-container/, '</header><div class="c-curtain"><div class="l-container')
+        .replace(/<\/div>\s*<\/main>\s*$/, '</div></div></main>')
     }
     expect(canonical(await paint(components[fixture.component], props, fixture))).toBe(canonical(expected))
   })

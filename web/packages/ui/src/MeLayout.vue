@@ -35,7 +35,8 @@ watch(() => [props.current, props.nav], async () => {
         </div>
       </div>
     </header>
-    <div class="l-container l-container--narrow pt-6 pb-16 lg:pt-10 lg:pb-24">
+    <div class="c-curtain">
+      <div class="l-container l-container--narrow pt-6 pb-16 lg:pt-10 lg:pb-24">
       <div class="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
         <nav aria-label="个人中心" class="font-nav min-w-0">
           <ul class="c-sidenav hidden self-start lg:block">
@@ -54,6 +55,7 @@ watch(() => [props.current, props.nav], async () => {
           </div>
           <slot />
         </div>
+      </div>
       </div>
     </div>
   </main>

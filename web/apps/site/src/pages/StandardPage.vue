@@ -44,11 +44,13 @@ usePageMeta(() => ({ title: data?.title ?? "", description: page.value?.search_d
           <p v-if="updated" class="c-article__meta">最后更新 <time class="font-numeric" :datetime="owISO(updated)">{{ owDate(updated) }}</time></p>
         </div>
       </header>
-      <div class="l-container l-container--narrow c-sheetwrap">
-        <article class="c-article c-sheet">
-          <!-- Go's Markdown renderer cleans body_html (content/markdown, I8). -->
-          <div class="c-prose" v-html="page.body_html"></div>
-        </article>
+      <div class="c-curtain">
+        <div class="l-container l-container--narrow c-sheetwrap">
+          <article class="c-article c-sheet">
+            <!-- Go's Markdown renderer cleans body_html (content/markdown, I8). -->
+            <div class="c-prose" v-html="page.body_html"></div>
+          </article>
+        </div>
       </div>
     </template>
   </main>

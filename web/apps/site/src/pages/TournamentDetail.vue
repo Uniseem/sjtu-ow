@@ -39,7 +39,7 @@ async function refresh(): Promise<void> {
 </script>
 <template>
   <main id="main" class="flex-1">
-    <header class="c-stage c-seam--b c-seam--h-2">
+    <header class="c-stage">
       <img class="c-stage__img" :src="eventCover(tournament.id, tournament.cover_image_id || page.default_cover_image_id)" width="2400" height="900" alt="">
       <div class="l-container l-container--narrow c-stage__body">
         <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/tournaments/">活动</a><span class="c-crumbs__sep">/</span><span>{{ tournament.title }}</span></nav>
@@ -48,7 +48,8 @@ async function refresh(): Promise<void> {
         <dl class="c-stage__facts" data-key-facts><div v-if="page.phase === 'upcoming' && tournament.registration_opens_at"><dt>报名开放</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_opens_at) }}</dd></div><div><dt>报名截止</dt><dd class="font-numeric">{{ eventDateTime(tournament.registration_closes_at) }}</dd></div><div><dt>活动时间</dt><dd class="font-numeric">{{ eventDateTime(tournament.starts_at) }}</dd></div><div><dt>已报名</dt><dd class="font-numeric is-accent">{{ page.pool?.total || 0 }} 人</dd></div></dl>
       </div>
     </header>
-    <div class="l-container l-container--narrow l-section">
+    <div class="c-curtain">
+      <div class="l-container l-container--narrow l-section">
       <div v-if="tournament.status === 'cancelled'" class="c-notice c-notice--warn mb-10" role="status"><CIcon name="alert" /><div class="c-notice__body">这项活动已取消。</div></div>
       <p v-if="error" class="c-notice c-notice--warn" role="status">{{ error }}</p>
       <div :class="page.articles?.length ? 'l-split' : 'flex flex-col gap-12'"><div class="flex min-w-0 flex-col gap-12">
@@ -60,6 +61,7 @@ async function refresh(): Promise<void> {
       </div><aside v-if="page.articles?.length" class="flex flex-col gap-10">
         <section aria-labelledby="t-articles"><div class="c-sectionhead"><h2 id="t-articles">相关文章</h2></div><ol class="c-rows"><li v-for="article in page.articles" :key="article.id" class="c-row c-row--plain"><div class="c-row__main"><h3 class="c-row__title"><a :href="'/news/' + article.slug + '/'" class="c-stretch">{{ article.title }}</a></h3></div></li></ol></section>
       </aside></div>
+      </div>
     </div>
   </main>
 </template>

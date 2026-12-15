@@ -195,7 +195,8 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     const res = await renderPath("/members/5/", { "/api/members/5": page })
     expect(res.status).toBe(200)
     const html = mainOf(res.body)
-    expect(html).toContain('<header class="c-career is-night c-seam--a c-seam--h-2" data-member-head>')
+    expect(html).toContain('<header class="c-career is-night" data-member-head>')
+    expect(html).toContain('<div class="c-curtain">')
     expect(html).toMatch(/class="c-career__art" src="\/assets\/ow\/banners\/[a-z]+-1200\.webp"/)
     // Tank chosen and ranked, damage unranked, support chosen and ranked.
     expect(html).toContain('src="/assets/ow/ranks/platinum.webp"')

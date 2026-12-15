@@ -148,8 +148,11 @@ export const SECTION_BANNERS: Record<Exclude<Section, "home">, string> = {
   members: "/assets/ow/banners/mercy-2400.webp",
 }
 
-// The stage head's carousel (347): five official hero banners a section,
-// in a fixed order, so the server and the browser pick the same ones.
+// The stage head's carousel (347, refined 352): five official hero banners per
+// section in a fixed order so SSR and client match; heroes with a local 2400w
+// file use the sharper asset.
+const WIDE_HERO_BANNERS: ReadonlySet<HeroBanner> = new Set(["kiriko", "mercy", "reinhardt", "tracer"])
+
 export const SECTION_CAROUSEL: Record<Exclude<Section, "home">, HeroBanner[]> = {
   news: ["kiriko", "ashe", "genji", "illari", "sojourn"],
   tournaments: ["tracer", "reinhardt", "mercy", "mauga", "freja"],
@@ -157,8 +160,12 @@ export const SECTION_CAROUSEL: Record<Exclude<Section, "home">, HeroBanner[]> = 
   members: ["mercy", "kiriko", "genji", "ashe", "illari"],
 }
 
+export function heroStageBanner(slug: HeroBanner): string {
+  return `/assets/ow/banners/${slug}-${WIDE_HERO_BANNERS.has(slug) ? 2400 : 1200}.webp`
+}
+
 export function sectionCarousel(section: Exclude<Section, "home">): string[] {
-  return SECTION_CAROUSEL[section].map((slug) => heroBanner(0, slug))
+  return SECTION_CAROUSEL[section].map(heroStageBanner)
 }
 
 // Official competitive emblems (design-next 326): tier from the label's

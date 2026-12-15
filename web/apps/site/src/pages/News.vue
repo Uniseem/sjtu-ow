@@ -22,7 +22,7 @@ const extraQuery = computed(() => (data?.category ? `category=${encodeURICompone
 </script>
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--stage is-night c-seam--b c-seam--h-3">
+    <header class="c-pagehead c-pagehead--stage is-night">
       <CPagehead section="news" />
       <div class="l-container">
         <h1>{{ data?.title ?? "新闻" }}</h1>
@@ -34,15 +34,17 @@ const extraQuery = computed(() => (data?.category ? `category=${encodeURICompone
       </div>
     </header>
 
-    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
-      <template v-if="articles.length">
-        <h2 class="sr-only">文章列表</h2>
-        <div class="c-media-grid c-media-grid--3">
-          <PostCard v-for="article in articles" :key="article.id" :article="article" />
-        </div>
-      </template>
-      <CEmpty v-else title="暂无文章" />
-      <CPager v-if="articles.length" :page="list.page" :pages="Math.max(1, Math.ceil(list.total / Math.max(1, list.page_size)))" :extra-query="extraQuery" />
+    <div class="c-curtain">
+      <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
+        <template v-if="articles.length">
+          <h2 class="sr-only">文章列表</h2>
+          <div class="c-media-grid c-media-grid--3">
+            <PostCard v-for="article in articles" :key="article.id" :article="article" />
+          </div>
+        </template>
+        <CEmpty v-else title="暂无文章" />
+        <CPager v-if="articles.length" :page="list.page" :pages="Math.max(1, Math.ceil(list.total / Math.max(1, list.page_size)))" :extra-query="extraQuery" />
+      </div>
     </div>
   </main>
 </template>

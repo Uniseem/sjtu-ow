@@ -69,9 +69,9 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
 </script>
 <template>
   <main v-if="article" id="main" class="flex-1">
-    <header class="c-cover c-seam--a c-seam--h-2">
+    <header class="c-cover">
       <img v-if="hasCover" :src="coverSrc()" :class="coverClass" alt="" width="2400" height="1200">
-    <CStageCarousel v-else :slides="coverSlides" />
+      <CStageCarousel v-else :slides="coverSlides" />
       <div class="c-cover__body">
         <nav class="c-crumbs" aria-label="位置">
           <a href="/">首页</a><span class="c-crumbs__sep">/</span>
@@ -104,7 +104,8 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
       </div>
     </header>
 
-    <div class="c-reading" :class="{ 'c-reading--toc': toc.length }">
+    <div class="c-curtain">
+      <div class="c-reading" :class="{ 'c-reading--toc': toc.length }">
       <template v-if="toc.length">
         <details class="c-toc c-toc--fold">
           <summary><CIcon name="list" />目录</summary>
@@ -166,5 +167,6 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
         <PostCard v-for="item in related" :key="item.id" :article="item" />
       </div>
     </section>
+    </div>
   </main>
 </template>
