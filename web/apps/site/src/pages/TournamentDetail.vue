@@ -39,7 +39,7 @@ async function refresh(): Promise<void> {
 </script>
 <template>
   <main id="main" class="flex-1">
-    <header class="c-stage">
+    <header class="c-stage c-seam--b c-seam--h-2">
       <img class="c-stage__img" :src="eventCover(tournament.id, tournament.cover_image_id || page.default_cover_image_id)" width="2400" height="900" alt="">
       <div class="l-container l-container--narrow c-stage__body">
         <nav class="c-crumbs" aria-label="位置"><a href="/">首页</a><span class="c-crumbs__sep">/</span><a href="/tournaments/">活动</a><span class="c-crumbs__sep">/</span><span>{{ tournament.title }}</span></nav>

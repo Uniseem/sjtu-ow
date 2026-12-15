@@ -69,7 +69,7 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
 </script>
 <template>
   <main v-if="article" id="main" class="flex-1">
-    <header class="c-cover">
+    <header class="c-cover c-seam--a c-seam--h-2">
       <img v-if="hasCover" :src="coverSrc()" :class="coverClass" alt="" width="2400" height="1200">
     <CStageCarousel v-else :slides="coverSlides" />
       <div class="c-cover__body">

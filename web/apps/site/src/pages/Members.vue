@@ -24,7 +24,7 @@ const members = computed(() => data.roster.members)
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--stage is-night">
+    <header class="c-pagehead c-pagehead--stage is-night c-seam--b c-seam--h-25">
       <CPagehead section="members" :image-id="data.roster.banner_image_id" />
       <div class="l-container">
         <h1>成员展示</h1>

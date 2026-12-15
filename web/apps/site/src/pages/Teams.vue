@@ -50,7 +50,7 @@ function roleCounts(squad: PublicSquad): { role: string; label: string; count: n
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--stage is-night">
+    <header class="c-pagehead c-pagehead--stage is-night c-seam--a c-seam--h-35">
       <CPagehead section="teams" />
       <div class="l-container">
         <h1>战队</h1>

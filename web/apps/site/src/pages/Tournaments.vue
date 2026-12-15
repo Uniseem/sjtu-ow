@@ -66,7 +66,7 @@ useHead({ title: "活动 · SJTU-OW" })
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--stage is-night">
+    <header class="c-pagehead c-pagehead--stage is-night c-seam--a c-seam--h-25">
       <CPagehead section="tournaments" :image-id="data.tournaments?.banner_image_id" />
       <div class="l-container"><h1>活动</h1></div>
     </header>

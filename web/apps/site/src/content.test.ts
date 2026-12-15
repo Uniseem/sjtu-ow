@@ -172,7 +172,8 @@ test("the news list: tabs with the current one marked, the intro, cards, pager",
   expect(body).toContain("<title>新闻 · SJTU-OW</title>")
   // 325: without a column banner the head is the plain night stage, the
   // category tabs under its title; no day/night scene any more.
-  expect(body).toContain('<header class="c-pagehead c-pagehead--stage is-night">')
+  // 350: the head carries its seam direction and height.
+  expect(body).toContain('<header class="c-pagehead c-pagehead--stage is-night c-seam--b c-seam--h-3">')
   expect(body).not.toContain("/static/img/placeholders/section-news")
   expect(body).not.toContain("c-pagehead__lede")
   expect(body).toContain('<a href="/news/" aria-current="undefined">全部</a>'.replace(" aria-current=\"undefined\"", ""))

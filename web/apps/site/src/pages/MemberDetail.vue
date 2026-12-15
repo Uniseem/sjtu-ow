@@ -73,7 +73,7 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
 
 <template>
   <main id="main" class="flex-1">
-    <header class="c-career is-night" data-member-head>
+    <header class="c-career is-night c-seam--a c-seam--h-2" data-member-head>
       <img class="c-career__art" :src="heroBanner(member.user_id, member.namecard)" alt="" width="1200" height="351">
       <div class="l-container l-container--narrow c-career__body">
         <nav class="c-crumbs" aria-label="位置">

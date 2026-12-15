@@ -22,7 +22,7 @@ const extraQuery = computed(() => (data?.category ? `category=${encodeURICompone
 </script>
 <template>
   <main id="main" class="flex-1">
-    <header class="c-pagehead c-pagehead--stage is-night">
+    <header class="c-pagehead c-pagehead--stage is-night c-seam--b c-seam--h-3">
       <CPagehead section="news" />
       <div class="l-container">
         <h1>{{ data?.title ?? "新闻" }}</h1>
