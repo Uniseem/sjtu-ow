@@ -8,7 +8,7 @@ import { imageUrl } from "@sjtu-ow/shared/media"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import SLink from "../components/SLink.vue"
 import { requirePageData } from "../personal"
-import { eventDateTime, type TournamentList } from "../event-domain"
+import { eventDateTime, eventShortTime, type TournamentList } from "../event-domain"
 
 type EventCard = {
   id: number
@@ -81,8 +81,8 @@ useHead({ title: "活动 · SJTU-OW" })
           <div class="c-feature__body">
             <h3 class="c-feature__title"><SLink :to="eventHref(featuredEvent)" class="c-stretch">{{ featuredEvent.title }}</SLink></h3>
             <dl class="c-feature__metrics">
-              <div><dt>活动时间</dt><dd>{{ eventDateTime(featuredEvent.start, true) }}</dd></div>
-              <div><dt>报名截止</dt><dd>{{ eventDateTime(featuredEvent.deadline) }}</dd></div>
+              <div><dt>活动时间</dt><dd>{{ eventShortTime(featuredEvent.start) }}</dd></div>
+              <div><dt>报名截止</dt><dd>{{ eventShortTime(featuredEvent.deadline, false) }}</dd></div>
               <div><dt>参加条件</dt><dd class="is-accent">{{ featuredEvent.sjtuOnly ? "仅限交大" : "不限学校" }}</dd></div>
             </dl>
             <div class="c-feature__foot">

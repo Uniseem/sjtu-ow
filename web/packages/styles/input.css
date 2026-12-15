@@ -2754,11 +2754,8 @@
     margin-block: 0 1em;
   }
 
-  /* Second-level headings carry an orange bar on the left (6.4). */
   .c-prose h2 {
     margin: 2.5em 0 0.75em;
-    padding-left: 0.75rem;
-    border-left: 4px solid var(--color-accent);
     font-size: 1.5rem;
     line-height: 1.35;
     scroll-margin-top: 6rem;
@@ -6649,9 +6646,17 @@
     margin-top: 0.375rem;
     color: var(--color-fg);
     font-family: var(--font-figure);
-    font-size: 1.125rem;
+    font-size: 1rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 520px) {
+    .c-feature__metrics dd {
+      font-size: 0.9375rem;
+      white-space: normal;
+    }
   }
 
   .c-feature__metrics dd.is-accent {
@@ -8265,7 +8270,7 @@ html:not(.js-ready) .c-nojs {
 
 /* ---- Teams: the arena stage, squad frames and player cards (344) ----------- */
 
-.c-tm-arena {
+:is(.c-tm-arena, .c-home-squads) {
   --sq-stage: #0d1322;
   --sq-panel: #161f38;
   --sq-panel-2: #1d2846;
@@ -8277,6 +8282,9 @@ html:not(.js-ready) .c-nojs {
   --sq-orange: #ff8a1f;
   --sq-yellow: #f7b538;
   --sq-cut: 1.125rem;
+}
+
+.c-tm-arena {
   position: relative;
   color: var(--sq-fg);
   background-color: var(--sq-stage);
@@ -8493,36 +8501,46 @@ html:not(.js-ready) .c-nojs {
 }
 
 .c-tm-comp .c-roleicon {
-  color: var(--role-color);
+  color: var(--role-color, #7d89a6);
 }
 
-.c-comp--tank,
-.c-pcard--tank {
+.c-tm-comp--tank,
+.c-tm-card--tank {
   --role-color: #4db5ff;
 }
 
-.c-comp--damage,
-.c-pcard--damage {
+.c-tm-comp--damage,
+.c-tm-card--damage {
   --role-color: #ff5f5f;
 }
 
-.c-comp--support,
-.c-pcard--support {
+.c-tm-comp--support,
+.c-tm-card--support {
   --role-color: #7ee04a;
 }
 
-.c-comp--flex,
-.c-pcard--flex {
+.c-tm-comp--flex,
+.c-tm-card--flex {
   --role-color: #f7b538;
 }
 
-.c-comp--coach,
-.c-pcard--coach {
+.c-tm-comp--coach,
+.c-tm-card--coach {
   --role-color: #b8c2d8;
 }
 
-.c-pcard--none {
+.c-tm-card--none {
   --role-color: #7d89a6;
+}
+
+.c-tm-squad__roster > li,
+.c-home-squad__roster > li {
+  display: flex;
+}
+
+.c-tm-squad__roster > li > .c-tm-card,
+.c-home-squad__roster > li > .c-tm-card {
+  width: 100%;
 }
 
 .c-tm-squad__roster {
@@ -8573,7 +8591,6 @@ html:not(.js-ready) .c-nojs {
    takes the role's colour, the name plate at the foot. */
 .c-tm-card {
   --pc-cut: 0.875rem;
-  --role-color: #7d89a6;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -8658,7 +8675,7 @@ html:not(.js-ready) .c-nojs {
 .c-tm-card__frame {
   width: 5.5rem;
   padding: 3px;
-  background-color: var(--role-color);
+  background-color: var(--role-color, #7d89a6);
   clip-path: polygon(
     0.625rem 0,
     100% 0,
@@ -8725,7 +8742,7 @@ a.c-tm-card__name:hover {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--role-color);
+  color: var(--role-color, #7d89a6);
   font-weight: 700;
 }
 
@@ -8774,7 +8791,7 @@ a.c-tm-card__name:hover {
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .c-tm-card:hover::before {
-    background-color: color-mix(in oklab, var(--role-color) 65%, #ffffff);
+    background-color: color-mix(in oklab, var(--role-color, #7d89a6) 65%, #ffffff);
   }
 
   .c-tm-card:hover .c-tm-card__art img {
@@ -8799,4 +8816,62 @@ a.c-tm-card__name:hover {
   .c-tm-pick {
     padding-right: 0.375rem;
   }
+}
+
+/* Home: one block a squad, its line-up as the same player cards. */
+.c-home-squads {
+  display: grid;
+  gap: 2rem;
+}
+
+.c-home-squad__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.875rem;
+}
+
+.c-home-squad__name {
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.c-home-squad__name a {
+  color: inherit;
+}
+
+.c-home-squad__name a:hover {
+  color: var(--sq-yellow);
+}
+
+.c-home-squad__roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 520px) {
+  .c-home-squad__roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+/* The roster's position icons take the role's colour on the light plates. */
+.c-roster__roles .c-roleicon--tank {
+  color: #1f6fd0;
+}
+
+.c-roster__roles .c-roleicon--damage {
+  color: #d23b3b;
+}
+
+.c-roster__roles .c-roleicon--support {
+  color: #2f8f1f;
+}
+
+.c-roster__roles .c-roleicon--open {
+  color: #a87400;
 }
