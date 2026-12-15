@@ -858,7 +858,7 @@ func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 			return
 		},
 	)
-	return &HomePageOut{Stats: pub.Stats, FeatureTournament: pub.FeatureTournament, News: pub.News, Notices: pub.Notices, Teams: pub.Teams, Agenda: agenda}, err
+	return &HomePageOut{Stats: pub.Stats, FeatureTournament: pub.FeatureTournament, News: pub.News, Notices: pub.Notices, Teams: accounts.FillEmptySquadQuotes(pub.Teams), Agenda: agenda}, err
 }
 func communityAge(raw string, now time.Time, loc *time.Location) (*HomeAge, error) {
 	if raw == "" {

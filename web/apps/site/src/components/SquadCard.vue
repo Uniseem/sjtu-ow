@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { heroAvatarByName, heroAvatarPlaceholder, heroBannerSlug, heroBannerThumb, heroSlugByName, isHeroBanner } from "@sjtu-ow/shared/pictures"
 import SLink from "./SLink.vue"
 import { imageUrl } from "../media"
+import { resolveSquadDeclaration, resolveSquadIdentity } from "../squad-card"
 
 // One roster row of /api/teams or /api/page/home. Kept structural so both
 // pages can hand their own member object over.
@@ -16,6 +17,9 @@ export type SquadMember = {
   heroes: string[]
   avatar_image_id: number | null
   default_avatar_image_id: number | null
+  note?: string
+  motto?: string
+  quote?: string
 }
 
 const props = defineProps<{ member: SquadMember }>()
@@ -30,8 +34,11 @@ const ROLE_LABEL: Record<string, string> = {
 
 const roleLabel = computed(() => ROLE_LABEL[props.member.role] ?? "")
 
-// The role's own colour on the card: frame, icon and label.
+// The role's own colour on the card: frame, accent tick and corner label.
 const roleClass = computed(() => `c-tm-card--${props.member.role || "none"}`)
+
+const identity = computed(() => resolveSquadIdentity(props.member))
+const declaration = computed(() => resolveSquadDeclaration(props.member))
 
 // Portrait: custom/user uploaded avatar first, then first known hero, then
 // the site default avatar pool, then a deterministic hero placeholder.
@@ -67,21 +74,30 @@ const heroes = computed(() => (props.member.heroes ?? []).slice(0, 3).map((name)
     </div>
     <span v-if="member.captain" class="c-tm-card__badge c-tm-card__badge--captain">队长</span>
     <span v-if="roleLabel" class="c-tm-card__badge c-tm-card__badge--role">{{ roleLabel }}</span>
-    <div class="c-tm-card__portrait">
-      <div class="c-tm-card__frame">
-        <img class="c-tm-card__face" :src="face" alt="" loading="lazy" width="256" height="256">
+    <div class="c-tm-card__head">
+      <div class="c-tm-card__portrait">
+        <div class="c-tm-card__frame">
+          <img class="c-tm-card__face" :src="face" alt="" loading="lazy" width="256" height="256">
+        </div>
+      </div>
+      <div class="c-tm-card__identity">
+        <SLink v-if="member.user_id" :to="'/members/' + member.user_id + '/'" class="c-tm-card__name c-stretch">
+          <span>{{ identity.primary }}</span><span v-if="identity.tag" class="c-tm-card__tag">{{ identity.tag }}</span>
+        </SLink>
+        <p v-else class="c-tm-card__name" :title="identity.primary + identity.tag">
+          <span>{{ identity.primary }}</span><span v-if="identity.tag" class="c-tm-card__tag">{{ identity.tag }}</span>
+        </p>
+        <p v-if="identity.secondary" class="c-tm-card__id">{{ identity.secondary }}</p>
       </div>
     </div>
-    <div class="c-tm-card__plate">
-      <SLink v-if="member.user_id" :to="'/members/' + member.user_id + '/'" class="c-tm-card__name c-stretch">{{ member.name }}</SLink>
-      <p v-else class="c-tm-card__name" :title="member.name">{{ member.name }}</p>
-      <p v-if="member.game_id" class="c-tm-card__id">{{ member.game_id }}</p>
-      <ul v-if="heroes.length" class="c-tm-card__heroes">
-        <li v-for="hero in heroes" :key="hero.name" class="c-tm-pick">
-          <img v-if="hero.avatar" class="c-tm-pick__face" :src="hero.avatar" alt="" loading="lazy" width="64" height="64">
-          <span class="c-tm-pick__name">{{ hero.name }}</span>
-        </li>
-      </ul>
+    <div class="c-tm-card__motto-zone">
+      <p class="c-tm-card__motto" :class="{ 'is-quote': !declaration.isPersonal }">{{ declaration.text }}</p>
     </div>
+    <ul v-if="heroes.length" class="c-tm-card__heroes">
+      <li v-for="hero in heroes" :key="hero.name" class="c-tm-pick">
+        <img v-if="hero.avatar" class="c-tm-pick__face" :src="hero.avatar" alt="" loading="lazy" width="64" height="64">
+        <span class="c-tm-pick__name">{{ hero.name }}</span>
+      </li>
+    </ul>
   </div>
 </template>

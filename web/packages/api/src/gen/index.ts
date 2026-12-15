@@ -748,7 +748,7 @@ export interface GetApiPageHomeOut {
   feature_tournament?: {   id: number;   title: string;   phase: string;   phase_label: string;   signup_count: number;   starts_at?: string;   registration_opens_at?: string;   registration_closes_at?: string;   cover_image_id?: number | null;   facts: string;   default_cover_image_id: number | null; } | null;
   news: ({   id: number;   slug: string;   title: string;   category_name: string;   cover_image_id?: number | null;   default_cover_image_id: number | null;   summary: string;   reading_time: number;   author_name: string;   first_published_at?: string | null;   author: {   id: number;   nickname: string;   avatar_image_id: number | null;   is_active: boolean; } | null;   pinned?: boolean; } | null)[];
   notices: ({   id: number;   slug: string;   title: string;   month: number;   day: number;   published_at_raw: string; } | null)[];
-  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string; })[]; })[];
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string;   motto: string;   quote: string; })[]; })[];
   agenda: ({   kind: string;   title: string;   url: string;   when: string | null;   note: string; })[];
 }
 
@@ -841,7 +841,7 @@ export function getApiSession(r: Requester, query: GetApiSessionQuery = {}, extr
 }
 
 export interface GetApiTeamsOut {
-  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string; })[]; })[];
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string;   motto: string;   quote: string; })[]; })[];
 }
 
 export function getApiTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiTeamsOut> {

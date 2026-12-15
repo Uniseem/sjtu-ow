@@ -185,6 +185,7 @@ func runMigrate() error {
 func runServe() error {
 	return withDB(func(cfg *Config, d *db.DB) error {
 		acct := accounts.NewService(d, nil, cfg.SiteURL, auth.NewStore(d, nil), api.NewLimiter(d, nil))
+		accounts.EnableLiveQuoteRefresh(!cfg.TestEnvironment)
 		if err := acct.ConfigureOIDC(context.Background(), os.Getenv("OIDC_ISSUER"), os.Getenv("OIDC_CLIENT_ID"), os.Getenv("OIDC_CLIENT_SECRET")); err != nil {
 			return err
 		}

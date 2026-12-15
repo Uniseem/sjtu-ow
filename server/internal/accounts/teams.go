@@ -6,9 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	mrand "math/rand/v2"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -49,6 +53,8 @@ type (
 		AvatarImageID        *int64   `json:"avatar_image_id"`
 		DefaultAvatarImageID *int64   `json:"default_avatar_image_id"`
 		Note                 string   `json:"note"`
+		Motto                string   `json:"motto"`
+		Quote                string   `json:"quote"`
 	}
 	PublicSquad struct {
 		ID      int64               `json:"id"`
@@ -81,6 +87,7 @@ type (
 		SortOrder            int       `json:"sort_order"`
 		CreatedAt            time.Time `json:"created_at"`
 		UpdatedAt            time.Time `json:"updated_at"`
+		userMotto            string
 	}
 	AdminSquad struct {
 		ID        int64              `json:"id"`
@@ -219,9 +226,9 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 	var userIDs []int64
 	rows, err := db.QueryAll(ctx, q, func(r db.Scanner) (m AdminSquadMember, err error) {
 		var uid, av, uav sql.NullInt64
-		var uNick, heroesRaw, cAt, uAt string
+		var uNick, uMotto, heroesRaw, cAt, uAt string
 		var capInt, uJoined int
-		if err = r.Scan(&m.ID, &m.SquadID, &uid, &m.Name, &m.GameID, &m.Role, &capInt, &heroesRaw, &av, &m.Note, &m.SortOrder, &cAt, &uAt, &uNick, &uav, &uJoined); err != nil {
+		if err = r.Scan(&m.ID, &m.SquadID, &uid, &m.Name, &m.GameID, &m.Role, &capInt, &heroesRaw, &av, &m.Note, &m.SortOrder, &cAt, &uAt, &uNick, &uMotto, &uav, &uJoined); err != nil {
 			return m, err
 		}
 		m.UserID = db.NullInt64(uid)
@@ -229,6 +236,7 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 		m.Captain = capInt != 0
 		m.Heroes = decodeStringList(heroesRaw)
 		m.UserNickname = uNick
+		m.userMotto = strings.TrimSpace(uMotto)
 		m.UserActive = m.UserID != nil && uJoined != 0
 		if m.UserActive && m.UserID != nil {
 			userIDs = append(userIDs, *m.UserID)
@@ -239,7 +247,7 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 		}
 		m.UpdatedAt, err = db.ParseUTC(uAt)
 		return m, err
-	}, `SELECT sm.id, sm.squad_id, sm.user_id, sm.name, sm.game_id, sm.role, sm.captain, sm.heroes_json, sm.avatar_image_id, sm.note, sm.sort_order, sm.created_at, sm.updated_at, COALESCE(u.nickname, ''), u.avatar_image_id, CASE WHEN u.id IS NOT NULL AND u.is_active=1 AND u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END FROM squad_members sm LEFT JOIN users u ON u.id=sm.user_id `+where+` ORDER BY sm.sort_order, sm.id`, args...)
+	}, `SELECT sm.id, sm.squad_id, sm.user_id, sm.name, sm.game_id, sm.role, sm.captain, sm.heroes_json, sm.avatar_image_id, sm.note, sm.sort_order, sm.created_at, sm.updated_at, COALESCE(u.nickname, ''), COALESCE(u.motto, ''), u.avatar_image_id, CASE WHEN u.id IS NOT NULL AND u.is_active=1 AND u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END FROM squad_members sm LEFT JOIN users u ON u.id=sm.user_id `+where+` ORDER BY sm.sort_order, sm.id`, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -340,6 +348,10 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 				defAv = media.PickAvatar(pool, uid, m.Role)
 			}
 		}
+		motto := strings.TrimSpace(m.Note)
+		if m.UserActive && m.userMotto != "" {
+			motto = m.userMotto
+		}
 		bySquad[m.SquadID] = append(bySquad[m.SquadID], PublicSquadMember{
 			ID:                   m.ID,
 			UserID:               pubUID,
@@ -351,6 +363,7 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 			AvatarImageID:        m.DisplayAvatarImageID,
 			DefaultAvatarImageID: defAv,
 			Note:                 m.Note,
+			Motto:                motto,
 		})
 	}
 	out := make([]PublicSquad, len(squads))
@@ -369,7 +382,212 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 			Roster:  roster,
 		}
 	}
-	return out, nil
+	return FillEmptySquadQuotes(out), nil
+}
+
+const (
+	// Restrict Hitokoto public welfare categories to Literature (d), Classical Poetry (i),
+	// and Philosophy (k) so campus varsity roster cards always receive dignified quotes.
+	defaultHitokotoURL = "https://v1.hitokoto.cn/?c=d&c=i&c=k&min_length=6&max_length=26"
+	maxQuotePoolSize   = 64
+)
+
+var defaultFallbackQuotes = []string{
+	"功崇惟志，业广惟勤。",
+	"山高路远，止不住行者征途。",
+	"世界总需要英雄。",
+	"心有猛虎，细嗅蔷薇。",
+	"行百里者半九十。",
+	"纵有疾风起，人生不言弃。",
+	"凡是过往，皆为序章。",
+	"长风破浪会有时，直挂云帆济沧海。",
+	"不驰于空想，不骛于虚声。",
+	"星光不问赶路人，时光不负有心人。",
+	"知不足而奋进，望远山而前行。",
+	"流水不争先，争的是滔滔不绝。",
+	"追风赶月莫停留，平芜尽处是春山。",
+	"千磨万击还坚劲，任尔东西南北风。",
+	"日拱一卒无有尽，功不唐捐终入海。",
+	"既然选择了远方，便只顾风雨兼程。",
+	"博观而约取，厚积而薄发。",
+	"少年应有鸿鹄志，当骑骏马踏平川。",
+}
+
+type squadQuotePool struct {
+	mu        sync.Mutex
+	quotes    []string
+	live      bool
+	inFlight  bool
+	lastFetch time.Time
+	endpoint  string
+	client    *http.Client
+}
+
+func newSquadQuotePool(seed []string, endpoint string) *squadQuotePool {
+	cp := make([]string, len(seed))
+	copy(cp, seed)
+	return &squadQuotePool{
+		quotes:   cp,
+		endpoint: endpoint,
+		client:   &http.Client{Timeout: 2500 * time.Millisecond},
+	}
+}
+
+var globalSquadQuotes = newSquadQuotePool(defaultFallbackQuotes, defaultHitokotoURL)
+
+// EnableLiveQuoteRefresh enables non-blocking background quote warming from
+// the public welfare Hitokoto API (https://v1.hitokoto.cn/) in live server runs.
+func EnableLiveQuoteRefresh(enabled bool) {
+	globalSquadQuotes.mu.Lock()
+	globalSquadQuotes.live = enabled
+	shouldWarm := enabled && !globalSquadQuotes.inFlight
+	if shouldWarm {
+		globalSquadQuotes.inFlight = true
+		globalSquadQuotes.lastFetch = time.Now()
+	}
+	globalSquadQuotes.mu.Unlock()
+	if shouldWarm {
+		go globalSquadQuotes.refreshBatch(3)
+	}
+}
+
+func fetchHitokotoQuote(ctx context.Context, client *http.Client, endpoint string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "SJTU-OW/1.0")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("hitokoto status %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8192))
+	if err != nil {
+		return "", err
+	}
+	var payload struct {
+		Hitokoto string `json:"hitokoto"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil {
+		return "", err
+	}
+	q := strings.Join(strings.Fields(strings.TrimSpace(payload.Hitokoto)), " ")
+	if n := utf8.RuneCountInString(q); n < 4 || n > 48 {
+		return "", fmt.Errorf("quote rune length %d out of range", n)
+	}
+	return q, nil
+}
+
+func (p *squadQuotePool) addQuote(q string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if slices.Contains(p.quotes, q) {
+		return
+	}
+	if len(p.quotes) >= maxQuotePoolSize {
+		copy(p.quotes, p.quotes[1:])
+		p.quotes[len(p.quotes)-1] = q
+		return
+	}
+	p.quotes = append(p.quotes, q)
+}
+
+func (p *squadQuotePool) refreshBatch(count int) {
+	defer func() {
+		p.mu.Lock()
+		p.inFlight = false
+		p.mu.Unlock()
+	}()
+	p.mu.Lock()
+	client, endpoint := p.client, p.endpoint
+	p.mu.Unlock()
+	for i := 0; i < count; i++ {
+		if i > 0 {
+			time.Sleep(900 * time.Millisecond)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2500*time.Millisecond)
+		q, err := fetchHitokotoQuote(ctx, client, endpoint)
+		cancel()
+		if err == nil && q != "" {
+			p.addQuote(q)
+		}
+	}
+}
+
+func (p *squadQuotePool) pick(count int) []string {
+	if count <= 0 {
+		return nil
+	}
+	p.mu.Lock()
+	pool := make([]string, len(p.quotes))
+	copy(pool, p.quotes)
+	shouldRefresh := p.live && !p.inFlight && time.Since(p.lastFetch) >= 6*time.Second
+	if shouldRefresh {
+		p.inFlight = true
+		p.lastFetch = time.Now()
+	}
+	p.mu.Unlock()
+	if shouldRefresh {
+		go p.refreshBatch(2)
+	}
+	if len(pool) == 0 {
+		return make([]string, count)
+	}
+	mrand.Shuffle(len(pool), func(i, j int) { pool[i], pool[j] = pool[j], pool[i] })
+	out := make([]string, count)
+	for i := range count {
+		out[i] = pool[i%len(pool)]
+	}
+	return out
+}
+
+func fillEmptySquadQuotesFrom(teams []PublicSquad, pool *squadQuotePool) []PublicSquad {
+	if len(teams) == 0 {
+		return teams
+	}
+	need := 0
+	for _, s := range teams {
+		for _, m := range s.Roster {
+			if strings.TrimSpace(m.Motto) == "" {
+				need++
+			}
+		}
+	}
+	if need == 0 {
+		return teams
+	}
+	picked := pool.pick(need)
+	idx := 0
+	out := make([]PublicSquad, len(teams))
+	for i, s := range teams {
+		cp := s
+		if len(s.Roster) > 0 {
+			roster := make([]PublicSquadMember, len(s.Roster))
+			copy(roster, s.Roster)
+			for j := range roster {
+				if strings.TrimSpace(roster[j].Motto) == "" {
+					roster[j].Quote = picked[idx]
+					idx++
+				} else {
+					roster[j].Quote = ""
+				}
+			}
+			cp.Roster = roster
+		}
+		out[i] = cp
+	}
+	return out
+}
+
+// FillEmptySquadQuotes clones roster slices and assigns distinct random quotes
+// from the Hitokoto-backed quote pool to members without a filled motto.
+func FillEmptySquadQuotes(teams []PublicSquad) []PublicSquad {
+	return fillEmptySquadQuotesFrom(teams, globalSquadQuotes)
 }
 
 func (s *Service) PublicTeams(ctx context.Context) (*PublicTeamsOut, error) {

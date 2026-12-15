@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
@@ -27,7 +28,7 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 			return err
 		}
 		st := tx.Step(ctx)
-		st.Exec(`UPDATE users SET main_role='tank', avatar_image_id=? WHERE id=?`, realAvatarID, realUser.ID)
+		st.Exec(`UPDATE users SET main_role='tank', motto='举盾向前，寸步不让。', avatar_image_id=? WHERE id=?`, realAvatarID, realUser.ID)
 		st.Exec(`INSERT INTO game_accounts (user_id, battletag, battletag_norm, ranks_updated_at, created_at, updated_at, version) VALUES (?, 'RealTank#1234', 'realtank#1234', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z', 1)`, realUser.ID)
 		return st.Err
 	}); err != nil {
@@ -116,8 +117,18 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 	if len(squad.Roster) != 2 {
 		t.Fatalf("expected 2 members in roster, got %d", len(squad.Roster))
 	}
+	// Add two more members with empty declaration so public projection assigns distinct fallback/Hitokoto quotes.
+	for _, gm := range []string{"Zen#3333", "Ana#4444"} {
+		if add := e.call("POST", fmt.Sprintf("/api/admin/teams/%d/members", squad.ID), map[string]any{
+			"name":    gm,
+			"game_id": gm,
+			"role":    "support",
+		}, adminKey); add.Code != http.StatusOK {
+			t.Fatalf("add empty-motto member failed: %d %s", add.Code, add.Body.String())
+		}
+	}
 
-	// 6. Verify public projection: only visible squad, real user hydrated + linked, fictional member with custom avatar.
+	// 6. Verify public projection: only visible squad, real user hydrated + linked + motto, fictional member with custom avatar, empty-motto members get distinct random quotes.
 	res = e.call("GET", "/api/teams", nil, nil)
 	if res.Code != http.StatusOK {
 		t.Fatalf("GET /api/teams status=%d", res.Code)
@@ -129,15 +140,18 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 		t.Fatalf("expected 1 visible squad, got %d", len(pub.Teams))
 	}
 	gotRoster := pub.Teams[0].Roster
-	if len(gotRoster) != 2 {
-		t.Fatalf("expected 2 public members, got %+v", gotRoster)
+	if len(gotRoster) != 4 {
+		t.Fatalf("expected 4 public members, got %+v", gotRoster)
 	}
-	m0, m1 := gotRoster[0], gotRoster[1]
-	if m0.UserID == nil || *m0.UserID != realUser.ID || m0.Name != "真实选手" || m0.GameID != "RealTank#1234" || m0.Role != "tank" || !m0.Captain || m0.AvatarImageID == nil || *m0.AvatarImageID != realAvatarID {
+	m0, m1, m2, m3 := gotRoster[0], gotRoster[1], gotRoster[2], gotRoster[3]
+	if m0.UserID == nil || *m0.UserID != realUser.ID || m0.Name != "真实选手" || m0.GameID != "RealTank#1234" || m0.Role != "tank" || !m0.Captain || m0.AvatarImageID == nil || *m0.AvatarImageID != realAvatarID || m0.Motto != "举盾向前，寸步不让。" || m0.Quote != "" {
 		t.Fatalf("real user hydration mismatch: %+v", m0)
 	}
-	if m1.UserID != nil || m1.Name != "未注册枪男" || m1.GameID != "GuestDPS#7777" || m1.Role != "damage" || m1.AvatarImageID == nil || *m1.AvatarImageID != customAvatarID {
+	if m1.UserID != nil || m1.Name != "未注册枪男" || m1.GameID != "GuestDPS#7777" || m1.Role != "damage" || m1.AvatarImageID == nil || *m1.AvatarImageID != customAvatarID || m1.Motto != "线下邀请" || m1.Quote != "" {
 		t.Fatalf("fictional member projection mismatch: %+v", m1)
+	}
+	if m2.Motto != "" || m2.Quote == "" || m3.Motto != "" || m3.Quote == "" || m2.Quote == m3.Quote {
+		t.Fatalf("expected distinct non-empty quotes for empty-motto members, got m2=%+v m3=%+v", m2, m3)
 	}
 
 	// 7. Update fictional member (clear avatar, rename) & optimistic lock check on squad patch.
@@ -152,5 +166,58 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 	}
 	if delSquad := e.call("DELETE", fmt.Sprintf("/api/admin/teams/%d", squad.ID), nil, adminKey); delSquad.Code != http.StatusOK {
 		t.Fatalf("delete squad failed: %d %s", delSquad.Code, delSquad.Body.String())
+	}
+}
+
+func TestHitokotoQuotePoolFetchAndImmutability(t *testing.T) {
+	step := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		step++
+		switch step {
+		case 1:
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"hitokoto":"  体验宁静，化入瞳仁。 ","from":"守望先锋"}`))
+		case 2:
+			w.WriteHeader(http.StatusTooManyRequests)
+		default:
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"hitokoto":"太短"}`))
+		}
+	}))
+	defer srv.Close()
+
+	pool := newSquadQuotePool([]string{"兜底名言甲"}, srv.URL)
+	q1, err := fetchHitokotoQuote(context.Background(), pool.client, pool.endpoint)
+	if err != nil || q1 != "体验宁静，化入瞳仁。" {
+		t.Fatalf("expected trimmed hitokoto quote, got q=%q err=%v", q1, err)
+	}
+	pool.addQuote(q1)
+
+	if _, err := fetchHitokotoQuote(context.Background(), pool.client, pool.endpoint); err == nil {
+		t.Fatalf("expected error on HTTP 429")
+	}
+	if _, err := fetchHitokotoQuote(context.Background(), pool.client, pool.endpoint); err == nil {
+		t.Fatalf("expected error on too-short quote")
+	}
+
+	orig := []PublicSquad{{
+		ID:   1,
+		Name: "测试队",
+		Roster: []PublicSquadMember{
+			{ID: 1, Name: "有宣言", Motto: "只打冲锋"},
+			{ID: 2, Name: "无宣言A", Motto: ""},
+			{ID: 3, Name: "无宣言B", Motto: ""},
+		},
+	}}
+	filled := fillEmptySquadQuotesFrom(orig, pool)
+	if orig[0].Roster[1].Quote != "" {
+		t.Fatalf("fillEmptySquadQuotesFrom mutated cached input slice in place")
+	}
+	if filled[0].Roster[0].Quote != "" || filled[0].Roster[0].Motto != "只打冲锋" {
+		t.Fatalf("member with motto should not get random quote: %+v", filled[0].Roster[0])
+	}
+	qa, qb := filled[0].Roster[1].Quote, filled[0].Roster[2].Quote
+	if qa == "" || qb == "" || qa == qb {
+		t.Fatalf("expected distinct quotes from seeded+fetched pool, got %q and %q", qa, qb)
 	}
 }
