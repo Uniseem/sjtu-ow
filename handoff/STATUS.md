@@ -1,15 +1,17 @@
 # 当前状态
 
 ```yaml
-milestone: 337 已部署并整库清空——正式站 BeroHost-DE 自 2026-12-15 北京时间 15:27 起运行 337-f82c387（含 333–336：图上均匀压暗、成员页随机与跳转回顶、取消管理员、个人 API 密钥与 MCP、bootstrap），全新 schema 41 + 空骨架；旧库与媒体已备份并移到 /root/sjtu-ow-backups/release-337-20261215-072440/。
-round: 340-public-mcp-skill（已完成，自查通过，未部署）
+milestone: 341 已部署——正式站 BeroHost-DE 自 2026-12-15 北京时间 18:55 起运行 341-11236f2（含 338–340：战队页与首页数据化、MCP 精简与全量中文说明、公开仓库 skills/sjtu-ow-mcp），schema 42；升级前备份于 /root/sjtu-ow-backups/release-341-20261215-105041/。
+round: 341-release-teams-mcp（已完成并推送，自查通过，已部署）
 next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。用户指示前台视觉自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy。
-next_backend: 正式站 schema 41。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文与新闻栏目介绍为空，待用户用管理密钥经 MCP 填写。
+next_backend: 正式站 schema 42。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，精简至 91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文、新闻栏目介绍与战队名单待用户用管理密钥经 MCP 填写。
 updated: 2026-12-15
 blocked_on: 公网真实账号第三方授权未代做
 ```
 
 ## 前台迁移（2026-10-10 起，先读这里）
+
+**341 已部署（2026-12-15 北京时间 18:55）**。用户授权将 338–340 部署上线并实测：`main` `11236f2` amd64 镜像在 GitHub Actions 临时分支构建（Run `49522382731`，构后删分支），升级前备份于 `/root/sjtu-ow-backups/release-341-20261215-105041/`，停旧 worker 等租约自然过期后滚动切换 worker/server/web（proxy 未重建，库 inode `524594` 不变，schema `41→42`）。`/healthz`、`reconcile`、公网 11 路径、MCP 91 工具精简与全量说明审计、以及经公网 MCP 传图→建队→加虚构队员→公网渲染→清理闭环全部通过。见 [341 报告](rounds/341-release-teams-mcp/report.md)。
 
 **340 本地完成、自查通过**。用户要求在公开仓库内置一个标准 Agent Skill 供管理员/成员一键安装使用 MCP：新增 `skills/sjtu-ow-mcp/SKILL.md`（标准 `skills/<name>/SKILL.md` 布局，覆盖 MCP 接入配置、`base_version` 与高危确认规则，以及文章、图片、战队、页面、活动、成员分组、用户设置与个人操作全套工具链），并在 `README.md` 补充入口与 `npx skills add Uniseem/sjtu-ow` 安装提示。见 [340 报告](rounds/340-public-mcp-skill/report.md)。
 
