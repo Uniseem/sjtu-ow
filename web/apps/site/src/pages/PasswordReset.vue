@@ -1,8 +1,6 @@
 <script lang="ts">
-import { PageRedirect } from "@sjtu-ow/shared/navigation"
 import type { LoadCtx } from "../router"
-export async function load(ctx: LoadCtx) {
-  if ((await ctx.viewer()).site?.social_login === true) throw new PageRedirect("/accounts/login/")
+export async function load(_ctx: LoadCtx) {
   return { title: "找回密码" }
 }
 </script>

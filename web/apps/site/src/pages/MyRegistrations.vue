@@ -11,7 +11,7 @@ export async function load(ctx: LoadCtx) {
   return {
     title: "我的报名与账号",
     user: viewer.user,
-    social: viewer.site?.social_login === true,
+    social: viewer.user.social_only === true,
     registrations: personalRegistrations(registrations),
   }
 }

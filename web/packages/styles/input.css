@@ -8048,6 +8048,119 @@
     font-weight: 700;
   }
 
+  /* 357: Two-column login & signup (Left: WeChat / Google / GitHub; Right: Email). */
+  .c-auth.c-auth--split {
+    max-width: 56rem;
+  }
+
+  .c-auth__cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .c-auth__cols {
+      grid-template-columns: minmax(0, 20rem) auto minmax(0, 1fr);
+      gap: 2.25rem;
+      align-items: stretch;
+    }
+  }
+
+  .c-auth__col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .c-auth__col form {
+    margin-top: 1.25rem;
+  }
+
+  .c-auth__colhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .c-auth__colhead h2 {
+    margin: 0;
+    color: #1d253a;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .c-auth__sep {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--color-fg-3);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .c-auth__sep::before,
+  .c-auth__sep::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background-color: var(--color-line);
+  }
+
+  @media (min-width: 1024px) {
+    .c-auth__sep {
+      flex-direction: column;
+    }
+
+    .c-auth__sep::before,
+    .c-auth__sep::after {
+      width: 1px;
+      height: auto;
+    }
+  }
+
+  .c-auth__providers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .ow-front .c-auth__provider {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    padding-inline: 1.125rem;
+    font-weight: 600;
+  }
+
+  .c-auth__provider-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+  }
+
+  .c-auth__provider--wechat .c-auth__provider-icon {
+    color: #07c160;
+  }
+
+  .c-auth__social-agree {
+    margin-top: 0.25rem;
+    align-items: flex-start;
+    color: var(--color-fg-2);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .c-auth__social-agree input {
+    margin-top: 0.25rem;
+  }
+
   /* 注册以后可以: words on the stage, the icons on navy blocks. */
   .ow-front .c-why {
     border: 1px solid rgb(255 255 255 / 0.12);

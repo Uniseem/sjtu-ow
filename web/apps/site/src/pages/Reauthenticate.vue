@@ -2,7 +2,8 @@
 import type { LoadCtx } from "../router"
 import { safeNext } from "@sjtu-ow/shared/navigation"
 export async function load(ctx: LoadCtx) {
-  return { title: "确认身份", next: safeNext(ctx.query.next, "/me/security/"), social: (await ctx.viewer()).site?.social_login === true }
+  const viewer = await ctx.viewer()
+  return { title: "确认身份", next: safeNext(ctx.query.next, "/me/registrations/#account"), social: viewer.user?.social_only === true }
 }
 </script>
 <script setup lang="ts">

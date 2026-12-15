@@ -110,3 +110,52 @@ test("verification renders only its anonymous API context and cannot be reopened
   expect(live.body).toContain('href="mailto:submitted@example.com"')
   expect(live.body).not.toContain('mailto:attacker@example.com')
 })
+
+test("social_login mode renders two-column WeChat/Google/GitHub + Email on both login and signup, and scopes password gates per user (357)", async () => {
+  const socialSite = { url: "https://sjtu.example", description: "", default_share_image_id: null, social_login: true }
+  const renderWithSession = (url: string, sessionUser: unknown) =>
+    handle({ method: "GET", url, headers: { get: () => null } }, {
+      apiBase: "http://api.test",
+      fetch: async (input) => {
+        const path = new URL(String(input)).pathname
+        if (path === "/api/session") return Response.json({ site: socialSite, user: sessionUser })
+        if (path === "/api/me/registrations") return Response.json({ individual_signups: [] })
+        return Response.json({ active: false })
+      },
+    })
+
+  const loginRes = await renderWithSession("/accounts/login/", null)
+  expect(loginRes.status).toBe(200)
+  expect(loginRes.body).toContain("c-auth--split")
+  expect(loginRes.body).toContain('value="wechat"')
+  expect(loginRes.body).toContain('value="google"')
+  expect(loginRes.body).toContain('value="github"')
+  expect(loginRes.body).toContain('action="/accounts/login/"')
+  expect(loginRes.body).toContain('href="/accounts/signup/"')
+  expect(loginRes.body).toContain('href="/accounts/password/reset/"')
+  expect(loginRes.body.indexOf("c-auth__col--social")).toBeLessThan(loginRes.body.indexOf("c-auth__col--email"))
+
+  const signupRes = await renderWithSession("/accounts/signup/", null)
+  expect(signupRes.status).toBe(200)
+  expect(signupRes.body).toContain("c-auth--split")
+  expect(signupRes.body).toContain('value="wechat"')
+  expect(signupRes.body).toContain('value="google"')
+  expect(signupRes.body).toContain('value="github"')
+  expect(signupRes.body).toContain('action="/accounts/signup/"')
+  expect(signupRes.body).toContain('name="nickname"')
+  expect(signupRes.body).toContain('name="agreed_terms"')
+  expect(signupRes.body).toContain('name="agreed_cross_border"')
+  expect(signupRes.body.indexOf("c-auth__col--social")).toBeLessThan(signupRes.body.indexOf("c-auth__col--email"))
+
+  // Email+password user can still access password change & password reauth even when site.social_login is true
+  const pwdChange = await renderWithSession("/accounts/password/change/", { ...user, social_only: false })
+  expect(pwdChange.status).toBe(200)
+  expect(pwdChange.body).toContain('action="/accounts/password/change/"')
+
+  // OIDC-only user is redirected away from password change and uses social reauth
+  const oidcChange = await renderWithSession("/accounts/password/change/", { ...user, social_only: true })
+  expect([oidcChange.status, oidcChange.headers.location]).toEqual([302, "/me/registrations/#account"])
+  const oidcReauth = await renderWithSession("/accounts/reauthenticate/", { ...user, social_only: true })
+  expect(oidcReauth.status).toBe(200)
+  expect(oidcReauth.body).toContain("重新确认第三方登录")
+})

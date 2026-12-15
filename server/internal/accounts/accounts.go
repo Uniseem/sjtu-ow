@@ -181,6 +181,7 @@ type (
 		IsSJTU           bool     `json:"is_sjtu"`
 		CanSubmitArticle bool     `json:"can_submit_article"`
 		CanComment       bool     `json:"can_comment"`
+		SocialOnly       bool     `json:"social_only,omitempty"`
 	}
 	SessionSite struct {
 		SocialLogin         bool   `json:"social_login,omitempty"`
@@ -701,26 +702,24 @@ func userContacts(ctx context.Context, q db.DBTX, uid int64) ([]Contact, error) 
 }
 func (m *Module) Routes(r *api.Registry) {
 	s := m.svc
-	if s.oidcLogin == nil {
-		api.Get(r, "/api/auth/verify-email/state", api.Public, func(ctx *app.Ctx, _ struct{}) (CodeFlowState, error) {
-			return s.codeFlowState(ctx.Context, "signup", ctx.CodeFlowTokens["signup"])
-		})
-		api.Get(r, "/api/auth/reset-password/code-state", api.Public, func(ctx *app.Ctx, _ struct{}) (CodeFlowState, error) {
-			return s.codeFlowState(ctx.Context, "password_reset", ctx.CodeFlowTokens["password_reset"])
-		})
-		api.Post(r, "/api/auth/reset-password/verify", api.Public, s.verifyResetCode, api.Limit(api.RLAuthResetPasswordConfirm))
-		api.Get(r, "/api/auth/reset-password/state", api.Public, func(ctx *app.Ctx, _ struct{}) (*ResetState, error) {
-			return s.passwordResetState(ctx.Context, ctx.ResetToken)
-		}, api.Limit(api.RLAuthResetPasswordConfirm))
-		api.Post(r, "/api/auth/reset-password/complete", api.Public, s.completeReset, api.Limit(api.RLAuthResetPasswordConfirm))
-		api.Post(r, "/api/auth/register", api.Public, s.register, api.Limit(api.RLAuthSignup))
-		api.Post(r, "/api/auth/verify-email", api.Public, s.verifyEmail, api.Limit(api.RLAuthVerifyEmail))
-		api.Post(r, "/api/auth/resend-code", api.Public, s.resendCode, api.Limit(api.RLAuthResendEmailCode))
-		api.Post(r, "/api/auth/reset-password", api.Public, s.resetPassword, api.Limit(api.RLAuthResetPassword))
-		api.Post(r, "/api/auth/change-password", api.Member, s.ChangePassword, api.Limit(api.RLAuthChangePassword))
-		api.Post(r, "/api/auth/login", api.Public, s.login, api.Limit(api.RLAuthLogin))
-		api.Post(r, "/api/auth/reauthenticate", api.Member, s.Reauthenticate, api.Limit(api.RLAuthReauthenticate))
-	}
+	api.Get(r, "/api/auth/verify-email/state", api.Public, func(ctx *app.Ctx, _ struct{}) (CodeFlowState, error) {
+		return s.codeFlowState(ctx.Context, "signup", ctx.CodeFlowTokens["signup"])
+	})
+	api.Get(r, "/api/auth/reset-password/code-state", api.Public, func(ctx *app.Ctx, _ struct{}) (CodeFlowState, error) {
+		return s.codeFlowState(ctx.Context, "password_reset", ctx.CodeFlowTokens["password_reset"])
+	})
+	api.Post(r, "/api/auth/reset-password/verify", api.Public, s.verifyResetCode, api.Limit(api.RLAuthResetPasswordConfirm))
+	api.Get(r, "/api/auth/reset-password/state", api.Public, func(ctx *app.Ctx, _ struct{}) (*ResetState, error) {
+		return s.passwordResetState(ctx.Context, ctx.ResetToken)
+	}, api.Limit(api.RLAuthResetPasswordConfirm))
+	api.Post(r, "/api/auth/reset-password/complete", api.Public, s.completeReset, api.Limit(api.RLAuthResetPasswordConfirm))
+	api.Post(r, "/api/auth/register", api.Public, s.register, api.Limit(api.RLAuthSignup))
+	api.Post(r, "/api/auth/verify-email", api.Public, s.verifyEmail, api.Limit(api.RLAuthVerifyEmail))
+	api.Post(r, "/api/auth/resend-code", api.Public, s.resendCode, api.Limit(api.RLAuthResendEmailCode))
+	api.Post(r, "/api/auth/reset-password", api.Public, s.resetPassword, api.Limit(api.RLAuthResetPassword))
+	api.Post(r, "/api/auth/change-password", api.Member, s.ChangePassword, api.Limit(api.RLAuthChangePassword))
+	api.Post(r, "/api/auth/login", api.Public, s.login, api.Limit(api.RLAuthLogin))
+	api.Post(r, "/api/auth/reauthenticate", api.Member, s.Reauthenticate, api.Limit(api.RLAuthReauthenticate))
 	api.Get(r, "/api/session", api.Public, s.getSession)
 	api.Post(r, "/api/auth/logout", api.Member, func(ctx *app.Ctx, _ struct{}) (*ActionOut, error) { return s.Logout(ctx) }, api.NoLimit("退出登录无需限流"))
 	api.Get(r, "/api/auth/email/state", api.Member, func(ctx *app.Ctx, _ struct{}) (*EmailState, error) { return s.EmailChangeState(ctx) })
@@ -771,7 +770,7 @@ func (s *Service) getSession(ctx *app.Ctx, in SessionIn) (SessionOut, error) {
 	}
 	return SessionOut{
 		Site: site, Flash: notice, FontCSSPath: cssPath,
-		User: &SessionUser{PersonalContext: personal, ID: u.ID, Nickname: u.Nickname, Email: visibleAccountEmail(u.Email), Admin: RunsAdmin(u, ctx.Viewer), Superuser: u.IsSuperuser || ctx.Viewer.Superuser, Caps: caps, EmailVerified: ctx.Viewer.EmailVerified, IsSJTU: u.IsSJTU, CanSubmitArticle: ctx.Viewer.CanUse(FeatureArticleSubmit), CanComment: ctx.Viewer.CanUse(FeatureArticleComment)},
+		User: &SessionUser{PersonalContext: personal, ID: u.ID, Nickname: u.Nickname, Email: visibleAccountEmail(u.Email), Admin: RunsAdmin(u, ctx.Viewer), Superuser: u.IsSuperuser || ctx.Viewer.Superuser, Caps: caps, EmailVerified: ctx.Viewer.EmailVerified, IsSJTU: u.IsSJTU, CanSubmitArticle: ctx.Viewer.CanUse(FeatureArticleSubmit), CanComment: ctx.Viewer.CanUse(FeatureArticleComment), SocialOnly: !auth.IsUsable(u.PasswordHash) && s.oidcLogin != nil},
 	}, err
 }
 func (s *Service) ConfigureOIDC(ctx context.Context, issuer, clientID, secret string) error {
@@ -811,7 +810,7 @@ func oidcNext(raw string) string {
 	v, err := url.Parse(raw)
 	if err != nil || v.IsAbs() || v.Host != "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(v.Path, "//") ||
 		strings.ContainsAny(v.Path, "\\ \t\r\n") || strings.IndexFunc(v.Path, unicode.IsControl) >= 0 ||
-		strings.HasPrefix(v.Path, "/api/auth/") || strings.HasPrefix(v.Path, "/accounts/login") {
+		strings.HasPrefix(v.Path, "/api/auth/") || strings.HasPrefix(v.Path, "/accounts/login") || strings.HasPrefix(v.Path, "/accounts/signup") {
 		return "/"
 	}
 	return raw
@@ -2007,7 +2006,7 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*ActionOut
 	if err != nil {
 		return nil, err
 	}
-	if s.oidcLogin != nil {
+	if !auth.IsUsable(u.PasswordHash) && s.oidcLogin != nil {
 		if sess, err := s.sessions.Lookup(ctx.Context, ctx.SessionToken); err != nil || sess == nil || sess.UserID != u.ID || !sess.RecentlyReauthed(s.clock.Now()) {
 			return nil, api.NewErr(400, "reauth_required", "请先重新确认身份。")
 		}
@@ -2031,9 +2030,7 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*ActionOut
 		}
 		del := fmt.Sprintf("deleted-%d@deleted.invalid", u.ID)
 		st := tx.Step(c)
-		if s.oidcLogin != nil {
-			st.Exec("DELETE FROM oidc_identities WHERE user_id=?", u.ID)
-		}
+		st.Exec("DELETE FROM oidc_identities WHERE user_id=?", u.ID)
 		st.Exec(`DELETE FROM email_codes WHERE email_norm=?`, u.EmailNorm)
 		st.Exec(`DELETE FROM account_code_flows WHERE email_norm=?`, NormalizeEmail(u.EmailNorm))
 		st.Exec(`UPDATE users SET email=?,email_norm=?,password_hash='!',nickname='已注销用户',is_sjtu=0,is_active=0,is_superuser=0,deactivation_note='用户自行注销',last_login_at=NULL,motto='',main_role='',flex_roles='',show_rank=0,show_contacts=0,avatar_image_id=NULL,namecard='',version=version+1,updated_at=? WHERE id=?`, del, del, db.FormatUTC(now), u.ID)

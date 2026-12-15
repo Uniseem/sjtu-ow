@@ -3,7 +3,6 @@ import type { LoadCtx } from "../router"
 import { PageRedirect, safeNext } from "@sjtu-ow/shared/navigation"
 import { getApiAuthEmailState, getApiAuthVerifyEmailState } from "@sjtu-ow/api"
 export async function load(ctx: LoadCtx) {
-  if (ctx.query.mode !== "change" && (await ctx.viewer()).site?.social_login === true) throw new PageRedirect("/accounts/login/")
   if (ctx.query.mode === "change") {
     const state = await getApiAuthEmailState(ctx.api)
     if (!state.pending_email) throw new PageRedirect("/accounts/email/")

@@ -3,7 +3,7 @@ import type { LoadCtx } from "../router"
 import { loadPersonal } from "../personal"
 
 export async function load(ctx: LoadCtx) {
-  return { ...await loadPersonal(ctx, "注销账号"), social: (await ctx.viewer()).site?.social_login === true }
+  return { ...await loadPersonal(ctx, "注销账号"), social: (await ctx.viewer()).user?.social_only === true }
 }
 </script>
 

@@ -2,7 +2,7 @@
 import { PageRedirect } from "@sjtu-ow/shared/navigation"
 import type { LoadCtx } from "../router"
 export async function load(ctx: LoadCtx) {
-  if ((await ctx.viewer()).site?.social_login === true) throw new PageRedirect("/me/security/")
+  if ((await ctx.viewer()).user?.social_only === true) throw new PageRedirect("/me/registrations/#account")
   return { title: "修改密码" }
 }
 </script>

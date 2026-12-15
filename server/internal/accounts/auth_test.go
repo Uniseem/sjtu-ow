@@ -326,18 +326,54 @@ func TestReauthEmailChangeAndOIDC(t *testing.T) {
 	}
 
 	oidcSvc := NewService(e.d, e.clk, "https://sjtu.example", e.sess, nil)
+	oidcSvc.media = e.svc.media
 	oidcSvc.oidcLogin = &oidcLogin{config: oauth2.Config{ClientID: "cid", Endpoint: oauth2.Endpoint{AuthURL: "https://issuer.example/auth"}}}
 	reg := &api.Registry{}
 	NewModule(oidcSvc).Routes(reg)
 	oidcSvc.OIDCRoutes(reg)
-	oh := reg.Handler(nil)
+	oh := reg.Handler(func(*http.Request) *app.Viewer { return nil })
 	for _, p := range []string{"/api/auth/login", "/api/auth/register"} {
 		rec := httptest.NewRecorder()
-		oh.ServeHTTP(rec, httptest.NewRequest("POST", p, nil))
-		if rec.Code != http.StatusNotFound {
-			t.Fatalf("expected password route %s closed in OIDC mode, got %d", p, rec.Code)
+		r := httptest.NewRequest("POST", p, strings.NewReader("{}"))
+		r.Header.Set("Content-Type", "application/json")
+		oh.ServeHTTP(rec, r)
+		if rec.Code == http.StatusNotFound {
+			t.Fatalf("expected password route %s open alongside OIDC (357), got 404", p)
 		}
 	}
+	// Verify SessionUser.SocialOnly distinguishes OIDC-only users from password users
+	pwdUser, _, pwdCookie := e.createVerifiedUser("dual@sjtu.edu.cn", "双栏成员", "DualPass123!", true, false)
+	pwdViewer, _ := oidcSvc.BuildViewer(ctx, pwdUser.ID)
+	pwdSess, err := oidcSvc.getSession(&app.Ctx{Context: ctx, Viewer: pwdViewer, SessionToken: pwdCookie.Value}, SessionIn{})
+	if err != nil || !pwdSess.Site.SocialLogin || pwdSess.User == nil || pwdSess.User.SocialOnly {
+		t.Fatalf("password user should have SocialOnly=false in dual mode: %+v (%v)", pwdSess, err)
+	}
+	oidcTok, err := e.sess.CreateLoginWithNotice(ctx, id1, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	oidcViewer, _ := oidcSvc.BuildViewer(ctx, id1)
+	oidcSess, err := oidcSvc.getSession(&app.Ctx{Context: ctx, Viewer: oidcViewer, SessionToken: oidcTok}, SessionIn{})
+	if err != nil || !oidcSess.Site.SocialLogin || oidcSess.User == nil || !oidcSess.User.SocialOnly {
+		t.Fatalf("OIDC-only user should have SocialOnly=true in dual mode: %+v (%v)", oidcSess, err)
+	}
+	// DeleteAccount uses password for password users and recent reauth for OIDC-only users
+	if _, err := oidcSvc.DeleteAccount(&app.Ctx{Context: ctx, Viewer: pwdViewer, SessionToken: pwdCookie.Value}, DeleteAccountInput{Password: "wrong"}); err == nil {
+		t.Fatal("expected password check failure for password user DeleteAccount in dual mode")
+	}
+	if _, err := oidcSvc.DeleteAccount(&app.Ctx{Context: ctx, Viewer: pwdViewer, SessionToken: pwdCookie.Value}, DeleteAccountInput{Password: "DualPass123!"}); err != nil {
+		t.Fatalf("password user DeleteAccount failed in dual mode: %v", err)
+	}
+	if _, err := oidcSvc.DeleteAccount(&app.Ctx{Context: ctx, Viewer: oidcViewer, SessionToken: oidcTok}, DeleteAccountInput{}); err == nil {
+		t.Fatal("expected reauth_required for OIDC-only user DeleteAccount without recent reauth")
+	}
+	if err := e.sess.MarkReauth(ctx, oidcTok); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := oidcSvc.DeleteAccount(&app.Ctx{Context: ctx, Viewer: oidcViewer, SessionToken: oidcTok}, DeleteAccountInput{}); err != nil {
+		t.Fatalf("OIDC-only user DeleteAccount after MarkReauth failed: %v", err)
+	}
+
 	req := httptest.NewRequest("POST", oidcStart, strings.NewReader("provider=github&agree=yes&next=%2F%2Fevil.example"))
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -347,7 +383,7 @@ func TestReauthEmailChangeAndOIDC(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
-	if u, err := url.Parse(out.URL); err != nil || u.Query().Get("provider_hint") != "github" || oidcNext("//evil.example") != "/" || oidcNext("/news/") != "/news/" {
+	if u, err := url.Parse(out.URL); err != nil || u.Query().Get("provider_hint") != "github" || oidcNext("//evil.example") != "/" || oidcNext("/accounts/signup/") != "/" || oidcNext("/news/") != "/news/" {
 		t.Fatalf("unexpected OIDC start URL or next sanitization: %s", out.URL)
 	}
 }
