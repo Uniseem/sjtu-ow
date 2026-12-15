@@ -17,6 +17,7 @@ export const ICONS: Record<string, string[]> = {
   alert: ["M12 3l9.5 17h-19L12 3zM12 10v4.5M12 17.5v.5"],
   "arrow-right": ["M4 12h15M13 6l6 6-6 6"],
   "arrow-left": ["M20 12H5M11 6l-6 6 6 6"],
+  "arrow-up": ["M12 19V5M6 11l6-6 6 6"],
   "arrow-up-right": ["M7 17L17 7M9 7h8v8"],
   "chevron-right": ["M9 6l6 6-6 6"],
   user: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"],

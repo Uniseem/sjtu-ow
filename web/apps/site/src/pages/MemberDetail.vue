@@ -9,7 +9,7 @@ export async function load(ctx: LoadCtx) {
 </script>
 
 <script setup lang="ts">
-import { computed, inject } from "vue"
+import { computed, inject, onBeforeUnmount, ref } from "vue"
 import { useHead } from "@unhead/vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
 import { heroAvatarPlaceholder, heroBanner } from "@sjtu-ow/shared/pictures"
@@ -18,8 +18,10 @@ import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CRankEmblem from "@sjtu-ow/ui/CRankEmblem.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import SLink from "../components/SLink.vue"
+import { copyToClipboard } from "../clipboard"
 import { requirePageData } from "../personal"
 import { memberPlay, type MemberPage, type PublicGameAccount } from "../member-domain"
+import { toast } from "../toasts"
 
 const data = requirePageData(inject<{ page: MemberPage }>("page-data"))
 const member = computed(() => data.page.card)
@@ -67,6 +69,28 @@ function accountRanks(acc: PublicGameAccount): { code: string; label: string; ra
   if (acc.rank_support && acc.rank_support !== "未定级") out.push({ code: "support", label: "支援", rank: acc.rank_support })
   return out
 }
+
+const copiedKey = ref("")
+let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+async function copyEntry(value: string, key: string, label: string): Promise<void> {
+  const ok = await copyToClipboard(value)
+  if (!ok) {
+    toast("复制失败，请手动选择复制", "error", "member-copy")
+    return
+  }
+  copiedKey.value = key
+  if (copiedTimer) clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => {
+    if (copiedKey.value === key) copiedKey.value = ""
+    copiedTimer = null
+  }, 1800)
+  toast(`已复制${label}：${value}`, "success", "member-copy")
+}
+
+onBeforeUnmount(() => {
+  if (copiedTimer) clearTimeout(copiedTimer)
+})
 
 useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW", meta: [{ name: "robots", content: "noindex" }] })))
 </script>
@@ -117,15 +141,26 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
           <SectionHead title="游戏 ID" heading-id="member-game-accounts" />
           <ol v-if="gameAccounts.length" class="c-rows">
             <li v-for="acc in gameAccounts" :key="acc.battletag" class="c-row c-row--plain">
-              <div class="c-row__main">
+              <div class="c-row__main flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <h3 class="c-row__title font-code">{{ acc.battletag }}</h3>
+                <div v-if="accountRanks(acc).length" class="flex flex-wrap items-center gap-3">
+                  <span v-for="item in accountRanks(acc)" :key="item.code" class="c-account-rank" :title="item.label">
+                    <span :class="['c-roleicon', `c-roleicon--${item.code}`]" aria-hidden="true"></span><span class="sr-only">{{ item.label }}</span>
+                    <CRankEmblem :label="item.rank" />
+                  </span>
+                </div>
               </div>
-              <div v-if="accountRanks(acc).length" class="flex flex-wrap items-center gap-3">
-                <span v-for="item in accountRanks(acc)" :key="item.code" class="c-account-rank" :title="item.label">
-                  <span :class="['c-roleicon', `c-roleicon--${item.code}`]" aria-hidden="true"></span><span class="sr-only">{{ item.label }}</span>
-                  <CRankEmblem :label="item.rank" />
-                </span>
-              </div>
+              <button
+                type="button"
+                class="c-btn c-btn--secondary c-btn--sm c-copy-btn"
+                :class="{ 'is-copied': copiedKey === `acc:${acc.battletag}` }"
+                :aria-label="`复制游戏 ID ${acc.battletag}`"
+                data-copy-game-id
+                @click="copyEntry(acc.battletag, `acc:${acc.battletag}`, '游戏 ID')"
+              >
+                <CIcon :name="copiedKey === `acc:${acc.battletag}` ? 'check' : 'copy'" />
+                <span>{{ copiedKey === `acc:${acc.battletag}` ? "已复制" : "复制" }}</span>
+              </button>
             </li>
           </ol>
           <p v-else class="text-fg-2">暂未填写游戏 ID。<SLink v-if="data.page.is_owner" to="/me/game-accounts/" class="c-link">去添加</SLink></p>
@@ -139,6 +174,17 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
                 <span class="c-tag">{{ contactLabel(item) }}</span>
                 <span class="font-code">{{ item.value }}</span>
               </div>
+              <button
+                type="button"
+                class="c-btn c-btn--secondary c-btn--sm c-copy-btn"
+                :class="{ 'is-copied': copiedKey === `contact:${index}` }"
+                :aria-label="`复制${contactLabel(item)} ${item.value}`"
+                data-copy-contact
+                @click="copyEntry(item.value, `contact:${index}`, contactLabel(item))"
+              >
+                <CIcon :name="copiedKey === `contact:${index}` ? 'check' : 'copy'" />
+                <span>{{ copiedKey === `contact:${index}` ? "已复制" : "复制" }}</span>
+              </button>
             </li>
           </ul>
         </section>

@@ -287,3 +287,18 @@ test("a draft or restricted public page stays 404 for a signed-in author", async
   const result=await page("/news/screens-guide/", {"/api/page/news/screens-guide": {status:404,body:{error:{code:"not_found",message:"Article unavailable"}}}},memberSession)
   expect(result.status).toBe(404)
 })
+
+test("article detail and standard reading pages render the back-to-top floating control while list/home pages do not (363)", async () => {
+  const artRes = await page("/news/screens-guide/", { "/api/page/news/screens-guide": { body: article } })
+  expect(artRes.status).toBe(200)
+  expect(artRes.body).toContain("data-back-to-top")
+  expect(artRes.body).toContain('aria-label="回到顶部"')
+  expect(artRes.body).not.toMatch(/\sstyle=/)
+
+  const stdRes = await page("/terms/", { "/api/page/terms": { body: terms } })
+  expect(stdRes.status).toBe(200)
+  expect(stdRes.body).toContain("data-back-to-top")
+
+  const homeRes = await page("/", { "/api/page/home": { body: EMPTY_HOME } })
+  expect(homeRes.body).not.toContain("data-back-to-top")
+})

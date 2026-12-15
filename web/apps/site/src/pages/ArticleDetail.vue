@@ -24,6 +24,7 @@ import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CTournamentCard from "@sjtu-ow/ui/CTournamentCard.vue"
 import CStageCarousel from "@sjtu-ow/ui/CStageCarousel.vue"
 import PostCard from "@sjtu-ow/ui/PostCard.vue"
+import BackToTop from "../components/BackToTop.vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
 import { coverPlaceholder, heroAvatarPlaceholder, heroBanner, sectionCarousel } from "@sjtu-ow/shared/pictures"
 import { owDate, owISO, owMd } from "@sjtu-ow/shared/time"
@@ -168,5 +169,6 @@ const related = computed(() => (article.value?.related ?? []).filter((item): ite
       </div>
     </section>
     </div>
+    <BackToTop />
   </main>
 </template>

@@ -19,6 +19,7 @@ export async function load(ctx: LoadCtx) {
 <script setup lang="ts">
 import { computed, inject } from "vue"
 import { owDate, owISO } from "@sjtu-ow/shared/time"
+import BackToTop from "../components/BackToTop.vue"
 import { usePageMeta } from "../meta"
 
 const data = inject<{ title: string; page: GetApiPageSlugOut }>("page-data")
@@ -52,6 +53,7 @@ usePageMeta(() => ({ title: data?.title ?? "", description: page.value?.search_d
           </article>
         </div>
       </div>
+      <BackToTop />
     </template>
   </main>
 </template>

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { BACK_TO_TOP_THRESHOLD, scrollWindowToTop, shouldShowBackToTop } from "./back-to-top"
+import { copyToClipboard } from "./clipboard"
 import { Loadbar, progressFromMatrix, type LoadbarRoot } from "./loadbar"
 import { planGroups, shorten, type MenuContext } from "./contextmenu-entries"
 import { toast, toasts } from "./toasts"
@@ -110,4 +112,69 @@ test("a toast appears and leaves on its own", () => {
   expect(toasts.every(item => item.phase === "leaving")).toBe(true)
   vi.advanceTimersByTime(200)
   expect(toasts.length).toBe(0)
+})
+
+// ---- 363: article back-to-top & clipboard helper ----------------------------
+
+test("back-to-top threshold activates strictly after scrolling past threshold and honours reduced motion", () => {
+  expect(shouldShowBackToTop(0)).toBe(false)
+  expect(shouldShowBackToTop(BACK_TO_TOP_THRESHOLD)).toBe(false)
+  expect(shouldShowBackToTop(BACK_TO_TOP_THRESHOLD + 1)).toBe(true)
+  expect(shouldShowBackToTop(Number.NaN)).toBe(false)
+
+  const smoothSpy = vi.fn()
+  scrollWindowToTop({
+    scrollTo: smoothSpy as unknown as Window["scrollTo"],
+    matchMedia: (() => ({ matches: false })) as unknown as Window["matchMedia"],
+  })
+  expect(smoothSpy).toHaveBeenCalledWith({ top: 0, behavior: "smooth" })
+
+  const calmSpy = vi.fn()
+  scrollWindowToTop({
+    scrollTo: calmSpy as unknown as Window["scrollTo"],
+    matchMedia: (() => ({ matches: true })) as unknown as Window["matchMedia"],
+  })
+  expect(calmSpy).toHaveBeenCalledWith({ top: 0, behavior: "auto" })
+})
+
+test("copyToClipboard writes via navigator.clipboard and falls back to execCommand on rejection", async () => {
+  expect(await copyToClipboard("")).toBe(false)
+
+  const origDoc = globalThis.document
+  const origNav = globalThis.navigator
+  const origWin = globalThis.window
+  try {
+    const writeText = vi.fn(async (_t: string) => {})
+    const execCommand = vi.fn(() => true)
+    const appended: unknown[] = []
+    Object.defineProperty(globalThis, "window", { value: { isSecureContext: true }, configurable: true })
+    Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText } }, configurable: true })
+    Object.defineProperty(globalThis, "document", {
+      value: {
+        createElement: () => ({
+          value: "",
+          className: "",
+          setAttribute: () => {},
+          select: () => {},
+          remove: () => { appended.pop() },
+        }),
+        body: { appendChild: (el: unknown) => { appended.push(el) } },
+        execCommand,
+      },
+      configurable: true,
+    })
+
+    expect(await copyToClipboard("星河#56731")).toBe(true)
+    expect(writeText).toHaveBeenCalledWith("星河#56731")
+    expect(execCommand).not.toHaveBeenCalled()
+
+    writeText.mockRejectedValueOnce(new Error("denied"))
+    expect(await copyToClipboard("星河#56731")).toBe(true)
+    expect(execCommand).toHaveBeenCalledWith("copy")
+    expect(appended).toHaveLength(0)
+  } finally {
+    Object.defineProperty(globalThis, "document", { value: origDoc, configurable: true })
+    Object.defineProperty(globalThis, "navigator", { value: origNav, configurable: true })
+    Object.defineProperty(globalThis, "window", { value: origWin, configurable: true })
+  }
 })

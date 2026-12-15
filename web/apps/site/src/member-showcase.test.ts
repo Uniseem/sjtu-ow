@@ -266,7 +266,34 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).toMatch(/\/assets\/ow\/avatars\/[a-z0-9-]+\.webp/)
     expect(html).toContain('<span class="c-tag">QQ</span>')
     expect(html).toContain("742819001")
+    expect(html).toContain('data-copy-contact')
+    expect(html).toContain('aria-label="复制QQ 742819001"')
     expect(html).not.toContain("0 篇")
+    expect(html).not.toMatch(/\sstyle=/)
+  })
+
+  test("member detail renders right-hand copy buttons for every public game ID and contact row (363)", async () => {
+    const page: GetApiMembersIdOut = {
+      card: makeMemberCard({ user_id: 2, nickname: "星河" }),
+      groups: [],
+      articles: [],
+      game_accounts: [
+        { battletag: "星河#56731", rank_tank: "翡翠 3", rank_damage: "翡翠 5", rank_support: "翡翠 1" },
+        { battletag: "AltGenji", rank_tank: "未定级", rank_damage: "未定级", rank_support: "未定级" },
+      ],
+      contacts: [{ type: "wechat", type_label: "微信", value: "sjtu_ow_player" }],
+      article_count: 0,
+      is_owner: false,
+    }
+    const res = await renderPath("/members/2/", { "/api/members/2": page })
+    expect(res.status).toBe(200)
+    const html = mainOf(res.body)
+    expect(html).toContain("星河#56731</h3>")
+    expect(html).toContain('aria-label="复制游戏 ID 星河#56731"')
+    expect(html).toContain('aria-label="复制游戏 ID AltGenji"')
+    expect(html.match(/data-copy-game-id/g)).toHaveLength(2)
+    expect(html).toContain('aria-label="复制微信 sjtu_ow_player"')
+    expect(html.match(/data-copy-contact/g)).toHaveLength(1)
     expect(html).not.toMatch(/\sstyle=/)
   })
 
