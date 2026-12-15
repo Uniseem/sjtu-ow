@@ -14,7 +14,11 @@ NEXT_ENV=$3
 [[ "$LEGACY_DB" = /* && -s "$LEGACY_DB" && "$LEGACY_MEDIA" = /* && -d "$LEGACY_MEDIA" && "$NEXT_ENV" = /* && -f "$NEXT_ENV" ]]
 OLD_ENV="$REPO_DIR/.env"
 [[ -f "$OLD_ENV" && "$NEXT_ENV" != "$OLD_ENV" ]]
-OLD=(docker compose -p sjtu-ow -f "$REPO_DIR/deploy/docker-compose.yml" -f "$REPO_DIR/deploy/docker-compose.vps.yml" --env-file "$OLD_ENV")
+# 旧站的 Compose 与 Caddyfile 自 343 起只在 old 分支；回退或重跑割接时先取回：
+#   git show old:deploy/docker-compose.yml > "$REPO_DIR/deploy/docker-compose.yml"
+OLD_COMPOSE="${OLD_COMPOSE:-$REPO_DIR/deploy/docker-compose.yml}"
+[[ -f "$OLD_COMPOSE" ]] || { echo "缺少旧站 Compose：$OLD_COMPOSE（见 old 分支 deploy/docker-compose.yml）" >&2; exit 66; }
+OLD=(docker compose -p sjtu-ow -f "$OLD_COMPOSE" -f "$REPO_DIR/deploy/docker-compose.vps.yml" --env-file "$OLD_ENV")
 NEXT=(docker compose -p sjtu-ow-next -f "$REPO_DIR/deploy/docker-compose.new.yml" --env-file "$NEXT_ENV")
 # Optional reviewed, host-specific next override; never reuse the old override.
 if [[ -f "$REPO_DIR/deploy/docker-compose.next-vps.yml" ]]; then

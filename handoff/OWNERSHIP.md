@@ -17,12 +17,12 @@
 | `scripts/check.sh`、`.github/workflows/ci.yml` | 按段分 | 「Go（新栈）」段和 CI 的 go 任务归 GPT，「Web（新栈）」段和 web 任务归 Claude；`scripts/remote-check.sh` 两边都用，改它先问用户 |
 | 12 号文档其余各节、`05-business-rules.md`、`08-contracts.md` | GPT | |
 | 调研 00–11 的其余文档、`docs/admin-inventory.md` | 不改 | 当时的调研记录。发现写错了照旧加更正，不改原文 |
-| `README.md`、`.env.example`、`THIRD_PARTY_NOTICES.md`、`.gitignore`、`.gitattributes`、`.dockerignore` | 按内容分 | 新栈 Go、部署、环境变量的部分归 GPT，前端的部分归 Claude；只改自己那部分，改动小、推送前 `pull --rebase` |
+| `README.md`、`THIRD_PARTY_NOTICES.md`、`.gitignore`、`.gitattributes`、`.dockerignore` | 按内容分 | 新栈 Go、部署、环境变量的部分归 GPT，前端的部分归 Claude；只改自己那部分，改动小、推送前 `pull --rebase` |
 | `docs/design.md`、`design-next.md`、`admin.md` | 谁的轮次要改谁改 | 设计变化本来就要用户拍板（AGENTS.md「常驻约束」）；改之前在 STATUS 写一句，免得两边同时改 |
 | `13-ideas-and-followups.md`、`docs/pitfalls.md` | 两边都可以加 | 只追加，不改对方写的条目。`AGENTS.md`、协作与文档维护规则照用户的话改 |
 | `handoff/rounds/<轮次>/` | 写那一轮的人 | 不改对方的轮次文件（发现写错照旧在原文位置加「NNN 轮更正」） |
 | `handoff/STATUS.md` | 按段分 | 头部 `next_frontend`、`milestone` 归 Claude；`next_backend` 归 GPT；`round`、`updated`、`blocked_on` 谁提交谁改（`blocked_on` 只加自己发现的、只删自己解决的）；「交给后端（GPT）」表 Claude 加行、GPT 只改「状态」一栏；「交给前端（Claude）」表反过来（两张表当前为空，条目已随 342 清除）；「最近轮次」各自在最上面加自己那一条 |
-| 旧站（Django：各应用、`templates/`、`static/`、`assets/`、`locale/`、`sjtu_ow/`、`deploy/` 里旧站的文件、根目录的 `Dockerfile`、`manage.py`、`pyproject.toml`、`uv.lock`、`conftest.py`、`scripts/journey.py`、`scripts/pytest-shards.sh`） | 冻结 | 只读，是参照。安全和丢数据的修复照「冻结」那条先问用户，问完由用户指定谁做 |
+| 旧站（Django 各应用、`templates/`、`static/js|css|vendor`、`assets/`、`locale/`、`sjtu_ow/`、`deploy/` 里旧站的文件、根目录 `Dockerfile`/`manage.py`/`pyproject.toml`/`uv.lock`/`conftest.py`/`.env.example`、`scripts/journey.py`/`screens.py`/`pytest-shards.sh`） | `old` 分支 | 343 起只在 `old` 分支，只读；`main` 不再包含。安全和丢数据的修复先问用户，由用户指定谁做 |
 
 越界的事不自己动手，写进对方的表：
 

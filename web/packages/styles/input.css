@@ -2072,7 +2072,7 @@
   }
 
  /* 自动保存的状态(v7.6): one quiet line above the form,
-     drawn by static/js/autosave.js. */
+     drawn by the old site's autosave script (now on the old branch). */
   .c-autosave {
     display: flex;
     flex-wrap: wrap;

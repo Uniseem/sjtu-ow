@@ -1,4 +1,5 @@
-// The error pages, word for word from templates/errors/*.html: their own
+// The error pages, word for word from the old site's templates/errors/*.html
+// (that tree lives on the old branch): their own
 // small document with error.css, no site stylesheet, no script, nothing to
 // hydrate. 503 is the old
 // maintenance page: what the visitor sees when Go cannot be reached.

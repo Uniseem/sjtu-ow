@@ -29,7 +29,7 @@ COPY --from=builder --chown=app:app /app/web/apps/admin/dist /app/web/apps/admin
 COPY --from=builder --chown=app:app /app/web/packages/styles/dist/site.css /app/static/css/reader.css
 COPY --from=builder --chown=app:app /app/web/apps/site/package.json ./package.json
 COPY --from=builder --chown=app:app /app/static/img /app/static/img
-# 328: the error pages' stylesheet is the new stack's own (the old site's static/css/error.css stays frozen)
+# 328: the error pages' stylesheet is the new stack's own (the old site's lives on the old branch)
 COPY --from=builder --chown=app:app /app/web/packages/styles/error.css /app/static/css/error.css
 
 ENV NODE_ENV=production \

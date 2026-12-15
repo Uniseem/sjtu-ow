@@ -1,5 +1,7 @@
 # 机器与运维
 
+> 旧站的 Compose、`deploy/Caddyfile`、cron 模板和 `manage.py` 命令对应 `old` 分支；新栈运维用 `deploy/` 下的 `*.new`、`restore.sh`、`upgrade.sh`。
+
 连接测试机、读服务器状态、准备部署、备份或恢复前读本文件。这里是机器参数和操作说明；当前部署状态、待用户确认和期限只维护在 [STATUS](../handoff/STATUS.md)。部署到任何服务器仍需用户授权，新栈割接另外先读 [cutover.md](cutover.md) 第 5 节。
 
 通用 Django 操作步骤见 [旧站使用与运行手册](legacy-guide.md)；新栈的设计规格见 [design-next.md](design-next.md) 和 [12-architecture.md](rewrite-research/12-architecture.md)。机器上的历史快照描述不当成当前探测结果。

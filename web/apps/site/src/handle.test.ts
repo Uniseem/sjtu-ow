@@ -215,7 +215,7 @@ test("a loader gets the API client, the params and the query", async () => {
   expect(seen.got).toEqual({ team: { name: "夜航" } })
 })
 
-// ---- 263: the error pages are the old site's (templates/errors) ----
+// ---- 263: the error pages are the old site's (its templates/errors, old branch) ----
 
 test("an error page is its own document: error.css, the old wording, no script", async () => {
   const out = await handle(incoming("GET", "/no/such/"), { ...base, fetch: api(200, { user: null }), assets: ASSETS })

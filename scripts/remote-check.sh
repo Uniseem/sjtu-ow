@@ -7,7 +7,7 @@
 #   scripts/remote-check.sh            # the whole set, same as CI (scripts/check.sh):
 #                                      # the Go stack only (229)
 #   scripts/remote-check.sh run go test ./internal/platform/config/
-#   scripts/remote-check.sh run uv run python handoff/rounds/NNN-name/mutate.py
+#   scripts/remote-check.sh run bash e2e/caddy/smoke.sh
 #   scripts/remote-check.sh attach     # follow the latest run again
 #
 # The job runs detached on the server and this script polls its log every
@@ -98,7 +98,7 @@ git fetch -q "$job.bundle" "+$ref:$ref"
 git checkout -qf --detach "$snapshot"
 git clean -fdq
 echo "测试机 \$(hostname)：" $headline "+ 工作区改动"
-uv sync --frozen --quiet
+if [ -f pyproject.toml ]; then uv sync --frozen --quiet; fi
 $command
 EOF
 

@@ -2,7 +2,7 @@
 
 ```yaml
 milestone: 341 已部署——正式站 BeroHost-DE 自 2026-12-15 北京时间 18:55 起运行 341-11236f2（含 338–340：战队页与首页数据化、MCP 精简与全量中文说明、公开仓库 skills/sjtu-ow-mcp），schema 42；升级前备份于 /root/sjtu-ow-backups/release-341-20261215-105041/。
-round: 342-remove-frontend-constraints（已完成并推送，自查通过，未部署）
+round: 343-move-legacy-to-old-branch（已完成并推送，自查通过，未部署）
 next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。用户指示前台视觉自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy。
 next_backend: 正式站 schema 42。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，精简至 91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文、新闻栏目介绍与战队名单待用户用管理密钥经 MCP 填写。
 updated: 2026-12-16
@@ -20,6 +20,8 @@ blocked_on: 公网真实账号第三方授权未代做
 | 其他旧复核遗留 | 设计与规格清单见 docs/rewrite-research/13-ideas-and-followups.md 和 handoff/REVIEW-GUIDE.md；不在本轮文档整理中判定已修复 |
 
 ## 最近轮次
+
+**343（2026-12-16，已完成未部署）**：按用户要求把旧站（Django）代码移到 `old` 分支：从 `5c255df` 建 `old` 并双推；`main` 删除 784 个旧站文件（Django 各应用、`templates/`、`static/js|css|vendor`、`assets/`、`locale/`、`sjtu_ow/`、根目录 `manage.py`/`pyproject.toml`/`uv.lock`/`conftest.py`/`Dockerfile`/`.env.example`、`scripts/` 旧站脚本、`deploy/` 旧站文件），保留新栈仍在用的 `static/img/` 与 `deploy/` 新栈文件；改 `e2e/caddy/smoke.sh`、`scripts/remote-check.sh`、`deploy/cutover.sh` 三处接线，文档与 `THIRD_PARTY_NOTICES.md` 同步标注旧站在 `old` 分支。`cd web && pnpm test` 退出 0。见 [343 报告](rounds/343-move-legacy-to-old-branch/report.md)。
 
 **342（2026-12-16，已完成未部署）**：按用户要求清除仓库里全部前端约束描述与前端设计 skill：删除 `docs/frontend-migration.md`、`docs/rewrite-research/07-frontend.md`、`docs/design-details.md`、`docs/final-batch.md`，剥除 `design.md` 第 13 章、`design-next.md` 与 `12-architecture.md` 的前端约束章节、`admin.md` 布局与 `b-*` 组件、`legacy-guide.md` 视觉与字体小节、`development.md` 前台浏览器与对拍小节、`pitfalls.md` 与 `REVIEW-GUIDE.md` 的前端条目；删除源码守卫与前端验收工具（`guards.test.ts` ×2、`styles.test.mjs`、`browser-check.mjs` ×2、`budget.mjs`、`e2e/parity/`、`e2e/journeys/`、`scripts/screens.mjs`、`scripts/journey.mjs`）；卸载全局 `impeccable` 前端设计 skill 与仓库内 `.impeccable/`。历史轮次记录（`handoff/rounds/`、`handoff/archive/`、`design.md` 附录 D）与冻结旧站代码不动。见 [342 报告](rounds/342-remove-frontend-constraints/report.md)。
 

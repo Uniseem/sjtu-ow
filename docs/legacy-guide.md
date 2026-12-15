@@ -1,5 +1,7 @@
 # 旧站使用与运行手册
 
+> 旧站代码自 343 起在 `old` 分支；本手册里的路径和命令对应 `old` 分支的检出。
+
 本文件描述 Django + Wagtail 旧站的功能、使用方法和运行步骤。新开发入口见 [仓库 README](../README.md)，机器参数见 [operations.md](operations.md)。站名是 **SJTU-OW**（208 起，「站点名称」）：页头、标题后缀、邮件落款和发件人都写它，说明它是什么的句子才写「上海交通大学守望先锋……」。设计依据见 [`docs/design.md`](../docs/design.md)，开发进度见 [`handoff/STATUS.md`](../handoff/STATUS.md)。参与开发（包括用 AI 编码助手）先读 [`AGENTS.md`](../AGENTS.md)。
 
 本文件只讲怎么运行、怎么用、怎么运维，**不写进度**。

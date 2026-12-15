@@ -36,9 +36,9 @@
 
 ## 仓库代码地图
 
-新栈：`server/` 是 Go 服务、迁移和命令；`web/` 是 Vue 工作区、SSR、UI/shared/styles；`e2e/` 是真 Caddy 验收。目录归属以 OWNERSHIP 为准。
+新栈：`server/` 是 Go 服务、迁移和命令；`web/` 是 Vue 工作区、SSR、UI/shared/styles；`e2e/` 是真 Caddy 验收；`static/img/` 是新栈仍在用的图片资产。目录归属以 OWNERSHIP 为准。
 
-下面是 Django 参照的模块索引，不授予修改或删除权限。
+下面是 Django 旧站的模块索引（代码自 343 起在 `old` 分支），不授予修改或删除权限。
 
 | 路径 | 内容 |
 |---|---|
@@ -62,7 +62,7 @@
 
 ## 其他随实现维护的文件
 
-新增/修改环境变量同步 `.env.example`；定时任务同步 `deploy/crontab.example`；原样收录或升级第三方文件同步 `THIRD_PARTY_NOTICES.md`。独立复核改变薄弱处判断时更新 REVIEW-GUIDE。自动生成文档与类型只重新生成，不手写。
+新增/修改环境变量与定时任务同步部署文档（旧站的 `.env.example`、`deploy/crontab.example` 在 `old` 分支）；原样收录或升级第三方文件同步 `THIRD_PARTY_NOTICES.md`。独立复核改变薄弱处判断时更新 REVIEW-GUIDE。自动生成文档与类型只重新生成，不手写。
 
 ## 278 轮入口迁移表
 
