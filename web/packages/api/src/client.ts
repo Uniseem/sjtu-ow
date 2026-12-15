@@ -1,14 +1,14 @@
 // 12 号文档 6.4：错误转换、401 跳登录、待发信跳确认页、写请求带幂等键。
-// apigen 生成的每个函数都经过这里（frontend-migration A3）：页面不自己 fetch。
+// apigen 生成的每个函数都经过这里：页面不自己 fetch。
 
 export class ApiError extends Error {
   /** HTTP 状态码；连不上、超时是 0。 */
   status: number
-  /** 接口给的错误码（`invalid`、`stale`……）；连不上是 `network`，超时是 `timeout`。 */
+  /** 接口给的错误码(`invalid`、`stale`……)；连不上是 `network`，超时是 `timeout`。 */
   code: string
   fields?: Record<string, string[]>
   current?: unknown
-  /** 限流响应要求等待的秒数（Retry-After）。 */
+  /** 限流响应要求等待的秒数(Retry-After)。 */
   retryAfter?: number
 
   constructor(status: number, code: string, message: string) {
@@ -20,9 +20,9 @@ export class ApiError extends Error {
 
 /** 生成的函数在路径、请求体、查询参数之外还能带的选项。 */
 export type CallExtras = {
-  /** 幂等键：重试同一次尝试时传入同一个。不传就新生成一个（只有写请求带）。 */
+  /** 幂等键：重试同一次尝试时传入同一个。不传就新生成一个(只有写请求带)。 */
   key?: string
-  /** 401 怎么办：默认整页去登录；自动保存要自己提示「登录已失效」（12 号 6.7）。 */
+  /** 401 怎么办：默认整页去登录；自动保存要自己提示「登录已失效」(12 号 6.7)。 */
   unauthorized?: "redirect" | "throw"
   signal?: AbortSignal
 }
@@ -38,9 +38,9 @@ export type Requester = <T>(method: string, path: string, options?: CallOptions)
 
 export type ClientDeps = {
   fetch?: typeof fetch
-  /** 服务端渲染时是 Go 的内网地址；浏览器里是空串（同源）。 */
+  /** 服务端渲染时是 Go 的内网地址；浏览器里是空串(同源)。 */
   base?: string
-  /** 超时（毫秒）；服务端渲染给 5 秒（12 号 6.2 第 4 步），浏览器里不设。 */
+  /** 超时(毫秒)；服务端渲染给 5 秒(12 号 6.2 第 4 步)，浏览器里不设。 */
   timeoutMs?: number
   location?: () => string
   /** A successful write may leave for held-letter confirmation. Let the app
@@ -61,7 +61,7 @@ type Payload = {
   letters?: { batch?: string }
 }
 
-/** 把 `{id}` 换成参数、拼上查询串。空值（undefined、null、空串）不发，和 Go 的绑定一致。 */
+/** 把 `{id}` 换成参数、拼上查询串。空值(undefined、null、空串)不发，和 Go 的绑定一致。 */
 export function buildURL(path: string, options: Pick<CallOptions, "params" | "query"> = {}): string {
   let url = path
   for (const [name, value] of Object.entries(options.params ?? {})) {

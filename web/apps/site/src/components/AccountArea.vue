@@ -6,7 +6,7 @@ import { useViewer } from "../viewer"
 import CIcon from "./CIcon.vue"
 
 // The masthead's account area: 登录/注册 for visitors, the member's own
-// menu once signed in (design 13.3). The avatar is the initial on the base
+// menu once signed in. The avatar is the initial on the base
 // disk for now; real pictures come with the avatar API (M3).
 const viewer = useViewer()
 const user = computed(() => viewer.user)

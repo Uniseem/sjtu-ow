@@ -18,7 +18,7 @@ const page = reactive<PageData>(state.data ?? { title: "" })
 const viewer = reactive<Viewer>(state.viewer ?? { user: null })
 
 // Same-origin calls to Go. After every successful write the session is read
-// again (12-architecture 6.4): the nickname, the letters waiting, the caps.
+// again: the nickname, the letters waiting, the caps.
 const getCache = new Map<string, { exp: number; data?: unknown; inflight?: Promise<unknown> }>()
 const rawApi = createClient({
   beforeAssign: permitProgrammaticLeave,
@@ -109,9 +109,9 @@ router.beforeEach((to, from) => {
 router.afterEach((_to, from) => {
   if (from.matched.length) bar.arrive()
 })
-// A chunk that is not there any more (a new build went out while this tab was
-// open) or a page whose code broke: load the address whole, once
-// (12-architecture 10).
+// A chunk that is not there any more a new build went out while this tab was
+// open or a page whose code broke: load the address whole, once
+//.
 router.onError((_err, to) => {
   bar.stop()
   if (!to) return
@@ -180,7 +180,7 @@ router.isReady().then(() => {
 })
 
 // A whole-page load for what only the server paints: the login redirect and
-// the error pages, with their real status codes (frontend-migration A2).
+// the error pages, with their real status codes.
 function leave(url: string): false {
   bar.stop()
   window.location.assign(url)

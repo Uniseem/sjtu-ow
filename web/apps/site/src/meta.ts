@@ -5,8 +5,8 @@ import { imageUrl } from "@sjtu-ow/shared/media"
 import { useViewer } from "./viewer"
 import type { PageData } from "./router"
 
-// The document title as content/seo.py build_seo() writes it: "页面 · SJTU-OW",
-// the site name alone when the page is the site itself (frontend-migration A11).
+// The document title as content/seo.py build_seo writes it: "页面 · SJTU-OW",
+// the site name alone when the page is the site itself.
 export const SITE_NAME = "SJTU-OW"
 
 export function documentTitle(title: string | undefined | null): string {

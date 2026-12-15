@@ -1,4 +1,4 @@
-// What the right-click menu offers, as a pure plan (design 13.2.6, v6.65):
+// What the right-click menu offers, as a pure plan (v6.65):
 // groups of entries, each a label, an optional keyboard hint, and how to
 // run it. The component below collects the context from the DOM and maps
 // the kinds onto window and clipboard.

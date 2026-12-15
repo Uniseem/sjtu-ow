@@ -24,7 +24,7 @@ import { usePageMeta } from "../meta"
 const data = inject<{ title: string; page: GetApiPageSlugOut }>("page-data")
 const page = computed(() => data?.page)
 const updated = computed(() => (page.value?.last_published_at ? new Date(page.value.last_published_at) : null))
-// The three about pages switch with one row of links (design 13.2.7).
+// The three about pages switch with one row of links.
 const tabs = [
   { href: "/about/", title: "关于我们" },
   { href: "/terms/", title: "用户协议" },

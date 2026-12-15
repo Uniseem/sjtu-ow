@@ -21,11 +21,11 @@ export type SampleClock = {
 }
 
 export type PageData = { title: string; status?: number; document?: { kind: "mail"; html: string } | { kind: "plain"; text: string }; marker?: string; clock?: SampleClock; [key: string]: unknown }
-// What a page's load() gets (frontend-migration A2). `api` is the one way to
+// What a page's load gets. `api` is the one way to
 // Go: pass it to the generated functions (getApiTeamsId(ctx.api, id)). Errors
-// are not caught here: an ApiError's status decides the response (401 → login,
-// 403/404 → error page) in entry-server, and the navigation in entry-client.
-// `viewer()` is who is looking: the same /api/session call the page is
+// are not caught here: an ApiError's status decides the response 401 → login,
+// 403/404 → error page in entry-server, and the navigation in entry-client.
+// `viewer` is who is looking: the same /api/session call the page is
 // painted with (no second request), for a load that answers differently per
 // person (/submit/ sends a contributor on to the editor).
 // `fetch` and `apiBase` are only for the 260 pages until they are rewritten.
@@ -41,8 +41,8 @@ export type LoadCtx = {
 export type Load = (ctx: LoadCtx) => Promise<PageData> | PageData
 
 // Route meta: `load` as above; `auth: "member"` for pages that need a login —
-// SSR sends a visitor to the login page before painting (as Django's
-// login_required did); Go stays the real gate.
+// SSR sends a visitor to the login page before painting as Django's
+// login_required did; Go stays the real gate.
 declare module "vue-router" {
   interface RouteMeta {
     load?: Load
@@ -53,8 +53,8 @@ declare module "vue-router" {
   }
 }
 
-// Where the window goes after a page change (334: a member's page opened
-// halfway down, where the list had been scrolled to). Back and forward return
+// Where the window goes after a page change 334: a member's page opened
+// halfway down, where the list had been scrolled to. Back and forward return
 // to where the reader was; an #anchor lands below the floating bar; any
 // other change starts at the top. The page's data is in before the change is
 // confirmed, so the new page is painted when this runs.

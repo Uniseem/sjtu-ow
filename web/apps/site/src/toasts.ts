@@ -1,8 +1,8 @@
 import { reactive } from "vue"
 
-// Toasts (design 13.2.6 c-toast): small notes that pop over the page and
+// Toasts ( c-toast): small notes that pop over the page and
 // go away on their own. The list lives outside the components so anything
-// can call toast(); the container in App.vue paints what is in it.
+// can call toast; the container in App.vue paints what is in it.
 export type ToastKind = "info" | "success" | "error" | "warning"
 
 export type ToastPhase = "visible" | "leaving"

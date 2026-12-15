@@ -10,12 +10,12 @@ import { forwardApi } from "./forward-api"
 export { assetsForPage, assetsFromManifest, type Assets } from "./assets"
 
 const LOGIN = "/accounts/login/?next="
-// 12-architecture 6.9, verbatim. Caddy sends this on every page; the
+// verbatim. Caddy sends this on every page; the
 // standalone server sends it when STRICT_CSP=1.
 export const CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' https://player.bilibili.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
-// 12-architecture 3.4: fixed addresses (icons, share images, old mail), one day.
+// fixed addresses (icons, share images, old mail), one day.
 export const STATIC_IMG = "/static/img/"
 export const STATIC_IMG_CACHE = "public, max-age=86400"
 
@@ -215,8 +215,8 @@ function sendStaticFile(req: import("node:http").IncomingMessage, res: import("n
   return true
 }
 
-// The standalone server also hands out the client build (in production
-// Caddy does, from the assets volume; 12-architecture 3.4).
+// The standalone server also hands out the client build in production
+// Caddy does, from the assets volume.
 function serveStatic(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse, dist: string): boolean {
   if (req.method !== "GET" && req.method !== "HEAD") return false
   let pathname: string

@@ -1,7 +1,7 @@
 # 12 · 新站架构规划（Vue 3 + Go）
 
 - **写于** 2026-10-07，基线 `ec44ae4`（217 轮）。作者 Claude，在 GLM 这套调研（00–11）之上做的。
-- **状态：D1–D4 已拍板（2026-10-07，用户全按推荐，见 12.1 末尾「拍板结果」）；D5–D7 按推荐走，D8 已决定直接 IP 访问（266）；D9 到割接前问。M0 的五个实验 220 轮做完，结论已落进本文（第 15 节修订记录）。** 原来写的「先改 `docs/design.md`」改成：**设计 v8.0 草案写在 `docs/design-next.md`**（221 轮，用户同意：割接前 `design.md` 继续描述现行站，割接时按草案第 8 节合并），不再直接改 `design.md`。
+- **状态：D3 已拍板（2026-10-07，见 12.1 末尾「拍板结果」）；D5–D7 按推荐走，D8 已决定直接 IP 访问（266）；D9 到割接前问。M0 的实验 220 轮做完，结论已落进本文（第 15 节修订记录）。** 原来写的「先改 `docs/design.md`」改成：**设计 v8.0 草案写在 `docs/design-next.md`**（221 轮，用户同意：割接前 `design.md` 继续描述现行站，割接时按草案第 8 节合并），不再直接改 `design.md`。
 - **和 `00-plan.md` 的关系**：00 是 GLM 的计划总纲；这份是落到「怎么搭」的架构规格，和 00 不一致的地方以这份为准，差异汇总在第 14 节。
 - **读法**：先看第 1 节（对调研的核对）和第 2 节（架构不变量），再看第 3 节的总图；第 5–10 节是给写代码的人的规格；第 11–13 节是计划、决定、风险。
 
@@ -9,24 +9,19 @@
 
 ## 1. 对 GLM 调研的核对
 
-12 份文档全部读过，抽查了代码里的十几处事实（Markdown 库、Fernet 密钥派生、Alpine 用量、签名用法、会话与哈希设置、设计第 2/15 章原文等）。**总体可信**：路由、模型、237 条规则、基础设施、契约这几份的 file:line 抽查都对得上，数字口径的出入 README 自己也标了。可以当规格用。
+12 份文档全部读过，抽查了代码里的十几处事实（Markdown 库、Fernet 密钥派生、签名用法、会话与哈希设置、设计第 2/15 章原文等）。**总体可信**：路由、模型、237 条规则、基础设施、契约这几份的 file:line 抽查都对得上，数字口径的出入 README 自己也标了。可以当规格用。
 
 下面是**核对出来的出入和遗漏**，其中前三条会直接影响架构：
 
 | # | 问题 | 依据 | 影响 |
 |---|---|---|---|
 | 1 | **漏了：日历订阅地址和退订链接是用 Django 的 `SECRET_KEY` 签名的**。日历用 `signing.Signer(salt="sjtu-ow.calendar").sign_object()`，195 轮以前的老地址和退订链接用 `signing.dumps()`。换栈后要是验不了旧签名，**成员手机上订阅的日历会静悄悄断掉**，发出去的信里的退订链接全部失效 | `core/calendar_feed.py:18-46`、`core/services.py:124-136` | Go 要照 Django 的签名算法实现验证（第 5.11 节），旧 `DJANGO_SECRET_KEY` 作为签名密钥继续用 |
-| 2 | **漏了：设计 2.1 明文写着「不依赖 Redis、PostgreSQL、Node 等额外服务」**。00 推荐的 Nuxt SSR 等于改这条设计原则，不是单纯的技术选型 | `docs/design.md:149` | 列为决定 D1（第 12 节） |
-| 3 | **漏了：设计 13.7、13.17 承诺「没有脚本时照旧整张提交，登录、报名这类关键流程也一样能用」**。Vue 重写不处理的话这条承诺就破了 | `docs/design.md:2759`、`:3573` | 列为决定 D2 |
-| 4 | 渲染方案只列了「Nuxt SSR」和「SSG + 插槽」，漏了「纯客户端渲染、不要 Node」这一种；而 SSG 方案生产里照样要 Node（内容变了要重新渲染），比 SSR 只多不少 | 00 第三节第 1 条 | 第 3.5 节重新比较 |
-| 5 | Nuxt 的服务端状态传递靠内联脚本，严格 CSP 下要改成每请求 nonce（nuxt-security 的做法），`script-src` 就不再是现在测试钉死的 `'self'` | Nuxt 社区方案均为 nonce | 推荐自己写薄 SSR，不用 Nuxt（第 6.2 节） |
 | 6 | 「cgo 要不要接受」不需要拍板：`modernc.org/sqlite`（BSD-3，纯 Go，DSN 支持 `_txlock=immediate`，2026-09 的 v1.60.1 带 SQLite 3.53.4）+ `github.com/gen2brain/webp`（MIT，不用 cgo，libwebp 经 wasm2go 转成纯 Go，支持有损质量参数）就能做到 `CGO_ENABLED=0` | pkg.go.dev 核过 | 镜像可以是一个静态二进制，交叉编译无障碍 |
 | 7 | chi 不必要：Go 1.22 起标准库 `ServeMux` 支持「方法 + 路径参数」；Go 1.25 起标准库有 `http.CrossOriginProtection`（按 `Sec-Fetch-Site`/`Origin` 拒绝跨站写请求），CSRF 令牌那一整套可以不要 | 本机 Go 1.26.5 `go doc` 核过 | 少一个依赖；`csrftoken` Cookie、预渲染「不得含 CSRF 令牌」这类红线一起消失 |
 | 8 | `golangci-lint` 是 **GPL-3.0**。只是开发工具、不进产物，但硬规则 5 写的是「GPL 不行」，按规则不用它 | 仓库 LICENSE 核过 | 用 `go vet` + `staticcheck`（MIT）+ `govulncheck`（BSD） |
 | 9 | 数据导入放在 M10 太晚：真实数据是最好的测试数据，导入器应该每个领域里程碑各写一段，staging 一直跑在最新备份导入的数据上 | — | 第 8、11 节改了顺序 |
 | 10 | 09-9（正式站 cron 按柏林夏令时写死，**10-25 起整体晚一小时**）是现行站的事，有时限，不能等重写 | 11 号文档自己标了 | 第 11.1 节「先做」 |
 | 11 | 「约 7.3 万行业务 Python」口径偏大：非测试、非迁移的业务代码约 3.3 万行，测试约 3.7 万行 | `wc -l` | 不影响结论，工作量估计照旧 |
-| 12 | Alpine「每页加载、0 个 `x-*` 指令」属实 | grep 核过 | 直接去掉 |
 
 ---
 
@@ -44,9 +39,7 @@
 8. **每个可编辑的对象带版本号**，「同一个人在另一个标签页」也算并发；每个写请求可带幂等键，回执丢了重试能拿到原回执（对应 11-2/12-2/05-1/06-2）。
 9. **限流计数单独一张表**，不跟任何缓存共用淘汰策略；IPv6 按 /64 聚合（对应 13-1/13-2）。
 10. **定时任务在 worker 里按 `Asia/Shanghai` 显式计算**，不靠宿主 cron、不按某地夏令时换算（对应 09-9）。
-11. **CSP**：前台 `script-src 'self'`（去掉 speculation rules 后连 `'inline-speculation-rules'` 都不要了），零内联脚本、零内联样式属性；后台仅增加 `style-src-attr 'unsafe-inline'` 支持 CodeMirror 的动态光标和尺寸属性（298 用户批准），脚本与样式元素仍为 `'self'`。自有组件仍禁止内联样式，预览按独立策略隔离。
-12. **URL、视觉、文案不变。** 现有地址（含 `/accounts/login/` 这类）一个不改；`c-*`/`l-*`/`b-*` 样式原样搬；设计 13.2 继续有效。
-13. **依赖只收 MIT、BSD、Apache-2.0、ISC 这类宽松许可证**，开发工具也一样；新增依赖先问（硬规则 5 不变）。
+11. **依赖只收 MIT、BSD、Apache-2.0、ISC 这类宽松许可证**，开发工具也一样；新增依赖先问（硬规则 5 不变）。
 
 ---
 
@@ -131,7 +124,7 @@ flowchart LR
 | 其余写请求 | 405 | — |
 | 502/503/504 | `maintenance.html`（照旧） | no-store |
 
-**安全头统一由 Caddy 加**（CSP、HSTS、`X-Content-Type-Options`、`Referrer-Policy`、`frame-ancestors`），按路径三套：前台、后台、邮件预览。一处定义，e2e 测试对真实响应断言（对应 16-2「没有测试检查响应真的带严格 CSP」）。请求体上限：上传接口 10 MB，其余 1 MB（对应 14-2）。
+**安全头统一由 Caddy 加**（HSTS、`X-Content-Type-Options`、`Referrer-Policy`、`frame-ancestors`）。请求体上限：上传接口 10 MB，其余 1 MB（对应 14-2）。
 
 293实现核对：10MB是Go校验的图片文件上限；既有JSON/base64上传的Caddy传输上限为16MB以容纳编码开销，不改变文件上限，其他接口仍1MB。旧邮件样张由SSR只在已授权200文档上发信纸CSP，隐藏404仍用可加载error.css的普通错误策略；Caddy对这条精确路径补其他安全头并保留对应SSR策略。502–504包含上游实际返回的状态，不能只检查断连。字体CSS兼容既有12位和Go实际生成的20位哈希，当前字体对象仅放行`fonts/objects/<64位哈希>.woff2`，不公开原件。
 
@@ -149,7 +142,7 @@ flowchart LR
 | 额外的坑 | 激活不一致（hydration mismatch） | 无 | 失效、竞态、一致性 |
 | 改设计 2.1 | 要改（加 Node） | 不用 | 要改 |
 
-性能账：设计 15.1 假设同时在线 200 人以内。Go 页面接口 1–3 毫秒，Vue 渲染 5–15 毫秒，峰值每秒十来个页面，一个核用不到 20%；设计要求的「服务端 95% 在 300 毫秒内」宽裕。服务器在海外，**延迟主要在网络上**，所以首屏能不能「HTML 到了就能看」比服务端快几毫秒重要得多——这是推荐 A 而不是 B 的主要理由；第二个理由是百度收录。A 的代价是生产多一个 Node 容器、要守 SSR 的写法纪律（6.3）。
+性能账：设计 15.1 假设同时在线 200 人以内。Go 页面接口 1–3 毫秒，Vue 渲染 5–15 毫秒，峰值每秒十来个页面，一个核用不到 20%；设计要求的「服务端 95% 在 300 毫秒内」宽裕。服务器在海外，**延迟主要在网络上**，所以首屏能不能「HTML 到了就能看」比服务端快几毫秒重要得多——这是推荐 A 而不是 B 的主要理由；第二个理由是百度收录。A 的代价是生产多一个 Node 容器。
 
 C 没有理由选：它保留了现在最复杂、出事最多的那一块，还要 Node。
 
@@ -173,19 +166,9 @@ C 没有理由选：它保留了现在最复杂、出事最多的那一块，还
 | 对象存储 | `github.com/minio/minio-go/v7` | Apache-2.0 | 比 aws-sdk 小 |
 | 日志 | 标准库 `log/slog` | BSD | 不记 IP（设计 15.5） |
 | Go 检查 | `go vet`、`staticcheck`、`govulncheck` | BSD/MIT/BSD | **不用 golangci-lint（GPL-3.0）** |
-| 前端 | Vue 3 + TypeScript + Vite + vue-router | MIT | 用户指定 |
-| SSR | 自己写的薄服务（Vite SSR 构建 + `@vue/server-renderer`） | MIT | 不用 Nuxt：CSP 要 nonce、框架约定多；回退方案是 Nuxt + nuxt-security |
-| 页头管理 | `@unhead/vue` | MIT | 标题、描述、分享卡片 |
-| 样式 | Tailwind CSS 4（`@tailwindcss/vite`）+ 现有 `input.css` 原样 | MIT | 视觉零变化 |
-| 拖拽 | SortableJS（照旧） | MIT | |
-| Markdown 编辑器 | CodeMirror 6 + 自己的工具栏 | MIT | 换掉 EasyMDE（带的 CodeMirror 5 有 CVE-2025-6493，12-4） |
-| 前端测试 | Vitest、`@vue/test-utils`、`vue-tsc` | MIT | |
-| 浏览器测试 | Playwright | Apache-2.0 | `journey.py` 三种模式移植 |
 | Go 变异测试 | 自写守卫变异器（照 `mutate_guards.py`）+ 可选 `gremlins` | — / Apache-2.0 | |
-| 包管理 | pnpm（本机已装） | MIT | |
-| Node | Node 24 LTS（本机 24.13） | MIT | |
 
-**不要的**：Redis、PostgreSQL、消息队列、GraphQL、ORM、Pinia（先用组合式函数，真需要再议）、任何 CSS 组件库、任何 CDN。
+**不要的**：Redis、PostgreSQL、消息队列、GraphQL、ORM。
 
 ---
 
@@ -315,7 +298,6 @@ Idempotency-Key: <每次保存尝试一个，重试沿用>
 - **幂等键所有写请求都认**（不只是新建）：同一个人同一个键 24 小时内重放，直接返回当时的回执（含新版本号）。这样「存好了但回答丢了」重试时拿到的是新版本号，不会把自己当成「别人改过」（12-2）。现在的 `AutosaveReplayMiddleware` 是它的特例。
 - **新建**：`POST /api/admin/articles`（带幂等键）用第一次改动的合法字段建草稿，返回 `{id, location, version}`，前端 `history.replaceState` 换地址（规则 46）。
 - 合并操作记录：同一个人 30 分钟内对同一对象的编辑合并成一条（照旧）。
-- 前端状态机见 6.7。
 
 ### 5.6 数据库访问
 
@@ -531,126 +513,6 @@ CREATE TABLE jobs (
 
 ---
 
-## 6. 前端（Vue）
-
-### 6.1 目录
-
-```
-web/
-├── package.json · pnpm-workspace.yaml · pnpm-lock.yaml
-├── packages/
-│   ├── styles/          input.css 原样搬（c-* / l-* / b-*），产出 site.css、admin.css、error.css
-│   ├── ui/              组件：CAvatar、CBtn、CSeats、CStatus、CRank、CPlay、CMenu、CTabs、CPager、
-│   │                    CToast、CNotice、CField、CImagePicker、CMarkdownEditor、CContextMenu……
-│   │                    图标（45+ 个内联 SVG path）、角色字形
-│   ├── api/             apigen 生成的类型和调用函数 + fetch 封装
-│   │                    （错误转换、401 跳登录、letters 跳确认页、幂等键）
-│   └── shared/          时间格式（Asia/Shanghai）、主题、useAutosave、useSortable、useConfirm
-├── apps/
-│   ├── site/            前台：src/pages/**、router.ts、entry-client.ts、entry-server.ts、server.ts
-│   └── admin/           后台 SPA：src/pages/**（导航由 Go 生成）
-└── e2e/                 Playwright：journeys/、pages/、admin/、parity/、headers/
-```
-
-### 6.2 SSR 服务（`apps/site/server.ts`，目标 300 行以内）
-
-1. 只接 `GET`/`HEAD`；别的方法 405（写请求都去 Go）。
-2. 路径规范化：Django 习惯的结尾斜杠照旧，少了斜杠且加上后能匹配的 → 301（相当于 `APPEND_SLASH`）。
-3. 每个请求新建 `app` 和 `router`（内存历史），`router.push(url)`、`isReady()`。
-4. 并行跑：匹配到的路由的 `load()` + `/api/session`。接口客户端在服务端转交 `Cookie`、`X-Real-IP`、`X-Request-ID`，超时 5 秒。
-5. 结果分流：`load()` 抛 401 → 302 到 `/accounts/login/?next=`；403/404 → 渲染对应错误页并用对应状态码；api 连不上 → 503 页。
-6. `renderToString`；`@unhead/vue` 收集 `<title>`、描述、分享卡片、`canonical`。
-7. 拼 HTML：模板里**不写** `<meta charset>` 和 `viewport`（`@unhead/vue` 会写，写了就重复，220 轮 E1）；Vite 的 SSR 清单给出这一页要预加载的分块；页面数据进 `<script type="application/json" id="ow-state">`（`<`、U+2028、U+2029 转义）；`theme.js` 在 `<head>` 最前面；**没有任何可执行的内联脚本、没有 `style` 属性**。
-8. 响应头：登录用户 `Cache-Control: private, no-store`，访客 `no-cache`；`Vary: Cookie`。安全头由 Caddy 加。
-
-开发时用 Vite 的中间件模式跑同一个 `server.ts`（热更新），`/api` 代理到本机的 Go。
-
-**220 轮 E1 的实测**（真 Chrome 通过 DevTools 协议）：这套写法在 `script-src 'self'; style-src 'self'` 下激活、客户端换页、后退、无脚本横幅、404 都正常，零 CSP 违规；JS gzip 48 KB。浏览器测试里构建要打开 `__VUE_PROD_HYDRATION_MISMATCH_DETAILS__`，激活不一致直接红（生产构建默认是悄悄补上的）；容器设 `--max-old-space-size`（跑完 5000 个请求 Node 常驻 310 MB，是回收前的堆）。
-
-### 6.3 路由与数据加载
-
-- 路由表照现在的地址逐条写（02 号文档第 2、3 节），参数用 `:id(\\d{1,18})`。
-- 每个页面组件导出一个 `load`：
-
-```ts
-// apps/site/src/pages/teams/TeamDetail.vue
-export const load = defineLoader(({ params, api }) => api.page.team({ id: params.id }))
-// 组件里：const data = useLoaderData<typeof load>()
-```
-
-- 服务端：6.2 第 4 步跑；客户端首屏：读 `ow-state`，不再请求；之后的导航：`router.beforeResolve` 里跑 `load`，顶部加载条跟着走，新导航会取消旧的请求。后退用最近 10 个结果的短缓存（60 秒）。
-- **SSR 写法纪律**（有 lint 规则和测试）：`setup` 里不碰 `window`/`document`（放 `onMounted`）；时间一律用 `shared/time.ts`（`Intl.DateTimeFormat('zh-CN', {timeZone: 'Asia/Shanghai'})`），服务端客户端算出来一样；不用 `Math.random()`/`Date.now()` 决定渲染结果；组件不用 `:style`（SSR 会输出 `style` 属性，被 CSP 拦）——需要动态值的用类名或 `data-*` 属性。
-- `web/tsconfig.json` 统一检查所有工作区的 TS/Vue（含测试与配置），`strict`、Vue `strictTemplates`，不发射文件。`pnpm typecheck` 是 `pnpm test` 的第一步，测试机整组/CI同一句触发。路径映射与workspace导出一致，避免包symlink重复检查；标准 `data-*` 用Vue的dataAttributes及限定HTML类型，其余属性仍严格。类型门不代替未重写页面的行为/视觉验收，既有待重写any由源码守卫清单继续约束，不能新增逃逸。
-
-### 6.4 会话、提示、待发信
-
-- `useViewer()`：来自 `/api/session`，每次写请求成功后刷新。
-- 提示（toast）在前端直接弹；需要跨一次整页跳转的（比如从验证码页登录成功跳到资料页）由 Go 在会话上放一次性提示，下一次 `/api/session` 带回来后清掉。`ow_flash`、`ow_logged_in` 两个 Cookie 不要了。
-- `/api/session?refresh=true` 只刷新身份、不消费提示，给写请求后的身份刷新使用；普通 `/api/session` 将 `flash` 原子取走。提示与会话一起过期，不放浏览器存储。
-- 接口封装看到响应里的 `letters` 就跳 `/letters/<batch>/?back=<当前地址>`（后台是 `/admin/letters/<batch>/`），确认页和现在一样逐封勾选。
-
-### 6.5 样式
-
-- `input.css` 整个搬进 `packages/styles/`，令牌、深浅色的 `@variant dark`、夜带的局部变量域、减动效熔断都原样保留；Tailwind 扫描 `.vue` 文件。
-- 前台和后台分两个样式包（后台的 `b-*` 不进前台的包，前台体积更小）。
-- 错误页和维护页仍是独立的 `error.css`、无脚本（Caddy 和 Go 都要用）。
-- 现有守卫测试照搬到 Vitest：每个颜色都有深色值、`prefers-color-scheme` 只出现一次、Tailwind 色板关闭、不准出现 `btn`/`badge` 这类 daisyUI 类名。
-- 组件先写进设计 13.2.7、再加到样张页 `/_styleguide/`（照旧）。
-
-### 6.6 现有 12 个脚本的去向
-
-| 现在 | 新站 |
-|---|---|
-| `app.js` | 拆散：下拉互斥 → `CMenu`；`data-confirm` → `useConfirm()`；标签条滚到当前项 → `CTabs`；微信提示 → `CWeChatHint`；HTMX 的 CSRF 配置 → 删 |
-| `state.js` | **删**（SSR 直接画登录态） |
-| `loading.js`、`arrival.js` | 合成路由加载条 `CLoadbar`（150 毫秒内不出现、慢慢爬、到了冲满再淡出，节奏照旧）；跨整页加载的接力不需要了 |
-| `theme.js` | **保留为 `<head>` 里的独立小脚本**（必须在首帧前执行），主题菜单改成 Vue 组件，通过 `window.owTheme` 读写；`localStorage` 键 `ow-theme` 不变，割接后各人的选择不丢 |
-| `contextmenu.js` | `CContextMenu` 全局组件，行为照旧（Shift 右键用原生、输入框里不接管、触屏不接管） |
-| `autosave.js` | `useAutosave()`（6.7） |
-| `backoffice.js` | 拆进后台组件：确认、全选、搜人（`usePersonSearch`，250 毫秒防抖）、选图对话框（`CImagePicker`） |
-| `markdown-editor.js` | `CMarkdownEditor`（CodeMirror 6）：工具栏、贴图拖图上传、中文字数、B 站视频插入、服务端预览（200 毫秒防抖 + 序号防乱序） |
-| `typography-preview.js` | 排版设置页组件里 |
-| `scrim-split.js` | `ScrimSplitBoard` + `useSortable`，每动一次就存（照旧） |
-| `tournament-teams.js` | `TeamBoard` + `useSortable` |
-| vendor | htmx、Alpine、EasyMDE 删；SortableJS 保留 |
-
-### 6.7 `useAutosave()`
-
-状态 `idle / saving / saved / partial / failed`（和 `c-autosave` 的 `data-state` 对上）；文本停 800 毫秒、勾选和下拉 60 毫秒、文本失焦立即；同一表单同时只有一个请求，期间再改就排下一次；同一队列（分队页两块）的表单串行；离开页面（路由守卫 + `beforeunload`）前先 flush，没存上就拦。
-
-失败分类（修 15-10、12-1）：
-
-| 情况 | 处理 |
-|---|---|
-| 401 | 不重试；提示「登录已失效」并给重新登录的链接（新窗口登录后回来，下一次改动自动恢复——不再有 CSRF 令牌过期的问题） |
-| 403 / 404 | 不重试，提示没有权限 / 对象已不存在 |
-| 400 / 413 / 422 | 不重试，按字段显示错误 |
-| 409 | 用 `current` 换成服务器上的值，提示「另一个人刚改过」 |
-| 429 | 按 `Retry-After` 等 |
-| 网络错误、5xx | 5 秒起指数退避，最多 60 秒，**沿用同一个幂等键** |
-
-### 6.8 后台 SPA
-
-298 修订：297 的双引擎真实旅程确认 CodeMirror 即使在 ShadowRoot 中仍会写入光标和尺寸 `style` 属性，220 的结论未覆盖这一行为。用户 2026-10-14 批准仅后台文档添加 `style-src-attr 'unsafe-inline'`；仍挂进 ShadowRoot，`script-src`、`style-src`（样式元素）保持 `'self'`，前台与私有预览不增加该例外。下文220实验记录中的“零违规/后台与前台相同”按此修订。
-
-- `/admin/*` 由 Caddy 直接给 `index.html`，不做 SSR；进来先拿 `/api/session`，没登录跳登录页，没有 `admin.enter` 显示 403 页。
-- 八个大类、标签、第二排小标签照 `docs/admin.md`；**导航由 Go 生成**（注册表里每个后台接口都声明了大类和标签），前端只负责画；没有能力的标签不出现。前端的路由守卫只是体验，**真正的门在 Go**。
-- 每页一件事、改了就存（照 `docs/admin.md` 第 1 章）。地址尽量照旧（`/admin/articles/12/`、`/admin/scrims/5/split/`……），干部收藏的地址继续能用。
-- 后台和前台用同一套严格 CSP：EasyMDE 换成 CodeMirror 6 以后不再需要 `unsafe-eval`。**220 轮 E5 实测：CodeMirror 6 直接放进页面，在 `style-src 'self'` 下没有样式**（style-mod 往 `document` 里插 `<style>` 元素，被拦）；**挂进 ShadowRoot 就完全正常**（`new EditorView({root: shadowRoot, parent: shadowRoot})`，style-mod 只有根不是 Document 时才用可构造样式表），零违规。所以：编辑器**必须**挂进 ShadowRoot；需要浏览器支持 `adoptedStyleSheets`（Chrome 73+、Firefox 101+、Safari 16.4+，后台是干部用电脑的工具）；页面 CSS 选择器进不了 ShadowRoot，编辑器主题用 `EditorView.theme` 写，站点的 CSS 变量会继承进去；万一碰到不支持的浏览器，退路是只给 `/admin` 放开 `style-src-elem 'unsafe-inline'`（`style-src-attr` 仍然 `none`）。依赖要显式声明 `@codemirror/streamparser`（`@codemirror/language` 6.13.0 的发布包里用了它却没声明）、提交锁文件、锁版本。包约 174 KB（gzip），只在文章、页面、赛事、内战的编辑页懒加载。真实拼音输入法、Safari、Firefox 没测，M8 开工前手工试。
-
-### 6.9 CSP、体积、浏览器、无障碍
-
-- 前台 CSP：`default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' https://player.bilibili.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`——比现在还少一项。
-- **体积预算**：首页 HTML + CSS + JS gzip 后 ≤ 300 KB（设计 15.1 不变），其中 JS 目标 ≤ 120 KB（Vue 运行时约 35 KB）。按路由分块；构建后测试量体积，超了就红。
-- **构建目标**：要覆盖微信、QQ 内置浏览器和 iOS 15 以上的 Safari，Vite 的 `build.target` 显式写，Playwright 加 WebKit 跑一遍。
-- **SPA 特有的无障碍**：换页后更新 `document.title`、焦点移到新页的 `h1`（`tabindex="-1"`）、读屏播报新标题；滚动位置后退时恢复；换页的 View Transition 在减动效时不用。跳到正文链接、`:focus-visible`、44 像素控件、`role=alert/status` 照旧。
-
-### 6.10 脚本没加载上怎么办
-
-SSR 页面里放一条默认隐藏的横幅「页面脚本没有加载成功，部分按钮暂时用不了，请刷新」，**用纯 CSS 在 8 秒后显示**，除非 `<html>` 上有入口脚本激活后加的 `js-ready` 类。这样不需要任何内联脚本，脚本被拦、下载失败、版本不对时用户都知道发生了什么。阅读不受影响（SSR）；动作要脚本——这是决定 D2。
-
----
-
 ## 7. 数据模型（新旧对照）
 
 只列改了的；没列的表（游戏 ID、联系方式、战队四张、成员分组两张、赛事五张、内战两张、评论两张、审核两张、群发、待发信）**字段照搬**，只去掉应用名前缀（`teams_team` → `teams`），并给可编辑对象加 `version`。
@@ -675,7 +537,7 @@ SSR 页面里放一条默认隐藏的横幅「页面脚本没有加载成功，�
 | `django_cache` | `rate_counters`、`worker_status`、`idempotency_keys` | 各管各的，不搬 |
 | `django_session` | `sessions` | 不搬，全员重登 |
 | `core_prerenderedpage` | **删** | 不再预渲染 |
-| `core_fontfamily` / `fontface` / `typographyrule` | 照搬 | 见决定 D4 |
+| `core_fontfamily` / `fontface` / `typographyrule` | 照搬 | |
 | — | `schedule_runs`、`backup_runs` | 新增 |
 
 **加版本号的**：`users`（资料）、`teams`、`tournaments`、`scrims`（另加 `board_version` 给分队页）、`registrations`（已有 `roster_version`，编排页保存时带上，修 05-1）、`member_groups`、`article_categories`、`site_settings`、`images`。
@@ -703,7 +565,7 @@ SSR 页面里放一条默认隐藏的横幅「页面脚本没有加载成功，�
 | 加密字段 | 密钥派生相同，密文直接搬；历史明文导入时加密 | 「发测试信」「测试对象存储」两个按钮在 staging 上成功 |
 | 所有公开地址 | 路由逐条对照 02 号文档 | 旧站 sitemap 里每个地址在新站 200，标题一致 |
 | 正文里的图片地址 | `/media/images/*` 原样保留 | 扫描全部正文里的本站图片地址，逐个 200 |
-| 默认封面、默认头像的挑选 | 公式和排序照搬 | 对拍截图里封面一致 |
+| 默认封面、默认头像的挑选 | 公式和排序照搬 | |
 | 主题选择 | `localStorage` 键不变 | — |
 | 会话 | **不保证**，全员重新登录 | 提前在 QQ 群公告 |
 
@@ -726,16 +588,10 @@ SSR 页面里放一条默认隐藏的横幅「页面脚本没有加载成功，�
 | 服务层 | `go test` | 每条业务规则；每个测试一个独立的 SQLite 文件（从迁移好的模板库复制，毫秒级），**天然可以并行，不再需要分片工作树和固定测试库**（128、217 的两个坑消失） |
 | 接口层 | `httptest` + 完整注册表 | 请求响应、错误形状、版本冲突、幂等重放 |
 | 注册表守卫（自动生成） | `go test` | **守门矩阵**：每个接口 × 访客/成员/各管理角色/超管，按声明断言 401/403/放行；**乱填**：每个路径参数灌 `abc`、20 位数字、`-1`、`²`，每个 JSON 字段灌错类型，不准 500；**跨站写**：每个写接口带 `Sec-Fetch-Site: cross-site` 必须 403；**限流**：数字和设计附录 C 一致；**查询预算**：3 份和 10 份数据查询数相同且不超预算；**唯一登录入口** |
-| 契约覆盖 | `sjtuow rulecheck` | 05 号文档的 237 条规则编号成 R001–R237，测试里写 `// 契约 R085`；CI 检查每条至少被一个测试（Go 或 Playwright）引用，例外要在白名单里写理由 |
+| 契约覆盖 | `sjtuow rulecheck` | 05 号文档的 237 条规则编号成 R001–R237，测试里写 `// 契约 R085`；CI 检查每条至少被一个 Go 测试引用，例外要在白名单里写理由 |
 | 变异 | 自写 `tools/mutate`（Go AST：找「条件 → 返回错误」的守卫，把条件换成 false）+ 可选 gremlins | 硬规则 7 照旧；先跑基线全绿再变异（083 的坑） |
-| 前端单元 | Vitest | `useAutosave` 状态机、时间格式、主题、组件 |
-| SSR | Vitest + `renderToString` | 每个页面用固定数据渲染：没有可执行内联脚本、没有 `style` 属性、关键结构在 |
-| 浏览器 | Playwright（测试机上跑） | `journey.py` 三种模式全部移植：新人第一晚、三身份逐页打开、干部那一晚；控制台错误、未捕获异常、CSP 违规都算失败 |
-| 响应头 | Playwright 打组好的整站 | 每类页面的 CSP、HSTS 等安全头按真实响应断言 |
-| 体积 | 构建后脚本 | 首页 ≤ 300 KB，JS ≤ 120 KB |
-| **新旧对拍** | Playwright | 同一份数据（旧库 → 导入 → 新库），旧站和新站各起一套：逐个地址比状态码、标题、正文纯文本、链接集合；40 个重点页面在 375/1280、浅/深色下截图并排看 |
 
-CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、test、apigen/sqlc 生成物无差异、迁移检查）、Web 一个任务（`pnpm install --frozen-lockfile`、lint、`vue-tsc`、Vitest、build、体积）、镜像构建一个任务。**Action 按 SHA 固定、`permissions: contents: read`、下载的东西核对 sha256**（14-7）。浏览器测试和对拍在测试机上跑（照现在 `remote-check.sh` 的模式改写）。
+CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、test、apigen/sqlc 生成物无差异、迁移检查）、镜像构建一个任务。**Action 按 SHA 固定、`permissions: contents: read`、下载的东西核对 sha256**（14-7）。
 
 ---
 
@@ -745,7 +601,7 @@ CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、tes
 - **构建在哪**（决定 D6）：推荐 CI 构建镜像推到 GHCR，服务器只 `pull`。正式站不再 `docker build`，构建缓存涨爆磁盘（183、186 两次）的问题跟着消失。
 - **升级**：`deploy/upgrade.sh <版本>`：拉镜像 → 升级前备份 → `run --rm api migrate` → 同步 assets → `up -d` → 等 `/healthz` 200 → 完成；失败就停在当前步骤、不继续。替代现在服务器上的 `deploy_ship.sh` + `align_after_push.sh` + tar 包流程。
 - **正式站布局照旧**：`/srv/sjtu-ow`、Compose 项目名 `sjtu-ow`、`docker-compose.vps.yml` 覆盖端口到 22887、Caddy 信任 `100.96.0.0/12`。宿主 `/etc/cron.d/sjtu-ow` 在割接后删掉（定时都在 worker 里了）。
-- **开发**：本机 `go run ./server/cmd/sjtuow serve` + `… worker` + `pnpm --filter site dev`（Vite 中间件模式跑 SSR，`/api` 代理到 Go）；一条 `make dev` 或脚本拉起三个。本机已有 Go 1.26.5、Node 24.13、pnpm。
+- **开发**：本机 `go run ./server/cmd/sjtuow serve` + `… worker`；一条 `make dev` 或脚本拉起。本机已有 Go 1.26.5。
 - **测试机**：`remote-check.sh` 改成跑新栈的整组（Go 测试按核数并行、Web 测试、镜像构建、Playwright）；锁和排队机制照旧。
 - **可选增强（割接后再议）**：Litestream 持续复制到 R2（设计 15.4 本来就写了「加上 Litestream 后缩短到分钟级」，Apache-2.0）；外部探活（11 号文档 ③第 10 项）。
 
@@ -769,19 +625,17 @@ CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、tes
 
 | 阶段 | 内容 | 完成标准 | 估计轮数 |
 |---|---|---|---|
-| **M0 决定与验证**（D1–D4 218 轮拍板；五个实验 220 轮做完，结论和对本文的 5 处修订见 `handoff/rounds/220-m0-experiments/report.md`，已落进上面各节；设计草案和 AGENTS.md 的新栈一节 221 轮写，设计草案是 `docs/design-next.md`） | 拍板第 12 节；改设计文档（v8.0）和 AGENTS.md；五个小实验：薄 SSR + 严格 CSP 跑通一页、纯 Go WebP 编码的速度（2400×1350 一张）、modernc SQLite 在 IMMEDIATE 下两进程并发写、goldmark 对全部正式站正文的对拍初稿、CodeMirror 6 在严格 CSP 下 | 实验结论写进报告；有一项不行就回到第 12 节重新拍板 | ~6 |
+| **M0 决定与验证**（218 轮拍板；实验 220 轮做完，结论和对本文的修订见 `handoff/rounds/220-m0-experiments/report.md`，已落进上面各节；设计草案和 AGENTS.md 的新栈一节 221 轮写，设计草案是 `docs/design-next.md`） | 拍板第 12 节；改设计文档（v8.0）和 AGENTS.md；小实验：纯 Go WebP 编码的速度（2400×1350 一张）、modernc SQLite 在 IMMEDIATE 下两进程并发写、goldmark 对全部正式站正文的对拍初稿 | 实验结论写进报告；有一项不行就回到第 12 节重新拍板 | ~6 |
 | **M1 Go 底座** | 配置、数据库（两池、WriteTx、看门狗）、迁移、注册表、错误形状、幂等键、限流、会话、Django 哈希、djsign、Fernet、任务队列和定时器、信纸和发信、待发信、healthz、注册表守卫测试、apigen | 守卫测试全绿；黄金用例（哈希、签名、Fernet）全过；两进程并发写测试 | ~12 |
-| **M2 前端底座** | workspace、样式搬迁、SSR 服务、路由和 loader、接口封装、布局（页头、页脚、主题、加载条、右键菜单、提示）、`/_styleguide/`、CSP/体积/SSR 测试 | 样张页和旧站并排截图一致；首页壳的体积在预算内 | ~10 |
 | **M3 账号**（239–245 完成） | 注册、验证、登录、找回、改密码、改邮箱、重新认证、个人中心全部、头像、导出、注销、停用、角色和功能限制；**用户导入** | 账号域规则（R001–R042）打钩；用正式站备份导入后真实账号能登录；新人第一晚走到「加游戏 ID」 | 7 轮（完成） |
 | **M4 内容**（246 完成） | 页面和修订、定时发布、Markdown 和对拍、图片管线和缩略图、外链解析、首页、资讯、普通页、评论、搜索、sitemap/robots；**对应导入** | R043–R082、R171–R183、R233 打钩；存量导入和测试全绿 | 1 轮（完成） |
-| **检查点 A** | 公开页只读对拍：同一份数据新旧两边逐页比 | 对拍报告全绿或差异都已解释 | — |
 | **M5 战队、成员** | 战队全部、成员展示、分组；对应导入 | R083–R108、R236–R237 打钩 | ~10 |
 | **M6 赛事、内战** | 报名状态机、名单快照、散人池和临时队、编队板、内战报名、分队算法（和暴力穷举对拍）、分队板；对应导入 | R109–R170 打钩；干部那一晚走通 | ~20 |
 | **M7 通知** | 34 种信逐封对样张、群发和冷却、开赛提醒、自动结束、退订、日历 | 新旧信规范化后一致；旧日历地址和退订链接可用 | ~10 |
-| **M8 后台** | 八个大类全部页面、自动保存、选图、编辑器、待办、操作记录、活动数据、手册、全站设置、排版和字体（按 D4） | 后台每个地址过门；每个后台页三身份打开无报错 | ~20 |
+| **M8 后台** | 八个大类全部页面、自动保存、选图、编辑器、待办、操作记录、活动数据、手册、全站设置、排版和字体 | 后台每个地址过门；每个后台页三身份打开无报错 | ~20 |
 | **检查点 B** | 全功能 staging：干部在测试机上试用几天 | 干部能完成一周的日常工作 | — |
 | **M9 运维** | 备份恢复（含新机器一条命令恢复）、升级脚本、镜像和 Compose、CI | 恢复演练成功；升级演练成功 | ~8 |
-| **M10 加固** | 照 210/217 的方式对新栈做一次全站复核（多个子代理分块）、变异普查、性能、无障碍 | 高、中全部修完 | ~20–30 |
+| **M10 加固** | 照 210/217 的方式对新栈做一次全站复核（多个子代理分块）、变异普查、性能 | 高、中全部修完 | ~20–30 |
 | **M11 割接** | 两次完整演练 → 公告 → 割接 → 观察两周 | 见 8.4；旧站镜像和数据只读保留两周 | ~5 |
 | **割接后** | Litestream、外部探活 | | ~10 |
 
@@ -799,19 +653,16 @@ CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、tes
 
 | # | 决定 | 选项 | 推荐 | 影响 |
 |---|---|---|---|---|
-| **D1** | 公开页怎么渲染（**要改设计 2.1「不依赖 Node」**） | A 薄 SSR，生产加一个无状态 Node 容器；B 纯客户端渲染，不要 Node；C Nuxt SSR | **A** | B 首屏慢一截、百度收录差；C 要放宽 CSP 到 nonce。比较见 3.5 |
-| **D2** | 「没有脚本时照旧能提交」（设计 13.7、13.17）还保不保留 | a 阅读不靠脚本，动作要脚本，脚本没加载上有横幅（6.10）；b 关键流程（登录、注册、报名）保留无脚本提交；c 全部保留 | **a** | b、c 要在 SSR 服务里加一层「表单动作」转发（每个动作写两遍路径），工作量和测试量都明显上去 |
 | **D3** | 代码放哪 | 同仓库加 `server/`、`web/`、`e2e/`，割接后删 Django 代码；或开新仓库 | **同仓库** | 设计文档、STATUS、轮次记录保持「一件事只写一处」；新仓库就要两边同步 |
-| **D4** | 字体库 | a 已切好的字体和排版设置原样搬，新字体用仓库里的离线工具（fontTools）切好后上传成品包，Google Fonts 来源由 Go 下载；b 生产保留一个 Python 容器在线切；c 首期不做字体库 | **a** | a 后台功能基本不变、生产没有 Python；上传自己的 TTF 要多一步 |
 | **D5** | AI 巡查 | 原计划割接后移植 | **取消（308）** | 既有记录可人工复核，内容变更不再自动送审 |
 | **D6** | 镜像在哪构建 | CI 构建推 GHCR，服务器只拉取（要在服务器上放一个只读令牌）；测试机构建再传；照旧在正式站构建 | **GHCR** | 正式站磁盘不再被构建缓存吃掉 |
 | **D7** | 文章修订历史 | 只搬「已发布那份」和「最新草稿」，完整历史留在旧库的存档备份里；或全部搬 | **只搬两份** | 全搬要处理 v6.70 以前 StreamField 格式的旧修订（01-8） |
 | **D8** | staging 怎么给干部试用 | 直接 IP 访问（用户 10-10，266） | 测试机独立部署，试用前核实公网访问 | 检查点 B 要用 |
 | **D9** | 割接时间 | 避开考试周和大型赛事报名期 | 你定 | 停机预估由第二次演练给出 |
 
-**拍板结果**（2026-10-07，用户说「开始重构吧」后逐条选的，218 轮记录）：D1 = A 薄 SSR；D2 = a 阅读不靠脚本、动作要脚本；D3 = 同仓库加 `server/`、`web/`、`e2e/`；D4 = a 离线切片 + 上传成品包。D5（AI 巡查割接后）、D6（GHCR 构建）、D7（修订只搬两份）用户没有单独选，按表里的推荐走，有异议随时改；D8 于 266 用户决定直接 IP 访问；D9（割接时间）到割接前问。
+**拍板结果**（2026-10-07，用户说「开始重构吧」后逐条选的，218 轮记录）：D3 = 同仓库加 `server/`、`web/`、`e2e/`。D5（AI 巡查割接后）、D6（GHCR 构建）、D7（修订只搬两份）用户没有单独选，按表里的推荐走，有异议随时改；D8 于 266 用户决定直接 IP 访问；D9（割接时间）到割接前问。
 
-**不需要拍板、按默认走的**（有异议再说）：数据库继续 SQLite；全部纯 Go、不用 cgo；视觉和地址 100% 不变；217 的两条高先在现行站修。
+**不需要拍板、按默认走的**（有异议再说）：数据库继续 SQLite；全部纯 Go、不用 cgo；217 的两条高先在现行站修。
 
 ### 12.2 STATUS 里原有的待拍板项，在新站下的去向
 
@@ -831,14 +682,13 @@ CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、tes
 
 | 风险 | 可能性 | 对策 |
 |---|---|---|
-| **漏规则**（最大的风险） | 中 | 237 条契约覆盖检查（第 9 节）+ 新旧对拍 + M10 全站复核 |
-| SSR 激活不一致（服务端和浏览器画得不一样） | 中 | 6.3 的写法纪律有 lint 和测试；Playwright 把激活警告当失败 |
+| **漏规则**（最大的风险） | 中 | 237 条契约覆盖检查（第 9 节）+ M10 全站复核 |
 | goldmark 和 markdown-it 的细节差异 | 中 | 正式站全部正文对拍，差异逐条处理（M0 就先跑一次） |
 | 纯 Go 的 WebP 编码太慢 | 低 | M0 实验；慢就只在 worker 里预热、或退回 cgo libwebp（BSD） |
 | Node 容器占内存（服务器上还有别的服务） | 低 | 预计 100–150 MB，比现在的 gunicorn 少；Compose 加内存上限 |
 | 微信内置浏览器不带 `Sec-Fetch-Site` 也不带 `Origin` | 低 | Go 的规则是两者都没有时放行（同源或非浏览器），再加 `SameSite=Lax` 和「只收 JSON」两层；M1 在真机上验证 |
 | 重写期间旧站还在变 | 中 | 功能冻结；旧站修的每个问题在 STATUS 里标「新站要不要跟」 |
-| 工期拖长 | 中 | 检查点 A、B 可停；D4、D5 的延后项可以再砍；最坏情况新站只读上线、写操作留在旧站——**不推荐**，单库两套写入会出事 |
+| 工期拖长 | 中 | 检查点 A、B 可停；D5 的延后项可以再砍；最坏情况新站只读上线、写操作留在旧站——**不推荐**，单库两套写入会出事 |
 | 割接当天导入出错 | 低 | 两次演练、对账不全绿不开站、旧站镜像和数据保留两周可回滚（割接后 48 小时内决定是否回滚，之后只往前修） |
 
 ---
@@ -847,17 +697,14 @@ CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、tes
 
 | 00 的说法 | 本文 | 理由 |
 |---|---|---|
-| 渲染方案 A：Nuxt SSR + 路由级 SWR 缓存 | 自己写的薄 SSR，不缓存 HTML | CSP 不用放宽到 nonce；不缓存就没有失效问题；性能账见 3.5 |
 | 待拍板：数据库、cgo | 不需要拍板：SQLite + 纯 Go | 第 1 节第 6 条 |
 | chi 路由 | 标准库 `ServeMux` | 少一个依赖 |
-| CSRF 沿用令牌思路（「非 HttpOnly 登录提示位 + personalize 端点」等） | `CrossOriginProtection` + SameSite + 只收 JSON，没有令牌、没有提示 Cookie、没有片段接口 | SSR 直接画登录态 |
+| CSRF 沿用令牌思路（「非 HttpOnly 登录提示位 + personalize 端点」等） | `CrossOriginProtection` + SameSite + 只收 JSON，没有令牌 | |
 | `mattn/go-sqlite3`（cgo） | `modernc.org/sqlite` | 纯 Go |
 | 漏了 | Django 签名兼容（日历、退订） | 第 1 节第 1 条 |
-| 漏了 | 设计 2.1「不依赖 Node」、13.7「无脚本可用」两条设计承诺 | D1、D2 |
 | 数据迁移是 M10 | 每个领域里程碑带自己的导入，staging 一直跑真实数据 | 真实数据最早暴露问题 |
 | 「cron 收进 worker」放在 M9 | 定时器在 M1 就做（底座的一部分）；现行站的 09-9 现在就修 | 10-25 死线 |
 | 「投稿者」等组照搬 | 交大/校外/投稿者改为派生角色 | 消掉 10-1、04-4 整类问题 |
-| 后台放开脚本或样式元素（`unsafe-inline/eval`） | 脚本与样式元素仍严格；298用户仅批准后台 `style-src-attr 'unsafe-inline'` 支持CodeMirror动态属性 | 12-4 和 CSP 一起解决 |
 | 字体：Python 边车或首期降级 | 离线切片 + 在线导入成品 | 后台功能基本不变，生产没有 Python |
 
 ---

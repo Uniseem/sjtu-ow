@@ -5,14 +5,14 @@ SJTU-OW 的编码助手入口。这里放必须常驻的约束；当前状态、
 ## 开工顺序
 
 1. `git status`：共用检出目录轮流工作；发现他人的未提交改动就停下问用户，不提交、不删除。干净时 `git pull --rebase`。
-2. 读 [handoff/STATUS.md](handoff/STATUS.md)：当前任务、前台验收表、FE/BE 交接与阻塞。进度只维护这里。
+2. 读 [handoff/STATUS.md](handoff/STATUS.md)：当前任务、交接与阻塞。进度只维护这里。
 3. 读 [handoff/README.md](handoff/README.md)（轮次流程）和 [handoff/OWNERSHIP.md](handoff/OWNERSHIP.md)（可改范围）。本轮用户授权优先，例外记进 request 和 STATUS，不能当作长期授权。
 4. 按 [docs/README.md](docs/README.md) 的任务导航读相关规格；不必通读全部文档、历史轮次或踩坑记录。
 
 ## 常驻约束
 
-- 现行站设计依据是 `docs/design.md` 及其前台/后台细节文档；新栈设计写 `docs/design-next.md`、实现规格写 `12-architecture.md`。需要用户拍板的设计变化先问，定了先改文档再改代码。详细权威关系见文档导航。
-- 旧站 Django 冻结，是新站对拍参照；对拍全通过前不许删。安全或丢数据修复先问用户，由用户指定谁做；报告写「新站要不要跟」。正式站当前运行状态看 STATUS。
+- 现行站设计依据是 `docs/design.md`；新栈设计写 `docs/design-next.md`、实现规格写 `12-architecture.md`。需要用户拍板的设计变化先问，定了先改文档再改代码。详细权威关系见文档导航。
+- 旧站 Django 冻结，只读参照；割接完成前不许删。安全或丢数据修复先问用户，由用户指定谁做；报告写「新站要不要跟」。正式站当前运行状态看 STATUS。
 - 修复任务由当前助手连续推进，可处理该任务涉及的前台、后台、测试和文档；关联缺陷及阻塞构建、验收的已有问题一并修复，记进当轮 request、report 和 STATUS，不逐项询问。OWNERSHIP 的助手分工用于默认分派，不阻止已授权修复任务跨路径推进；仍轮流使用共用检出，明确交接的接口变化写 FE/BE 表。`web/packages/api/src/gen/`、`docs/api-reference.md` 只由 `sjtuow apigen` 生成，不手改；页面已读字段只能兼容添加，改名/删除/改含义先交接。
 - 按轮次写 request → 实现 → report → review → STATUS；一轮一个中文提交，详细正文、具体模型 Co-authored-by，直接推 main，推后检查对应提交的 CI。提交身份沿用仓库本地 `Uniseem` 配置，不改身份。历史轮次不重写，错处追加更正。
 - 编译、测试和检查可在本机直接运行；如需在远程编译机或 CI 运行，再按机器管理仓库配置执行。提交前整组全绿，专项验收按 [开发与验收](docs/development.md)。报告只写真实结果，未跑写「未验证」。
@@ -24,9 +24,8 @@ SJTU-OW 的编码助手入口。这里放必须常驻的约束；当前状态、
 
 | 任务 | 必须先读 |
 |---|---|
-| 新栈前台任何页面或部件 | [frontend-migration.md](docs/frontend-migration.md)，再按导航读设计 13.2、design-details 或 admin |
 | Go、API、迁移 | [新栈实现规格](docs/rewrite-research/12-architecture.md)相关章节；业务规则/契约按需 |
-| 构建、检查、截图、浏览器、对拍、变异 | [development.md](docs/development.md)对应小节 |
+| 构建、检查、变异 | [development.md](docs/development.md)对应小节 |
 | SSH、部署、备份、恢复、服务器配置 | [operations.md](docs/operations.md)；新栈割接另读 cutover 第 5 节 |
 | 独立复核 | [REVIEW-GUIDE.md](handoff/REVIEW-GUIDE.md) |
 | 定位旧坑、查当年的决定 | 搜 [pitfalls.md](docs/pitfalls.md) 或相关轮次；历史入口见文档导航 |

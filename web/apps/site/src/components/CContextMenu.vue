@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { runtimeStyle } from "../runtime-style"
-// The site's own right-click menu (design 13.2.6), as a global component
-// that owns the listeners (12-architecture 6.6). The browser's menu stays
+// The site's own right-click menu, as a global component
+// that owns the listeners. The browser's menu stays
 // where it is needed: Shift + right click, form fields and editable areas
 // (paste, spell check), touch screens (long press). The panel is built by
 // hand like the old contextmenu.js: it never renders on the server, and
-// placing it sets el.style (CSSOM, which the CSP allows — not a style
-// attribute in the HTML).
+// placing it sets el.style CSSOM, which the CSP allows — not a style
+// attribute in the HTML.
 import { onBeforeUnmount, onMounted } from "vue"
 import { planGroups, type MenuEntry } from "../contextmenu-entries"
 

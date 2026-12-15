@@ -1,4 +1,4 @@
-// The route loadbar (design 13.2.4): the bar itself and its rhythm live in
+// The route loadbar: the bar itself and its rhythm live in
 // the stylesheet (.c-loadbar, is-loading, is-arriving); this module only
 // moves the classes and notes where the crawl got to. SPA navigation means
 // the old cross-page relay (loading.js + arrival.js) is no longer needed.

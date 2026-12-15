@@ -1,4 +1,4 @@
-// Icon paths drawn for this site (design 13.2.9), copied verbatim from the
+// Icon paths drawn for this site, copied verbatim from the
 // Django site's components/icon.html: 24×24, 1.75 stroke, round caps and
 // joins. The full set moves over as pages need it.
 export const ICONS: Record<string, string[]> = {

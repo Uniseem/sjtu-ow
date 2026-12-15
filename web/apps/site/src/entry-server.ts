@@ -34,7 +34,7 @@ export type RenderOpts = {
 
 const VISITOR: Viewer = { user: null }
 
-// Go takes 5 seconds at most per call from here (12-architecture 6.2 step 4).
+// Go takes 5 seconds at most per call from here ( step 4).
 const API_TIMEOUT = 5000
 
 function pathnameOf(url: string): string {
@@ -117,7 +117,7 @@ async function runLoad(load: Load | undefined, ctx: LoadCtx): Promise<PageData> 
   return load(ctx)
 }
 
-// The whole session goes to the page (frontend-migration A6): the account
+// The whole session goes to the page: the account
 // area, the back office's tabs (superuser, caps) and the pages read it.
 async function fetchSession(api: Requester): Promise<Viewer> {
   try {

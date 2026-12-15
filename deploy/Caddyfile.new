@@ -6,7 +6,7 @@
 	}
 }
 
-# 新栈的 Caddy（12 号文档 3.4；frontend-migration B1、B2、B6）。
+# 新栈的 Caddy（12 号文档 3.4）。
 #
 # 路由全部写在一个 route 里，自上而下第一条匹配的生效（不靠 Caddy 自己给 handle
 # 排序）。e2e/caddy/smoke.sh 起一个真 Caddy、两个桩服务，逐条验这张表和响应头。

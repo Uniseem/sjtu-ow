@@ -1,7 +1,7 @@
-// Colour mode (design 13.2.1, v5.1): 跟随系统 by default; 浅色 or 深色 picked
+// Colour mode (v5.1): 跟随系统 by default; 浅色 or 深色 picked
 // in the masthead is kept in this browser. Runs in <head>, so the page paints
 // in the chosen mode at once; the stylesheet reads data-theme on <html>.
-// The menu component reads and writes window.owTheme (12-architecture 6.6).
+// The menu component reads and writes window.owTheme.
 (function () {
   "use strict";
   var KEY = "ow-theme";
@@ -50,7 +50,7 @@
     paintBar();
   }
 
-  // The whole page cross-fades into the new mode (design 13.2.4, v6.4); at
+  // The whole page cross-fades into the new mode (v6.4); at
   // once when the browser cannot or the visitor asked for less motion.
   function switchTo(choice) {
     var still =

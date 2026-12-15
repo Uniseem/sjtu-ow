@@ -1,4 +1,4 @@
-// The masthead's <details> dropdowns (design 13.2.6, v6.65): a click
+// The masthead's <details> dropdowns (v6.65): a click
 // outside, Esc, or opening another one closes them, so only one is ever
 // open. They still open and close by their own button without this —
 // installed once from the client entry, like the old app.js.

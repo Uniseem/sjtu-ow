@@ -1,4 +1,4 @@
-// The main navigation (design 13.3). Which item is current follows the
+// The main navigation. Which item is current follows the
 // start of the path, like the Django site's main_nav.html: /me/teams/ is
 // not 战队, /registrations/ belongs to 赛事.
 export type Section = "home" | "news" | "tournaments" | "teams" | "members"

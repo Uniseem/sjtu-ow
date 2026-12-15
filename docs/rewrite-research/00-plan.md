@@ -25,8 +25,6 @@
 
 | 层 | 现在 | 重构后 | 理由 |
 |---|---|---|---|
-| 前端 | Django 模板 + HTMX + Alpine(CSP) | Vue 3 + TypeScript + Vite | 用户指定；Alpine 实际 0 处使用，HTMX 四类用法都有直接对应物 |
-| 样式 | Tailwind CLI + c-*/l-* | 原样保留 | 视觉零变化，design.md 13.2 继续有效 |
 | 后端 | Django + Wagtail | Go 单体（chi）+ Go worker | 单二进制、部署简单；chi 是 MIT |
 | 数据访问 | Django ORM | sqlc（手写 SQL 代码生成） | 显式查询杜绝懒加载 N+1 |
 | 数据库 | SQLite（WAL） | SQLite 继续（mattn/go-sqlite3） | 迁移近乎 1:1，运维故事不变；预留 Postgres |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 起一个真 Caddy（deploy/Caddyfile.new）和两个桩服务（假装 Go 和 SSR），逐条验
-# 路由表、响应头、请求体上限和维护页（frontend-migration B1、B2、B6）。
+# 路由表、响应头、请求体上限和维护页。
 #
 # 在测试机上跑（要 Docker 和 python3）：
 #   bash scripts/remote-check.sh run bash e2e/caddy/smoke.sh

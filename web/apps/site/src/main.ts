@@ -5,13 +5,12 @@ import App from "./App.vue"
 import { createSiteRouter } from "./router"
 
 // Both sides use createSSRApp: on the server it renders to a string, in the
-// browser mount() hydrates the server's DOM. createApp() would clear the
-// container and paint it again, and a hydration mismatch could never show
-// (frontend-migration A1; 233–261 did that).
+// browser mount hydrates the server's DOM. createApp would clear the
+// container and paint it again, and a hydration mismatch could never show.
 export function createApp(ssr: boolean) {
   const app = createSSRApp(App)
-  // On the server a component that throws must fail the render (the 500 page,
-  // server.ts), not log and paint half a page with a 200: Vue only rethrows
+  // On the server a component that throws must fail the render the 500 page,
+  // server.ts, not log and paint half a page with a 200: Vue only rethrows
   // in development unless told so.
   if (ssr) app.config.throwUnhandledErrorInProduction = true
   const router = createSiteRouter(ssr)

@@ -1,6 +1,6 @@
-// The error pages, word for word from templates/errors/*.html (design 13.15,
-// frontend-migration A12): their own small document with error.css, no
-// site stylesheet, no script, nothing to hydrate. 503 is the old
+// The error pages, word for word from templates/errors/*.html: their own
+// small document with error.css, no site stylesheet, no script, nothing to
+// hydrate. 503 is the old
 // maintenance page: what the visitor sees when Go cannot be reached.
 
 export type ErrorStatus = 403 | 404 | 429 | 500 | 503

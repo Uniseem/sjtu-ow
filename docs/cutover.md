@@ -24,7 +24,7 @@ bash deploy/rehearse.sh /srv/sjtu-ow-rehearsal/latest.tar.gz
 bash deploy/rehearse.sh /srv/sjtu-ow-rehearsal/db.sqlite3 /srv/sjtu-ow-rehearsal/media
 ```
 
-脚本安全解包、SQLite backup（含 WAL）→ migrate → import → import-media → import-fonts → reconcile → rulecheck → parity，逐步计时并检查900秒预算。原始数据及诊断仅留权限700的测试目录，用完删除；日志只保留计数、耗时与错误类型。原完整演练方法见 final-batch.md 4.10；299已取消本批追加演练和页面补证。实际割接仍按第3节导入、对账和检查健康状态。
+脚本安全解包、SQLite backup（含 WAL）→ migrate → import → import-media → import-fonts → reconcile → rulecheck，逐步计时并检查900秒预算。原始数据及诊断仅留权限700的测试目录，用完删除；日志只保留计数、耗时与错误类型。实际割接仍按第3节导入、对账和检查健康状态。
 
 ## 3. 正式站文件与执行
 
@@ -70,7 +70,7 @@ curl --fail --silent http://127.0.0.1:22887/healthz
 
 ## 5. 2026-10-10 的回滚（265）和学到的
 
-259 割接后前台没做完（`docs/frontend-migration.md`），用户 10-10 决定回滚，265 在窗口内做完：旧库和割接前的快照逐字节一致，新栈割接后没有写进新数据，停机约 1 分钟。经过和日志在 `handoff/rounds/265-rollback-to-legacy/`。
+259 割接后前台没做完，用户 10-10 决定回滚，265 在窗口内做完：旧库和割接前的快照逐字节一致，新栈割接后没有写进新数据，停机约 1 分钟。经过和日志在 `handoff/rounds/265-rollback-to-legacy/`。
 
 上面第 4 节的「回滚命令」**照做会失败**：新栈和旧站用同一个 Compose 项目名 `sjtu-ow`、同样叫 `web`、`worker` 的服务，构建新栈时把旧站镜像的标签（`sjtu-ow-web:latest`、`sjtu-ow-worker:latest`）占了，`up -d` 起的「旧站」其实是新栈的镜像。265 是先重新构建旧镜像再切的。下一次割接：
 
