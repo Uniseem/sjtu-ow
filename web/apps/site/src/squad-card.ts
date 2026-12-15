@@ -24,6 +24,31 @@ export type SquadDeclaration = {
   isPersonal: boolean
 }
 
+export type SquadRankSlotCode = "tank" | "damage" | "support"
+
+export type SquadRankInfo = {
+  score?: number | null
+  label?: string | null
+  is_expired?: boolean
+}
+
+export type SquadRanksInput = Partial<Record<SquadRankSlotCode, SquadRankInfo | null>> | null | undefined
+
+export type SquadRankSlot = {
+  code: SquadRankSlotCode
+  roleLabel: string
+  filled: boolean
+  rankLabel: string
+  stale: boolean
+  title: string
+}
+
+const SQUAD_RANK_ORDER: readonly { code: SquadRankSlotCode; roleLabel: string }[] = [
+  { code: "tank", roleLabel: "坦克" },
+  { code: "damage", roleLabel: "输出" },
+  { code: "support", roleLabel: "支援" },
+]
+
 const REDUNDANT_ROLE_NAME_RE =
   /^(?:(?:校队|青训队?|公开队|一队|二队|三队|主力|替补|第一|第二|第三|一号?|二号?)\s*)?(?:主\s*|副\s*)?(?:坦克|重装|主坦|副坦|主\s*t|副\s*t|t\s*位|输出|自由人|枪位|长枪|短枪|支援|辅助|主奶|副奶|主辅|副辅|奶位|全能|补位|全能补位|教练|主教练|助教|领队)$/i
 
@@ -87,4 +112,26 @@ export function resolveSquadDeclaration(input: SquadDeclarationInput): SquadDecl
   }
   const idx = Math.abs(Math.trunc(Number(input.id) || 0)) % SQUAD_FALLBACK_QUOTES.length
   return { text: SQUAD_FALLBACK_QUOTES[idx]!, isPersonal: false }
+}
+
+export function resolveSquadRankSlots(ranks?: SquadRanksInput): SquadRankSlot[] {
+  return SQUAD_RANK_ORDER.map(({ code, roleLabel }) => {
+    const slot = ranks?.[code]
+    const label = (slot?.label ?? "").trim()
+    const filled = Boolean(label && label !== "未定级")
+    const stale = Boolean(filled && slot?.is_expired)
+    const title = filled
+      ? stale
+        ? `${roleLabel}：${label}（段位已过期）`
+        : `${roleLabel}：${label}`
+      : `${roleLabel}：未填段位`
+    return {
+      code,
+      roleLabel,
+      filled,
+      rankLabel: filled ? label : "",
+      stale,
+      title,
+    }
+  })
 }

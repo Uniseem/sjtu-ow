@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { heroAvatarByName, heroAvatarPlaceholder, heroBannerSlug, heroBannerThumb, heroSlugByName, isHeroBanner } from "@sjtu-ow/shared/pictures"
+import CRankEmblem from "@sjtu-ow/ui/CRankEmblem.vue"
 import SLink from "./SLink.vue"
 import { imageUrl } from "../media"
-import { resolveSquadDeclaration, resolveSquadIdentity } from "../squad-card"
+import {
+  resolveSquadDeclaration,
+  resolveSquadIdentity,
+  resolveSquadRankSlots,
+  type SquadRanksInput,
+} from "../squad-card"
 
 // One roster row of /api/teams or /api/page/home. Kept structural so both
 // pages can hand their own member object over.
@@ -20,6 +26,7 @@ export type SquadMember = {
   note?: string
   motto?: string
   quote?: string
+  ranks?: SquadRanksInput
 }
 
 const props = defineProps<{ member: SquadMember }>()
@@ -39,6 +46,7 @@ const roleClass = computed(() => `c-tm-card--${props.member.role || "none"}`)
 
 const identity = computed(() => resolveSquadIdentity(props.member))
 const declaration = computed(() => resolveSquadDeclaration(props.member))
+const rankSlots = computed(() => resolveSquadRankSlots(props.member.ranks))
 
 // Portrait: custom/user uploaded avatar first, then first known hero, then
 // the site default avatar pool, then a deterministic hero placeholder.
@@ -89,6 +97,32 @@ const heroes = computed(() => (props.member.heroes ?? []).slice(0, 3).map((name)
         </p>
         <p v-if="identity.secondary" class="c-tm-card__id">{{ identity.secondary }}</p>
       </div>
+      <ul class="c-tm-card__ranks" aria-label="位置段位">
+        <li
+          v-for="slot in rankSlots"
+          :key="slot.code"
+          class="c-tm-rank"
+          :class="[`c-tm-rank--${slot.code}`, { 'is-unranked': !slot.filled, 'is-stale': slot.stale }]"
+          :title="slot.title"
+        >
+          <span :class="['c-roleicon', `c-roleicon--${slot.code}`]" aria-hidden="true"></span>
+          <span class="sr-only">{{ slot.filled ? `${slot.roleLabel}：` : slot.title }}</span>
+          <CRankEmblem v-if="slot.filled" :label="slot.rankLabel" :stale="slot.stale" />
+          <span v-else class="c-tm-rank__unknown" aria-hidden="true">
+            <svg class="c-tm-rank__crest" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 2.25L20 6.5V14.25L12 21.75L4 14.25V6.5L12 2.25Z"
+                fill="rgb(15 23 42 / 0.48)"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-dasharray="2.7 2.1"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <span class="c-tm-rank__q">?</span>
+          </span>
+        </li>
+      </ul>
     </div>
     <div class="c-tm-card__motto-zone">
       <p class="c-tm-card__motto" :class="{ 'is-quote': !declaration.isPersonal }">{{ declaration.text }}</p>

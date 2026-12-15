@@ -63,11 +63,11 @@ description: 通过 MCP 或 API 密钥管理与操作 SJTU-OW（上海交通大�
 - 修改 / 删除战队：`patch_admin_teams_id`（需 `base_version`）/ `delete_admin_teams_id`
 - **添加真实用户队员**：
   1. 用 `get_admin_users_search`（传 `q`）找到目标用户的 `id`。
-  2. 调 `post_admin_teams_id_members` → `body: { user_id, role?, captain?, heroes?, note?, sort_order? }`。
-  3. 留空的 `name`、`avatar_image_id`、`game_id`、`role` 会自动继承该用户的真实资料，且前台卡片姓名自动链接到 `/members/<user_id>/`。
+  2. 调 `post_admin_teams_id_members` → `body: { user_id, role?, captain?, heroes?, note?, rank_tank?, rank_damage?, rank_support?, sort_order? }`。
+  3. 留空的 `name`、`avatar_image_id`、`game_id`、`role` 与三位置段位会自动继承该用户的真实资料与公开段位（遵循用户 `show_rank` 设置），且前台卡片姓名自动链接到 `/members/<user_id>/`。
 - **添加虚构队员（真实用户尚未注册时）**：
   1. 如需自定义头像，先用 `post_admin_images_upload` 上传图片到 `team_logo` 或 `site` 集合拿到 `image.id`。
-  2. 调 `post_admin_teams_id_members`（**不传 `user_id`**）→ `body: { name, game_id?, role, captain?, heroes?, avatar_image_id?, note?, sort_order? }`。
+  2. 调 `post_admin_teams_id_members`（**不传 `user_id`**）→ `body: { name, game_id?, role, captain?, heroes?, avatar_image_id?, note?, rank_tank?, rank_damage?, rank_support?, sort_order? }`（段位分口径 `0..45`，未填的位置前台自动展示虚线问号段位标）。
   3. `role` 可选值：`tank`（坦克）、`damage`（输出）、`support`（支援）、`flex`（全能）、`coach`（教练）。
 - **修改 / 补绑 / 移除队员**：
   - `patch_admin_team_members_id`：可修改任意字段、更换或清除头像（`clear_avatar: true`），也可在真实用户后续注册后传入 `user_id` 完成绑定。

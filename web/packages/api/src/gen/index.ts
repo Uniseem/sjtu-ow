@@ -87,7 +87,7 @@ export interface DeleteApiAdminTeamMembersIdOut {
   version: number;
   created_at: string;
   updated_at: string;
-  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[];
 }
 
 export function deleteApiAdminTeamMembersId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<DeleteApiAdminTeamMembersIdOut> {
@@ -472,7 +472,7 @@ export function getApiAdminSettingsBackup(r: Requester, extras: CallExtras = {})
 }
 
 export interface GetApiAdminTeamsOut {
-  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   is_visible: boolean;   sort_order: number;   version: number;   created_at: string;   updated_at: string;   roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[]; })[];
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   is_visible: boolean;   sort_order: number;   version: number;   created_at: string;   updated_at: string;   roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[]; })[];
 }
 
 export function getApiAdminTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiAdminTeamsOut> {
@@ -491,7 +491,7 @@ export interface GetApiAdminTeamsIdOut {
   version: number;
   created_at: string;
   updated_at: string;
-  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[];
 }
 
 export function getApiAdminTeamsId(r: Requester, id: string | number, extras: CallExtras = {}): Promise<GetApiAdminTeamsIdOut> {
@@ -748,7 +748,7 @@ export interface GetApiPageHomeOut {
   feature_tournament?: {   id: number;   title: string;   phase: string;   phase_label: string;   signup_count: number;   starts_at?: string;   registration_opens_at?: string;   registration_closes_at?: string;   cover_image_id?: number | null;   facts: string;   default_cover_image_id: number | null; } | null;
   news: ({   id: number;   slug: string;   title: string;   category_name: string;   cover_image_id?: number | null;   default_cover_image_id: number | null;   summary: string;   reading_time: number;   author_name: string;   first_published_at?: string | null;   author: {   id: number;   nickname: string;   avatar_image_id: number | null;   is_active: boolean; } | null;   pinned?: boolean; } | null)[];
   notices: ({   id: number;   slug: string;   title: string;   month: number;   day: number;   published_at_raw: string; } | null)[];
-  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string;   motto: string;   quote: string; })[]; })[];
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string;   motto: string;   quote: string;   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; }; })[]; })[];
   agenda: ({   kind: string;   title: string;   url: string;   when: string | null;   note: string; })[];
 }
 
@@ -841,7 +841,7 @@ export function getApiSession(r: Requester, query: GetApiSessionQuery = {}, extr
 }
 
 export interface GetApiTeamsOut {
-  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string;   motto: string;   quote: string; })[]; })[];
+  teams: ({   id: number;   slug: string;   name: string;   badge: string;   tagline: string;   honors: string[];   roster: ({   id: number;   user_id: number | null;   name: string;   game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   default_avatar_image_id: number | null;   note: string;   motto: string;   quote: string;   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; }; })[]; })[];
 }
 
 export function getApiTeams(r: Requester, extras: CallExtras = {}): Promise<GetApiTeamsOut> {
@@ -1037,6 +1037,12 @@ export interface PatchApiAdminTeamMembersIdIn {
   avatar_image_id?: number | null;
   clear_avatar?: boolean;
   note?: string | null;
+  rank_tank?: number | null;
+  clear_rank_tank?: boolean;
+  rank_damage?: number | null;
+  clear_rank_damage?: boolean;
+  rank_support?: number | null;
+  clear_rank_support?: boolean;
   sort_order?: number | null;
 }
 
@@ -1052,7 +1058,7 @@ export interface PatchApiAdminTeamMembersIdOut {
   version: number;
   created_at: string;
   updated_at: string;
-  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[];
 }
 
 export function patchApiAdminTeamMembersId(r: Requester, id: string | number, body: PatchApiAdminTeamMembersIdIn, extras: CallExtras = {}): Promise<PatchApiAdminTeamMembersIdOut> {
@@ -1076,7 +1082,7 @@ export interface PatchApiAdminTeamsIdOut {
   version: number;
   created_at: string;
   updated_at: string;
-  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[];
 }
 
 export function patchApiAdminTeamsId(r: Requester, id: string | number, body: PatchApiAdminTeamsIdIn, extras: CallExtras = {}): Promise<PatchApiAdminTeamsIdOut> {
@@ -1428,7 +1434,7 @@ export interface PostApiAdminTeamsOut {
   version: number;
   created_at: string;
   updated_at: string;
-  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[];
 }
 
 export function postApiAdminTeams(r: Requester, body: PostApiAdminTeamsIn, extras: CallExtras = {}): Promise<PostApiAdminTeamsOut> {
@@ -1444,6 +1450,9 @@ export interface PostApiAdminTeamsIdMembersIn {
   heroes?: string[];
   avatar_image_id?: number | null;
   note?: string;
+  rank_tank?: number | null;
+  rank_damage?: number | null;
+  rank_support?: number | null;
   sort_order?: number | null;
 }
 
@@ -1459,7 +1468,7 @@ export interface PostApiAdminTeamsIdMembersOut {
   version: number;
   created_at: string;
   updated_at: string;
-  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   sort_order: number;   created_at: string;   updated_at: string; })[];
+  roster: ({   id: number;   squad_id: number;   user_id: number | null;   user_nickname: string;   user_active: boolean;   name: string;   display_name: string;   game_id: string;   display_game_id: string;   role: string;   captain: boolean;   heroes: string[];   avatar_image_id: number | null;   display_avatar_image_id: number | null;   note: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   display_ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   sort_order: number;   created_at: string;   updated_at: string; })[];
 }
 
 export function postApiAdminTeamsIdMembers(r: Requester, id: string | number, body: PostApiAdminTeamsIdMembersIn, extras: CallExtras = {}): Promise<PostApiAdminTeamsIdMembersOut> {

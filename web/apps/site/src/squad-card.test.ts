@@ -3,11 +3,12 @@ import {
   isRedundantSquadRoleName,
   resolveSquadDeclaration,
   resolveSquadIdentity,
+  resolveSquadRankSlots,
   splitBattleTag,
 } from "./squad-card"
 import { render } from "./entry-server"
 
-describe("squad player card identity & declaration resolution (354)", () => {
+describe("squad player card identity, ranks & declaration resolution (354–355)", () => {
   test("recognises redundant role/sub-role titles while preserving real player nicknames", () => {
     for (const roleWord of [
       "副奶",
@@ -35,7 +36,6 @@ describe("squad player card identity & declaration resolution (354)", () => {
     expect(splitBattleTag("Zen#3333")).toEqual({ stem: "Zen", discriminator: "#3333" })
     expect(splitBattleTag("Leave")).toEqual({ stem: "Leave", discriminator: "" })
 
-    // Sub-role placeholder ("副奶", "主奶", "第二输出") -> dropped, BattleTag promoted
     expect(resolveSquadIdentity({ name: "副奶", game_id: "Zen#3333" })).toEqual({
       primary: "Zen",
       tag: "#3333",
@@ -51,22 +51,16 @@ describe("squad player card identity & declaration resolution (354)", () => {
       tag: "#0001",
       secondary: "",
     })
-
-    // Duplicate stem ("zen" + "Zen#3333") -> deduplicated into single primary handle
     expect(resolveSquadIdentity({ name: "zen", game_id: "Zen#3333" })).toEqual({
       primary: "Zen",
       tag: "#3333",
       secondary: "",
     })
-
-    // Distinct real player nickname + BattleTag -> both preserved hierarchically
     expect(resolveSquadIdentity({ name: "星河", game_id: "Star#2077" })).toEqual({
       primary: "星河",
       tag: "",
       secondary: "Star#2077",
     })
-
-    // Name only (no BattleTag)
     expect(resolveSquadIdentity({ name: "夜蛾", game_id: "" })).toEqual({
       primary: "夜蛾",
       tag: "",
@@ -116,7 +110,26 @@ describe("squad player card identity & declaration resolution (354)", () => {
     expect(fb.text.length).toBeGreaterThanOrEqual(4)
   })
 
-  test("SSR renders SquadCard without '副奶', placing motto and Hitokoto quote in the middle zone", async () => {
+  test("resolves fixed 3-role rank slots with filled emblems vs unfilled dashed '?' placeholders", () => {
+    const partial = resolveSquadRankSlots({
+      tank: { score: 22, label: "钻石 3", is_expired: false },
+      damage: { score: null, label: "未定级", is_expired: false },
+      support: { score: 34, label: "宗师 1", is_expired: true },
+    })
+    expect(partial).toEqual([
+      { code: "tank", roleLabel: "坦克", filled: true, rankLabel: "钻石 3", stale: false, title: "坦克：钻石 3" },
+      { code: "damage", roleLabel: "输出", filled: false, rankLabel: "", stale: false, title: "输出：未填段位" },
+      { code: "support", roleLabel: "支援", filled: true, rankLabel: "宗师 1", stale: true, title: "支援：宗师 1（段位已过期）" },
+    ])
+
+    const empty = resolveSquadRankSlots(undefined)
+    expect(empty.map((s) => s.filled)).toEqual([false, false, false])
+    expect(empty.map((s) => s.code)).toEqual(["tank", "damage", "support"])
+  })
+
+  test("SSR renders official rank emblems for filled roles, dashed '?' crests for unfilled roles, and full long motto without clipping", async () => {
+    const longMotto =
+      "不管是正面举盾推进还是残局极限返场，只要运载目标还没到终点就绝不放弃任何一次团战！NeverGiveUpOnThePayload2026"
     const out = await render("/teams/", {
       apiBase: "http://api.test",
       fetch: async (input) => {
@@ -144,8 +157,13 @@ describe("squad player card identity & declaration resolution (354)", () => {
                       avatar_image_id: null,
                       default_avatar_image_id: null,
                       note: "",
-                      motto: "主坦位，欢迎来切磋。",
+                      motto: longMotto,
                       quote: "",
+                      ranks: {
+                        tank: { score: 22, label: "钻石 3", is_expired: false },
+                        damage: { score: null, label: "未定级", is_expired: false },
+                        support: { score: null, label: "未定级", is_expired: false },
+                      },
                     },
                     {
                       id: 15,
@@ -160,6 +178,11 @@ describe("squad player card identity & declaration resolution (354)", () => {
                       note: "",
                       motto: "",
                       quote: "体验宁静，化入瞳仁。",
+                      ranks: {
+                        tank: { score: null, label: "未定级", is_expired: false },
+                        damage: { score: null, label: "未定级", is_expired: false },
+                        support: { score: null, label: "未定级", is_expired: false },
+                      },
                     },
                   ],
                 },
@@ -175,9 +198,15 @@ describe("squad player card identity & declaration resolution (354)", () => {
 
     if (out.kind !== "page") throw new Error("expected SSR page")
     expect(out.html).not.toContain("副奶")
-    expect(out.html).toContain("<span>Zen</span><span class=\"c-tm-card__tag\">#3333</span>")
-    expect(out.html).toContain("主坦位，欢迎来切磋。")
-    expect(out.html).toContain("体验宁静，化入瞳仁。")
-    expect(out.html).toContain("c-tm-card__motto-zone")
+    expect(out.html).toContain('<span>Zen</span><span class="c-tm-card__tag">#3333</span>')
+    // Filled tank rank renders official diamond emblem + division 3
+    expect(out.html).toContain("diamond")
+    expect(out.html).toContain('title="坦克：钻石 3"')
+    // Unfilled positions render dashed SVG crest with '?' inside (2 on card 1 + 3 on card 2 = 5)
+    expect(out.html.match(/c-tm-rank__unknown/g)?.length).toBe(5)
+    expect(out.html).toContain('stroke-dasharray="2.7 2.1"')
+    expect(out.html).toContain('<span class="c-tm-rank__q">?</span>')
+    // Full long motto is rendered verbatim without truncation
+    expect(out.html).toContain(longMotto)
   })
 })

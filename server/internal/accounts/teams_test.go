@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
 )
@@ -27,9 +28,10 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		nowUTC := db.FormatUTC(time.Now().UTC())
 		st := tx.Step(ctx)
-		st.Exec(`UPDATE users SET main_role='tank', motto='举盾向前，寸步不让。', avatar_image_id=? WHERE id=?`, realAvatarID, realUser.ID)
-		st.Exec(`INSERT INTO game_accounts (user_id, battletag, battletag_norm, ranks_updated_at, created_at, updated_at, version) VALUES (?, 'RealTank#1234', 'realtank#1234', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z', '2026-06-01T00:00:00Z', 1)`, realUser.ID)
+		st.Exec(`UPDATE users SET main_role='tank', motto='举盾向前，寸步不让。', show_rank=1, avatar_image_id=? WHERE id=?`, realAvatarID, realUser.ID)
+		st.Exec(`INSERT INTO game_accounts (user_id, battletag, battletag_norm, rank_tank, ranks_updated_at, created_at, updated_at, version) VALUES (?, 'RealTank#1234', 'realtank#1234', 22, ?, ?, ?, 1)`, realUser.ID, nowUTC, nowUTC, nowUTC)
 		return st.Err
 	}); err != nil {
 		t.Fatal(err)
@@ -100,6 +102,9 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 	if badImg := e.call("POST", fmt.Sprintf("/api/admin/teams/%d/members", squad.ID), map[string]any{"name": "幽灵输出", "avatar_image_id": missingImg}, adminKey); badImg.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("non-existent avatar_image_id must be 422, got %d", badImg.Code)
 	}
+	if badRank := e.call("POST", fmt.Sprintf("/api/admin/teams/%d/members", squad.ID), map[string]any{"name": "非法段位", "rank_damage": 99}, adminKey); badRank.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("out-of-range rank_damage must be 422, got %d", badRank.Code)
+	}
 	r = e.call("POST", fmt.Sprintf("/api/admin/teams/%d/members", squad.ID), map[string]any{
 		"name":            "未注册枪男",
 		"game_id":         "GuestDPS#7777",
@@ -107,6 +112,7 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 		"heroes":          []string{"猎空", "索杰恩"},
 		"avatar_image_id": customAvatarID,
 		"note":            "线下邀请",
+		"rank_damage":     33,
 	}, adminKey)
 	if r.Code != http.StatusOK {
 		t.Fatalf("add fictional member failed: %d %s", r.Code, r.Body.String())
@@ -144,21 +150,36 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 		t.Fatalf("expected 4 public members, got %+v", gotRoster)
 	}
 	m0, m1, m2, m3 := gotRoster[0], gotRoster[1], gotRoster[2], gotRoster[3]
-	if m0.UserID == nil || *m0.UserID != realUser.ID || m0.Name != "真实选手" || m0.GameID != "RealTank#1234" || m0.Role != "tank" || !m0.Captain || m0.AvatarImageID == nil || *m0.AvatarImageID != realAvatarID || m0.Motto != "举盾向前，寸步不让。" || m0.Quote != "" {
+	if m0.UserID == nil || *m0.UserID != realUser.ID || m0.Name != "真实选手" || m0.GameID != "RealTank#1234" || m0.Role != "tank" || !m0.Captain || m0.AvatarImageID == nil || *m0.AvatarImageID != realAvatarID || m0.Motto != "举盾向前，寸步不让。" || m0.Quote != "" || m0.Ranks.Tank.Label != "钻石 3" || m0.Ranks.Damage.Label != "未定级" || m0.Ranks.Support.Label != "未定级" {
 		t.Fatalf("real user hydration mismatch: %+v", m0)
 	}
-	if m1.UserID != nil || m1.Name != "未注册枪男" || m1.GameID != "GuestDPS#7777" || m1.Role != "damage" || m1.AvatarImageID == nil || *m1.AvatarImageID != customAvatarID || m1.Motto != "线下邀请" || m1.Quote != "" {
+	if m1.UserID != nil || m1.Name != "未注册枪男" || m1.GameID != "GuestDPS#7777" || m1.Role != "damage" || m1.AvatarImageID == nil || *m1.AvatarImageID != customAvatarID || m1.Motto != "线下邀请" || m1.Quote != "" || m1.Ranks.Damage.Label != "宗师 2" || m1.Ranks.Tank.Label != "未定级" || m1.Ranks.Support.Label != "未定级" {
 		t.Fatalf("fictional member projection mismatch: %+v", m1)
 	}
 	if m2.Motto != "" || m2.Quote == "" || m3.Motto != "" || m3.Quote == "" || m2.Quote == m3.Quote {
 		t.Fatalf("expected distinct non-empty quotes for empty-motto members, got m2=%+v m3=%+v", m2, m3)
 	}
 
+	// Turning off show_rank on the real user hides inherited ranks on public teams.
+	if err := e.d.WriteTx(context.Background(), func(ctx context.Context, tx *db.Tx) error {
+		return db.Exec(ctx, tx, `UPDATE users SET show_rank=0 WHERE id=?`, realUser.ID)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	resHidden := e.call("GET", "/api/teams", nil, nil)
+	var pubHidden PublicTeamsOut
+	if err := json.Unmarshal(resHidden.Body.Bytes(), &pubHidden); err != nil {
+		t.Fatal(err)
+	}
+	if pubHidden.Teams[0].Roster[0].Ranks.Tank.Label != "未定级" {
+		t.Fatalf("expected show_rank=0 to hide user tank rank, got %+v", pubHidden.Teams[0].Roster[0].Ranks)
+	}
+
 	// 7. Update fictional member (clear avatar, rename) & optimistic lock check on squad patch.
 	if stale := e.call("PATCH", fmt.Sprintf("/api/admin/teams/%d", squad.ID), map[string]any{"base_version": 99, "changes": map[string]any{"badge": "新标签"}}, adminKey); stale.Code != http.StatusConflict {
 		t.Fatalf("stale patch expected 409, got %d", stale.Code)
 	}
-	if ok := e.call("PATCH", fmt.Sprintf("/api/admin/team-members/%d", squad.Roster[1].ID), map[string]any{"name": "改名枪男", "clear_avatar": true}, adminKey); ok.Code != http.StatusOK {
+	if ok := e.call("PATCH", fmt.Sprintf("/api/admin/team-members/%d", squad.Roster[1].ID), map[string]any{"name": "改名枪男", "clear_avatar": true, "clear_rank_damage": true}, adminKey); ok.Code != http.StatusOK {
 		t.Fatalf("patch member failed: %d %s", ok.Code, ok.Body.String())
 	}
 	if del := e.call("DELETE", fmt.Sprintf("/api/admin/team-members/%d", squad.Roster[1].ID), nil, adminKey); del.Code != http.StatusOK {

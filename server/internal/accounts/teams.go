@@ -43,18 +43,19 @@ var (
 
 type (
 	PublicSquadMember struct {
-		ID                   int64    `json:"id"`
-		UserID               *int64   `json:"user_id"`
-		Name                 string   `json:"name"`
-		GameID               string   `json:"game_id"`
-		Role                 string   `json:"role"`
-		Captain              bool     `json:"captain"`
-		Heroes               []string `json:"heroes"`
-		AvatarImageID        *int64   `json:"avatar_image_id"`
-		DefaultAvatarImageID *int64   `json:"default_avatar_image_id"`
-		Note                 string   `json:"note"`
-		Motto                string   `json:"motto"`
-		Quote                string   `json:"quote"`
+		ID                   int64             `json:"id"`
+		UserID               *int64            `json:"user_id"`
+		Name                 string            `json:"name"`
+		GameID               string            `json:"game_id"`
+		Role                 string            `json:"role"`
+		Captain              bool              `json:"captain"`
+		Heroes               []string          `json:"heroes"`
+		AvatarImageID        *int64            `json:"avatar_image_id"`
+		DefaultAvatarImageID *int64            `json:"default_avatar_image_id"`
+		Note                 string            `json:"note"`
+		Motto                string            `json:"motto"`
+		Quote                string            `json:"quote"`
+		Ranks                PublicRanksResult `json:"ranks"`
 	}
 	PublicSquad struct {
 		ID      int64               `json:"id"`
@@ -69,25 +70,30 @@ type (
 		Teams []PublicSquad `json:"teams"`
 	}
 	AdminSquadMember struct {
-		ID                   int64     `json:"id"`
-		SquadID              int64     `json:"squad_id"`
-		UserID               *int64    `json:"user_id"`
-		UserNickname         string    `json:"user_nickname"`
-		UserActive           bool      `json:"user_active"`
-		Name                 string    `json:"name"`
-		DisplayName          string    `json:"display_name"`
-		GameID               string    `json:"game_id"`
-		DisplayGameID        string    `json:"display_game_id"`
-		Role                 string    `json:"role"`
-		Captain              bool      `json:"captain"`
-		Heroes               []string  `json:"heroes"`
-		AvatarImageID        *int64    `json:"avatar_image_id"`
-		DisplayAvatarImageID *int64    `json:"display_avatar_image_id"`
-		Note                 string    `json:"note"`
-		SortOrder            int       `json:"sort_order"`
-		CreatedAt            time.Time `json:"created_at"`
-		UpdatedAt            time.Time `json:"updated_at"`
+		ID                   int64             `json:"id"`
+		SquadID              int64             `json:"squad_id"`
+		UserID               *int64            `json:"user_id"`
+		UserNickname         string            `json:"user_nickname"`
+		UserActive           bool              `json:"user_active"`
+		Name                 string            `json:"name"`
+		DisplayName          string            `json:"display_name"`
+		GameID               string            `json:"game_id"`
+		DisplayGameID        string            `json:"display_game_id"`
+		Role                 string            `json:"role"`
+		Captain              bool              `json:"captain"`
+		Heroes               []string          `json:"heroes"`
+		AvatarImageID        *int64            `json:"avatar_image_id"`
+		DisplayAvatarImageID *int64            `json:"display_avatar_image_id"`
+		Note                 string            `json:"note"`
+		RankTank             *int              `json:"rank_tank"`
+		RankDamage           *int              `json:"rank_damage"`
+		RankSupport          *int              `json:"rank_support"`
+		DisplayRanks         PublicRanksResult `json:"display_ranks"`
+		SortOrder            int               `json:"sort_order"`
+		CreatedAt            time.Time         `json:"created_at"`
+		UpdatedAt            time.Time         `json:"updated_at"`
 		userMotto            string
+		userShowRank         bool
 	}
 	AdminSquad struct {
 		ID        int64              `json:"id"`
@@ -134,21 +140,30 @@ type (
 		Heroes        []string `json:"heroes,omitempty"`
 		AvatarImageID *int64   `json:"avatar_image_id,omitempty"`
 		Note          string   `json:"note,omitempty"`
+		RankTank      *int     `json:"rank_tank,omitempty"`
+		RankDamage    *int     `json:"rank_damage,omitempty"`
+		RankSupport   *int     `json:"rank_support,omitempty"`
 		SortOrder     *int     `json:"sort_order,omitempty"`
 	}
 	UpdateSquadMemberIn struct {
-		ID            api.ID    `path:"id"`
-		UserID        *int64    `json:"user_id,omitempty"`
-		ClearUser     bool      `json:"clear_user,omitempty"`
-		Name          *string   `json:"name,omitempty"`
-		GameID        *string   `json:"game_id,omitempty"`
-		Role          *string   `json:"role,omitempty"`
-		Captain       *bool     `json:"captain,omitempty"`
-		Heroes        *[]string `json:"heroes,omitempty"`
-		AvatarImageID *int64    `json:"avatar_image_id,omitempty"`
-		ClearAvatar   bool      `json:"clear_avatar,omitempty"`
-		Note          *string   `json:"note,omitempty"`
-		SortOrder     *int      `json:"sort_order,omitempty"`
+		ID               api.ID    `path:"id"`
+		UserID           *int64    `json:"user_id,omitempty"`
+		ClearUser        bool      `json:"clear_user,omitempty"`
+		Name             *string   `json:"name,omitempty"`
+		GameID           *string   `json:"game_id,omitempty"`
+		Role             *string   `json:"role,omitempty"`
+		Captain          *bool     `json:"captain,omitempty"`
+		Heroes           *[]string `json:"heroes,omitempty"`
+		AvatarImageID    *int64    `json:"avatar_image_id,omitempty"`
+		ClearAvatar      bool      `json:"clear_avatar,omitempty"`
+		Note             *string   `json:"note,omitempty"`
+		RankTank         *int      `json:"rank_tank,omitempty"`
+		ClearRankTank    bool      `json:"clear_rank_tank,omitempty"`
+		RankDamage       *int      `json:"rank_damage,omitempty"`
+		ClearRankDamage  bool      `json:"clear_rank_damage,omitempty"`
+		RankSupport      *int      `json:"rank_support,omitempty"`
+		ClearRankSupport bool      `json:"clear_rank_support,omitempty"`
+		SortOrder        *int      `json:"sort_order,omitempty"`
 	}
 )
 
@@ -199,6 +214,24 @@ func validateSquadRole(role string) (string, error) {
 	return r, nil
 }
 
+func validateSquadRankScore(score *int, field string) error {
+	if score == nil {
+		return nil
+	}
+	if _, _, err := DecodeRank(score); err != nil {
+		return api.FieldErr(field, "无效的段位数值（支持 0–45，其中 40 为前 500）。")
+	}
+	return nil
+}
+
+func nullIntPtr(n sql.NullInt64) *int {
+	if !n.Valid {
+		return nil
+	}
+	v := int(n.Int64)
+	return &v
+}
+
 func ensureImageExists(ctx context.Context, q db.DBTX, id *int64) error {
 	if id == nil {
 		return nil
@@ -225,18 +258,22 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 	userAvatars := map[int64]*int64{}
 	var userIDs []int64
 	rows, err := db.QueryAll(ctx, q, func(r db.Scanner) (m AdminSquadMember, err error) {
-		var uid, av, uav sql.NullInt64
+		var uid, av, uav, rTank, rDmg, rSup sql.NullInt64
 		var uNick, uMotto, heroesRaw, cAt, uAt string
-		var capInt, uJoined int
-		if err = r.Scan(&m.ID, &m.SquadID, &uid, &m.Name, &m.GameID, &m.Role, &capInt, &heroesRaw, &av, &m.Note, &m.SortOrder, &cAt, &uAt, &uNick, &uMotto, &uav, &uJoined); err != nil {
+		var capInt, uShowRank, uJoined int
+		if err = r.Scan(&m.ID, &m.SquadID, &uid, &m.Name, &m.GameID, &m.Role, &capInt, &heroesRaw, &av, &m.Note, &rTank, &rDmg, &rSup, &m.SortOrder, &cAt, &uAt, &uNick, &uMotto, &uShowRank, &uav, &uJoined); err != nil {
 			return m, err
 		}
 		m.UserID = db.NullInt64(uid)
 		m.AvatarImageID = db.NullInt64(av)
+		m.RankTank = nullIntPtr(rTank)
+		m.RankDamage = nullIntPtr(rDmg)
+		m.RankSupport = nullIntPtr(rSup)
 		m.Captain = capInt != 0
 		m.Heroes = decodeStringList(heroesRaw)
 		m.UserNickname = uNick
 		m.userMotto = strings.TrimSpace(uMotto)
+		m.userShowRank = uShowRank != 0
 		m.UserActive = m.UserID != nil && uJoined != 0
 		if m.UserActive && m.UserID != nil {
 			userIDs = append(userIDs, *m.UserID)
@@ -247,7 +284,7 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 		}
 		m.UpdatedAt, err = db.ParseUTC(uAt)
 		return m, err
-	}, `SELECT sm.id, sm.squad_id, sm.user_id, sm.name, sm.game_id, sm.role, sm.captain, sm.heroes_json, sm.avatar_image_id, sm.note, sm.sort_order, sm.created_at, sm.updated_at, COALESCE(u.nickname, ''), COALESCE(u.motto, ''), u.avatar_image_id, CASE WHEN u.id IS NOT NULL AND u.is_active=1 AND u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END FROM squad_members sm LEFT JOIN users u ON u.id=sm.user_id `+where+` ORDER BY sm.sort_order, sm.id`, args...)
+	}, `SELECT sm.id, sm.squad_id, sm.user_id, sm.name, sm.game_id, sm.role, sm.captain, sm.heroes_json, sm.avatar_image_id, sm.note, sm.rank_tank, sm.rank_damage, sm.rank_support, sm.sort_order, sm.created_at, sm.updated_at, COALESCE(u.nickname, ''), COALESCE(u.motto, ''), COALESCE(u.show_rank, 0), u.avatar_image_id, CASE WHEN u.id IS NOT NULL AND u.is_active=1 AND u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END FROM squad_members sm LEFT JOIN users u ON u.id=sm.user_id `+where+` ORDER BY sm.sort_order, sm.id`, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -255,6 +292,8 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 	if err != nil {
 		return nil, nil, err
 	}
+	now := time.Now().UTC()
+	unranked := PublicRankInfo{Label: UnrankedLabel}
 	for i := range rows {
 		m := &rows[i]
 		m.DisplayName = m.Name
@@ -271,6 +310,20 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 		if m.DisplayAvatarImageID == nil && m.UserActive && m.UserID != nil {
 			m.DisplayAvatarImageID = userAvatars[*m.UserID]
 		}
+		ranks := PublicRanksResult{Tank: unranked, Damage: unranked, Support: unranked}
+		if m.UserActive && m.UserID != nil {
+			ranks = CalculatePublicRanks(gas[*m.UserID], m.userShowRank, now)
+		}
+		if m.RankTank != nil {
+			ranks.Tank = PublicRankInfo{Score: m.RankTank, Label: FormatRank(m.RankTank)}
+		}
+		if m.RankDamage != nil {
+			ranks.Damage = PublicRankInfo{Score: m.RankDamage, Label: FormatRank(m.RankDamage)}
+		}
+		if m.RankSupport != nil {
+			ranks.Support = PublicRankInfo{Score: m.RankSupport, Label: FormatRank(m.RankSupport)}
+		}
+		m.DisplayRanks = ranks
 	}
 	return rows, userAvatars, nil
 }
@@ -364,6 +417,7 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 			DefaultAvatarImageID: defAv,
 			Note:                 m.Note,
 			Motto:                motto,
+			Ranks:                m.DisplayRanks,
 		})
 	}
 	out := make([]PublicSquad, len(squads))
@@ -835,6 +889,15 @@ func (s *Service) AddSquadMember(ctx *app.Ctx, in AddSquadMemberIn) (*AdminSquad
 	if in.SortOrder != nil && (*in.SortOrder < 0 || *in.SortOrder > 32767) {
 		return nil, api.FieldErr("sort_order", "排序要在 0 到 32767 之间。")
 	}
+	if err := validateSquadRankScore(in.RankTank, "rank_tank"); err != nil {
+		return nil, err
+	}
+	if err := validateSquadRankScore(in.RankDamage, "rank_damage"); err != nil {
+		return nil, err
+	}
+	if err := validateSquadRankScore(in.RankSupport, "rank_support"); err != nil {
+		return nil, err
+	}
 	now := db.FormatUTC(ctx.Now().UTC())
 	var out *AdminSquad
 	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
@@ -868,7 +931,7 @@ func (s *Service) AddSquadMember(ctx *app.Ctx, in AddSquadMemberIn) (*AdminSquad
 		} else if err := tx.QueryRowContext(txCtx, `SELECT COALESCE(MAX(sort_order)+1, 0) FROM squad_members WHERE squad_id=?`, squadID).Scan(&sortOrder); err != nil {
 			return err
 		}
-		if err := db.Exec(txCtx, tx, `INSERT INTO squad_members (squad_id, user_id, name, game_id, role, captain, heroes_json, avatar_image_id, note, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, squadID, in.UserID, name, gameID, role, db.BoolInt(in.Captain), encodeStringList(heroes), in.AvatarImageID, note, sortOrder, now, now); err != nil {
+		if err := db.Exec(txCtx, tx, `INSERT INTO squad_members (squad_id, user_id, name, game_id, role, captain, heroes_json, avatar_image_id, note, rank_tank, rank_damage, rank_support, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, squadID, in.UserID, name, gameID, role, db.BoolInt(in.Captain), encodeStringList(heroes), in.AvatarImageID, note, in.RankTank, in.RankDamage, in.RankSupport, sortOrder, now, now); err != nil {
 			return err
 		}
 		out, err = loadAdminSquad(txCtx, tx, squadID)
@@ -962,6 +1025,30 @@ func (s *Service) UpdateSquadMember(ctx *app.Ctx, in UpdateSquadMemberIn) (*Admi
 				return api.FieldErr("note", fmt.Sprintf("备注最多 %d 字。", memberNoteMax))
 			}
 			set("note", note)
+		}
+		if in.ClearRankTank {
+			set("rank_tank", nil)
+		} else if in.RankTank != nil {
+			if err := validateSquadRankScore(in.RankTank, "rank_tank"); err != nil {
+				return err
+			}
+			set("rank_tank", *in.RankTank)
+		}
+		if in.ClearRankDamage {
+			set("rank_damage", nil)
+		} else if in.RankDamage != nil {
+			if err := validateSquadRankScore(in.RankDamage, "rank_damage"); err != nil {
+				return err
+			}
+			set("rank_damage", *in.RankDamage)
+		}
+		if in.ClearRankSupport {
+			set("rank_support", nil)
+		} else if in.RankSupport != nil {
+			if err := validateSquadRankScore(in.RankSupport, "rank_support"); err != nil {
+				return err
+			}
+			set("rank_support", *in.RankSupport)
 		}
 		if in.SortOrder != nil {
 			if *in.SortOrder < 0 || *in.SortOrder > 32767 {

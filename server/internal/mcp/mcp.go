@@ -557,8 +557,8 @@ var describe = map[string]string{
 	"GET /api/admin/teams/{id}":           "读取单支战队详情、version 及队员名单。",
 	"PATCH /api/admin/teams/{id}":         "修改战队信息（名称、slug、标签、简介、荣誉、可见性、排序，需 base_version）。",
 	"DELETE /api/admin/teams/{id}":        "删除战队及其下全部队员条目。",
-	"POST /api/admin/teams/{id}/members":  "向战队添加队员：传 user_id 关联真实用户（自动继承资料）；不传 user_id 可创建虚构队员（必填 name，可选 avatar_image_id、game_id、role、captain、heroes、note）。",
-	"PATCH /api/admin/team-members/{id}":  "修改战队队员（可绑定/解绑 user_id、改名、换/清头像 avatar_image_id、改位置/队长/常用英雄/排序）。",
+	"POST /api/admin/teams/{id}/members":  "向战队添加队员：传 user_id 关联真实用户（自动继承资料与公开段位）；不传 user_id 可创建虚构队员（必填 name，可选 avatar_image_id、game_id、role、captain、heroes、note、rank_tank/rank_damage/rank_support 段位分 0–45）。",
+	"PATCH /api/admin/team-members/{id}":  "修改战队队员（可绑定/解绑 user_id、改名、换/清头像 avatar_image_id、改位置/队长/常用英雄/宣言备注/三位置段位 rank_tank|rank_damage|rank_support 及 clear_rank_* / 排序）。",
 	"DELETE /api/admin/team-members/{id}": "从战队移除指定队员条目。",
 
 	// 成员分组管理
