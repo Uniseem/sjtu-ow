@@ -9222,8 +9222,11 @@ body {
    page colour out to the window edges from the content's own top down, so
    the head underneath is covered there as the content slides over it — and
    not above the content, where the head still shows. */
+/* Only the horizontal overflow of the side bands is clipped: clipping the
+   vertical axis too would cut off the head's top, which is pulled up under
+   the floating masthead. */
 .ow-front #main:not(:has(.c-auth)) {
-  overflow: clip;
+  overflow-x: clip;
 }
 
 .ow-front #main:not(:has(.c-auth)) > :not(.c-pagehead--stage, .c-cover, .c-stage, .c-career, .c-hero, .l-stage.is-night, .c-tm-arena) {
