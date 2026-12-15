@@ -43,7 +43,7 @@ handoff/rounds/<序号>-<名字>/
 ## 提交与交班
 
 - 标题为 `NNN: 一句话说改了什么`，中文；空一行后详细写做了什么、为什么改、真实验证及日志编号/退出码，不能只有标题。
-- 正文末尾空一行写 `Co-authored-by: 具体模型 <对应平台邮箱>`，按实际运行模型署名，不用公司或平台泛称，不替另一位助手署名。示例：`GPT-6 <codex@openai.com>`、`Claude Opus 5.5 <noreply@anthropic.com>`、`Gemini 3.8 Flash <gemini-code-assist@users.noreply.github.com>`；Cursor 使用 `Cursor <cursoragent@cursor.com>`。GitHub 贡献者列表异步更新，不为头像显示伪造模型。
+- 正文末尾空一行写 `Co-authored-by: 具体模型 <对应平台邮箱>`，按实际运行模型署名，不用公司或平台泛称，不替另一位助手署名。示例：`GPT-6 <codex@openai.com>`、`Claude Opus 5.5 <noreply@anthropic.com>`、`Gemini 3.8 Flash <gemini-code-assist@users.noreply.github.com>`、`MiniMax-M4 <model@minimax.io>`；Cursor 使用 `Cursor <cursoragent@cursor.com>`。GitHub 贡献者列表异步更新，不为头像显示伪造模型。
 - 作者沿用仓库本地的 Uniseem noreply 配置，不改身份，不用真实姓名/邮箱。045 以前的英文提交不重写。
 - git add 明确列自己范围内的路径，不用 `git add .` 或 `git add -A`。提交后拉取发现轮次号被占用，目录、三份文件标题、STATUS、提交标题一起改成下一个空号。
 - 自己的改动提交推送或清掉后交班，不替别人提交或删文件。并行开工需用户授权、各用独立克隆。
