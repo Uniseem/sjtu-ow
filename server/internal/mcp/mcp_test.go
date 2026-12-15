@@ -15,11 +15,14 @@ import (
 	"github.com/Uniseem/sjtu-ow/server/internal/accounts"
 	"github.com/Uniseem/sjtu-ow/server/internal/apikeys"
 	"github.com/Uniseem/sjtu-ow/server/internal/app"
+	"github.com/Uniseem/sjtu-ow/server/internal/backoffice"
 	"github.com/Uniseem/sjtu-ow/server/internal/content"
 	"github.com/Uniseem/sjtu-ow/server/internal/mcp"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/api"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/auth"
 	"github.com/Uniseem/sjtu-ow/server/internal/platform/db"
+	"github.com/Uniseem/sjtu-ow/server/internal/platform/media"
+	"github.com/Uniseem/sjtu-ow/server/internal/tournaments"
 )
 
 type env struct {
@@ -63,6 +66,9 @@ func newEnv(t *testing.T) *env {
 	apikeys.NewModule(keys).Routes(reg)
 	srv.Routes(reg)
 	content.NewModule(content.NewService(content.NewStore(d), "https://sjtu.example")).Routes(reg)
+	media.NewModule(media.NewService(d, dir, dir)).Routes(reg)
+	tournaments.NewModule(tournaments.NewService(d, "https://sjtu.example")).Routes(reg)
+	backoffice.NewModule(backoffice.NewService(d, reg)).Routes(reg)
 	srv.Bind(reg)
 	h := reg.Handler(resolve)
 	srv.SetDispatcher(h)
@@ -175,13 +181,47 @@ func TestToolsFollowTheKeysRights(t *testing.T) {
 			t.Fatalf("a personal key has %s: %v", want, un)
 		}
 	}
-	for _, not := range []string{"get_admin_users_id", "post_admin_categories", "patch_admin_users_id_roles"} {
+	for _, not := range []string{"get_admin_users_id", "post_admin_categories", "post_admin_teams"} {
 		if slices.Contains(un, not) {
 			t.Fatalf("a personal key must not see %s", not)
 		}
 		if !slices.Contains(an, not) {
 			t.Fatalf("the admin key sees %s: %v", not, an)
 		}
+	}
+	// 339: UI helpers, retired role endpoints, ops backup/test endpoints, and
+	// bulk export are filtered out for both personal and admin keys.
+	for _, hidden := range []string{
+		"get_admin_navigation", "get_admin_home", "post_admin_markdown_preview",
+		"get_admin_articles_id_preview_page", "get_admin_tournaments_editor_defaults",
+		"get_admin_tournaments_id_copy_preview", "get_me_agenda", "get_me_export",
+		"get_admin_roles", "patch_admin_users_id_roles",
+		"get_admin_settings_backup", "post_admin_settings_test_email", "post_admin_settings_test_storage",
+	} {
+		if slices.Contains(un, hidden) || slices.Contains(an, hidden) {
+			t.Fatalf("noise/retired route %s must not be exposed as an MCP tool", hidden)
+		}
+	}
+	// 339: every exposed tool carries a plain-Chinese description (never bare
+	// path or internal rate-limit notes).
+	for _, tl := range admin["result"].(map[string]any)["tools"].([]any) {
+		m := tl.(map[string]any)
+		name, desc := m["name"].(string), m["description"].(string)
+		head, _, ok := strings.Cut(desc, "\n接口：")
+		if !ok || strings.TrimSpace(head) == "" {
+			t.Fatalf("tool %s is missing a Chinese summary in describe: %q", name, desc)
+		}
+		if strings.Contains(desc, "有能力的门") || strings.Contains(desc, "客户端防抖") {
+			t.Fatalf("tool %s leaks internal rate-limit note: %q", name, desc)
+		}
+	}
+	// 339: initialize instructions split between personal and admin keys.
+	uInit, _ := e.rpc(e.userKey, "initialize", map[string]any{})
+	aInit, _ := e.rpc(e.adminKey, "initialize", map[string]any{})
+	uInst := uInit["result"].(map[string]any)["instructions"].(string)
+	aInst := aInit["result"].(map[string]any)["instructions"].(string)
+	if strings.Contains(uInst, "管理操作指引") || !strings.Contains(aInst, "管理操作指引") {
+		t.Fatalf("instructions should split by key role: user=%q admin=%q", uInst, aInst)
 	}
 	for _, names := range [][]string{un, an} {
 		for _, n := range names {
