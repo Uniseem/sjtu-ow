@@ -8875,3 +8875,251 @@ a.c-tm-card__name:hover {
 .c-roster__roles .c-roleicon--open {
   color: #a87400;
 }
+
+/* ---- Typography and seams (346) -------------------------------------------
+   One arithmetic scale, step 4px: 12 · 16 · 20 · 24 · 28 · 32 · 36 · 40 · 44 ·
+   48 · 52 · 56. Line heights sit on the same 4px grid. The reading column is
+   36rem: 36 Chinese characters at 16px, the length Riot's sites also use
+   (600px) and inside the 30–40 character range that reads comfortably. */
+
+:root {
+  --fs-12: 0.75rem;
+  --fs-16: 1rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-28: 1.75rem;
+  --fs-32: 2rem;
+  --fs-36: 2.25rem;
+  --fs-40: 2.5rem;
+  --fs-44: 2.75rem;
+  --fs-48: 3rem;
+  --fs-52: 3.25rem;
+  --fs-56: 3.5rem;
+  --lh-12: 1.25rem;
+  --lh-16: 1.75rem;
+  --lh-20: 2rem;
+  --lh-24: 2rem;
+  --lh-28: 2.25rem;
+  --lh-32: 2.5rem;
+  --lh-36: 2.75rem;
+  --lh-40: 3rem;
+  --lh-44: 3.25rem;
+  --lh-48: 3.5rem;
+  --lh-52: 3.75rem;
+  --lh-56: 4rem;
+  --measure: 36rem;
+}
+
+body {
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+}
+
+/* Reading text: the measure, the 4px rhythm, headings that step by four. */
+.ow-front .c-prose {
+  max-width: var(--measure);
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+}
+
+.ow-front .c-prose p,
+.ow-front .c-prose ul,
+.ow-front .c-prose ol {
+  margin-block: 0 var(--fs-16);
+}
+
+.ow-front .c-prose li {
+  margin-block: var(--fs-8, 0.5rem);
+}
+
+.ow-front .c-prose h2 {
+  margin: var(--fs-48) 0 var(--fs-16);
+  font-size: var(--fs-32);
+  line-height: var(--lh-32);
+}
+
+.ow-front .c-prose h3 {
+  margin: var(--fs-32) 0 var(--fs-12, 0.75rem);
+  font-size: var(--fs-24);
+  line-height: var(--lh-24);
+}
+
+.ow-front .c-prose h4 {
+  margin: var(--fs-24) 0 var(--fs-8, 0.5rem);
+  font-size: var(--fs-20);
+  line-height: var(--lh-20);
+}
+
+.ow-front .c-prose blockquote {
+  margin-block: var(--fs-32);
+  font-size: var(--fs-20);
+  line-height: var(--lh-20);
+}
+
+.ow-front .c-prose figcaption,
+.ow-front .c-prose blockquote footer {
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+}
+
+.ow-front .c-prose hr {
+  margin-block: var(--fs-48);
+}
+
+/* The article sheet is the measure plus its own padding. */
+.ow-front .c-reading > .c-article {
+  max-width: calc(var(--measure) + 5rem);
+}
+
+/* Page and section titles. */
+.ow-front .c-pagehead--stage h1 {
+  font-size: var(--fs-48);
+  line-height: var(--lh-48);
+}
+
+.ow-front .c-cover__title {
+  font-size: var(--fs-40);
+  line-height: var(--lh-40);
+}
+
+.ow-front .c-tm-squad__name {
+  font-size: var(--fs-32);
+  line-height: var(--lh-32);
+}
+
+.ow-front .c-sectionhead--stage > h2 {
+  font-size: var(--fs-32);
+  line-height: var(--lh-32);
+}
+
+.ow-front .c-sectionhead h2 {
+  font-size: var(--fs-24);
+  line-height: var(--lh-24);
+}
+
+.ow-front .c-media__title {
+  font-size: var(--fs-20);
+  line-height: var(--lh-20);
+}
+
+.ow-front .c-feature__title {
+  font-size: var(--fs-32);
+  line-height: var(--lh-32);
+}
+
+@media (max-width: 640px) {
+  .ow-front .c-pagehead--stage h1,
+  .ow-front .c-cover__title,
+  .ow-front .c-sectionhead--stage > h2,
+  .ow-front .c-feature__title,
+  .ow-front .c-tm-squad__name {
+    font-size: var(--fs-24);
+    line-height: var(--lh-24);
+  }
+}
+
+/* Small print on the cards and in the contents: the bottom of the scale. */
+.ow-front .c-media__meta,
+.ow-front .c-tm-card__id {
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+}
+
+.ow-front .c-toc__head {
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+}
+
+.ow-front .c-toc__item a {
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+}
+
+/* The footer: same scale, a little more air between the links. */
+.ow-front .c-footer__head {
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+}
+
+.ow-front .c-footer__col {
+  gap: var(--fs-12, 0.75rem);
+}
+
+.ow-front .c-footer__col a {
+  font-size: var(--fs-16);
+  line-height: var(--lh-16);
+}
+
+.ow-front .c-footer__legal {
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+}
+
+/* Seams: a stage head and the footer meet the page along one shallow
+   diagonal with a hairline on it, instead of a flat cut. Both run the same
+   way, so the two edges of a page read as one sheet. */
+.ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career, .c-footer) {
+  --seam: 2.5rem;
+}
+
+@media (max-width: 640px) {
+  .ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career, .c-footer) {
+    --seam: 1.5rem;
+  }
+}
+
+.ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career) {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--seam)), 0 100%);
+}
+
+.ow-front :is(.c-pagehead--stage, .c-cover, .c-stage:not(.c-stage--plain), .c-career)::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  height: var(--seam);
+  pointer-events: none;
+  background-image: linear-gradient(
+    to top left,
+    transparent calc(50% + 1px),
+    rgb(255 255 255 / 0.36) calc(50% + 1px),
+    rgb(255 255 255 / 0.36) calc(50% + 2px),
+    transparent calc(50% + 2px)
+  );
+}
+
+.ow-front .c-footer {
+  position: relative;
+  clip-path: polygon(0 var(--seam), 100% 0, 100% 100%, 0 100%);
+}
+
+.ow-front .c-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  height: var(--seam);
+  pointer-events: none;
+  background-image: linear-gradient(
+    to top left,
+    transparent calc(50% - 2px),
+    rgb(255 255 255 / 0.24) calc(50% - 2px),
+    rgb(255 255 255 / 0.24) calc(50% - 1px),
+    transparent calc(50% - 1px)
+  );
+}
+
+/* The teams stage tucks under the page head's seam, so the two dark bands
+   meet on the diagonal with no page background showing between them. */
+.ow-front .c-tm-arena {
+  --seam: 2.5rem;
+  margin-top: calc(-1 * var(--seam));
+  clip-path: polygon(0 var(--seam), 100% 0, 100% 100%, 0 100%);
+}
+
+@media (max-width: 640px) {
+  .ow-front .c-tm-arena {
+    --seam: 1.5rem;
+  }
+}

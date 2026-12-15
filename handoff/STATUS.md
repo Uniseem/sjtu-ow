@@ -2,7 +2,7 @@
 
 ```yaml
 milestone: 341 已部署——正式站 BeroHost-DE 自 2026-12-15 北京时间 18:55 起运行 341-11236f2（含 338–340：战队页与首页数据化、MCP 精简与全量中文说明、公开仓库 skills/sjtu-ow-mcp），schema 42；升级前备份于 /root/sjtu-ow-backups/release-341-20261215-105041/。
-round: 345-f-main-pages-polish（已完成并推送，自查通过，未部署）
+round: 346-f-type-scale-and-seams（已完成并推送，自查通过，未部署）
 next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。用户指示前台视觉自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy。
 next_backend: 正式站 schema 42。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，精简至 91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文、新闻栏目介绍与战队名单待用户用管理密钥经 MCP 填写。
 updated: 2026-12-16
@@ -20,6 +20,8 @@ blocked_on: 公网真实账号第三方授权未代做
 | 其他旧复核遗留 | 设计与规格清单见 docs/rewrite-research/13-ideas-and-followups.md 和 handoff/REVIEW-GUIDE.md；不在本轮文档整理中判定已修复 |
 
 ## 最近轮次
+
+**346（2026-12-16，已完成未部署）**：按用户指出的三处（页头与正文之间的平线、正文没有字号体系、页脚平线）先调研四个游戏官网的字号/行高/文本宽度/接缝做法，再改：全站字号改为等差数列（步长 4px，12–56）、行高落在 4px 网格、正文行长 36rem；页头舞台与页脚改成同向浅斜切 + 细亮线，战队页舞台塞进斜切之下。只改 `web/packages/styles/input.css`（+248 行）。`cd web && pnpm test` 退出 0，1440/390 截图复核。见 [346 报告](rounds/346-f-type-scale-and-seams/report.md)。
 
 **345（2026-12-16，已完成未部署）**：按用户要求巡检并打磨主要界面（避免 AI 味）：新增 `components/SquadCard.vue`，战队页与首页战队块共用同一套名片；活动主卡事实栏改短日期并禁止断行；正文二级标题去掉橙色竖条；活动名单位置图标按角色上色；修 344 遗留的名片角色色被默认值盖住。页头页脚、成员墙与成员主页、登录注册、个人中心、404 看过后未改。`cd web && pnpm test` 退出 0，1440/390 截图复核无横向溢出。见 [345 报告](rounds/345-f-main-pages-polish/report.md)。
 
