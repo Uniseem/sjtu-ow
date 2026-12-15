@@ -2,9 +2,8 @@
 import { computed, inject } from "vue"
 import { useHead } from "@unhead/vue"
 import type { GetApiTeamsOut } from "@sjtu-ow/api"
-import { heroAvatarByName, heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
+import { heroAvatarByName, heroAvatarPlaceholder, heroBanner, heroBannerSlug, heroBannerThumb, heroSlugByName, isHeroBanner } from "@sjtu-ow/shared/pictures"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
-import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import SLink from "../components/SLink.vue"
 import { imageUrl } from "../media"
 
@@ -19,8 +18,12 @@ const SQUAD_ROLE_LABEL: Record<string, string> = {
   coach: "教练",
 }
 
+const ROLE_ORDER = ["tank", "damage", "support", "flex", "coach"] as const
+
 const data = inject<{ teams?: PublicSquad[] }>("page-data")
 const teams = computed(() => data?.teams ?? [])
+
+const memberTotal = computed(() => teams.value.reduce((sum, squad) => sum + (squad.roster?.length ?? 0), 0))
 
 useHead({ title: "战队 · SJTU-OW" })
 
@@ -37,6 +40,12 @@ function squadAnchor(squad: PublicSquad): string {
   return squad.slug || `squad-${squad.id}`
 }
 
+// The squad's own banner: one of the official hero banners, fixed by its
+// number so the page renders the same on the server and in the browser.
+function squadBanner(squad: PublicSquad): string {
+  return heroBanner(squad.id)
+}
+
 // Member portrait: custom/user uploaded avatar first, then first known hero,
 // then site default avatar pool, then deterministic hero avatar placeholder.
 function memberAvatarSrc(member: PublicSquadMember): string {
@@ -49,9 +58,32 @@ function memberAvatarSrc(member: PublicSquadMember): string {
   return heroAvatarPlaceholder(member.user_id ?? member.id)
 }
 
+// The card's artwork: the banner of the member's first known hero, else the
+// same fixed pick the portrait placeholder uses.
+function memberBanner(member: PublicSquadMember): string {
+  for (const h of member.heroes ?? []) {
+    const slug = heroSlugByName(h)
+    if (slug && isHeroBanner(slug)) return heroBannerThumb(slug)
+  }
+  return heroBannerThumb(heroBannerSlug(member.user_id ?? member.id))
+}
+
+function memberHeroes(member: PublicSquadMember): { name: string; avatar: string | null }[] {
+  return (member.heroes ?? []).slice(0, 3).map((name) => ({ name, avatar: heroAvatarByName(name) }))
+}
+
 function showRoleBadge(member: PublicSquadMember): boolean {
   const label = roleLabel(member.role)
   return Boolean(label) && member.name !== label && member.name !== `${label}位`
+}
+
+function roleCounts(squad: PublicSquad): { role: string; label: string; count: number }[] {
+  const roster = squad.roster ?? []
+  return ROLE_ORDER.map((role) => ({
+    role,
+    label: SQUAD_ROLE_LABEL[role],
+    count: roster.filter((member) => member.role === role).length,
+  })).filter((item) => item.count > 0)
 }
 </script>
 
@@ -63,52 +95,85 @@ function showRoleBadge(member: PublicSquadMember): boolean {
         <h1>战队</h1>
       </div>
     </header>
-    <div class="l-container pt-14 pb-20 lg:pt-20 lg:pb-24">
-      <div v-if="teams.length" class="flex flex-col gap-16">
-        <section
-          v-for="squad in teams"
-          :id="squadAnchor(squad)"
-          :key="squad.id"
-          class="c-group scroll-mt-24"
-          :aria-labelledby="'squad-title-' + squad.id"
-        >
-          <div class="c-group__head">
-            <div class="c-group__lead">
-              <div class="c-group__titlebar">
-                <SectionHead :title="squad.name" :heading-id="'squad-title-' + squad.id" />
-                <span v-if="squad.badge" class="c-plate">{{ squad.badge }}</span>
-              </div>
+    <div class="c-tm-arena">
+      <div class="l-container c-tm-arena__inner">
+        <p v-if="teams.length" class="c-tm-arena__lede">
+          <span class="c-tm-arena__label">ROSTER</span>
+          <span>{{ teams.length }} 支战队 · {{ memberTotal }} 名队员</span>
+        </p>
+        <div v-if="teams.length" class="c-tm-arena__list">
+          <section
+            v-for="squad in teams"
+            :id="squadAnchor(squad)"
+            :key="squad.id"
+            class="c-tm-squad scroll-mt-24"
+            :aria-labelledby="'squad-title-' + squad.id"
+          >
+            <div class="c-tm-squad__banner" aria-hidden="true">
+              <img :src="squadBanner(squad)" alt="" loading="lazy" width="1200" height="330">
             </div>
-            <div v-if="squad.honors?.length" class="c-group__aside">
-              <span v-for="honor in squad.honors" :key="honor" class="c-tag">{{ honor }}</span>
-            </div>
-          </div>
-          <ul v-if="squad.roster?.length" class="c-mgrid">
-            <li v-for="member in squad.roster" :key="member.id" class="c-mcard">
-              <div class="c-mcard__media" aria-hidden="true">
-                <img class="c-mcard__img" :src="memberAvatarSrc(member)" alt="" loading="lazy" width="256" height="256">
-                <span v-if="roleIcon(member.role)" class="c-mcard__role"><span :class="['c-roleicon', roleIcon(member.role)]"></span></span>
-              </div>
-              <div v-if="member.captain" class="c-mcard__tags">
-                <span class="c-mcard__tag">队长</span>
-              </div>
-              <div class="c-mcard__body">
-                <SLink v-if="member.user_id" :to="'/members/' + member.user_id + '/'" class="c-mcard__name c-stretch">{{ member.name }}</SLink>
-                <p v-else class="c-mcard__name" :title="member.name">{{ member.name }}</p>
-                <div v-if="showRoleBadge(member) || member.game_id" class="c-play">
-                  <span v-if="showRoleBadge(member)" class="c-role c-role--main">{{ roleLabel(member.role) }}</span>
-                  <span v-if="member.game_id" class="c-mcard__id">{{ member.game_id }}</span>
+            <header class="c-tm-squad__head">
+              <div class="c-tm-squad__lead">
+                <div class="c-tm-squad__id">
+                  <h2 :id="'squad-title-' + squad.id" class="c-tm-squad__name">{{ squad.name }}</h2>
+                  <span v-if="squad.badge" class="c-tm-squad__badge">{{ squad.badge }}</span>
                 </div>
-                <p v-if="member.heroes?.length" class="c-mcard__heroes">
-                  <span v-for="hero in member.heroes" :key="hero">{{ hero }}</span>
-                </p>
+                <p v-if="squad.tagline" class="c-tm-squad__tagline">{{ squad.tagline }}</p>
+                <ul v-if="squad.honors?.length" class="c-tm-squad__honors">
+                  <li v-for="honor in squad.honors" :key="honor" class="c-tm-honor">
+                    <svg class="c-tm-honor__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.6 6.1 20.8l1.2-6.6L2.5 9.6l6.6-.9z" /></svg>
+                    <span>{{ honor }}</span>
+                  </li>
+                </ul>
               </div>
-            </li>
-          </ul>
-          <p v-else class="text-fg-2">这支战队暂时没有队员。</p>
-        </section>
+              <ul v-if="roleCounts(squad).length" class="c-tm-squad__comp">
+                <li v-for="item in roleCounts(squad)" :key="item.role" class="c-tm-comp" :class="`c-comp--${item.role}`">
+                  <span v-if="roleIcon(item.role)" :class="['c-roleicon', roleIcon(item.role)]" aria-hidden="true"></span>
+                  <span class="c-tm-comp__count">{{ item.count }}</span>
+                  <span class="c-tm-comp__label">{{ item.label }}</span>
+                </li>
+              </ul>
+            </header>
+            <ul v-if="squad.roster?.length" class="c-tm-squad__roster">
+              <li
+                v-for="member in squad.roster"
+                :key="member.id"
+                class="c-tm-card"
+                :class="[`c-pcard--${member.role || 'none'}`, { 'c-pcard--captain': member.captain }]"
+              >
+                <div class="c-tm-card__art" aria-hidden="true">
+                  <img :src="memberBanner(member)" alt="" loading="lazy" width="400" height="110">
+                </div>
+                <span v-if="member.captain" class="c-tm-card__captain">队长</span>
+                <div class="c-tm-card__portrait">
+                  <div class="c-tm-card__frame">
+                    <img class="c-tm-card__face" :src="memberAvatarSrc(member)" alt="" loading="lazy" width="256" height="256">
+                  </div>
+                </div>
+                <div class="c-tm-card__plate">
+                  <SLink v-if="member.user_id" :to="'/members/' + member.user_id + '/'" class="c-tm-card__name c-stretch">{{ member.name }}</SLink>
+                  <p v-else class="c-tm-card__name" :title="member.name">{{ member.name }}</p>
+                  <p v-if="showRoleBadge(member) || member.game_id" class="c-tm-card__meta">
+                    <span v-if="showRoleBadge(member)" class="c-tm-card__role">
+                      <span v-if="roleIcon(member.role)" :class="['c-roleicon', roleIcon(member.role)]" aria-hidden="true"></span>
+                      <span>{{ roleLabel(member.role) }}</span>
+                    </span>
+                    <span v-if="member.game_id" class="c-tm-card__id">{{ member.game_id }}</span>
+                  </p>
+                  <ul v-if="memberHeroes(member).length" class="c-tm-card__heroes">
+                    <li v-for="hero in memberHeroes(member)" :key="hero.name" class="c-tm-pick">
+                      <img v-if="hero.avatar" class="c-tm-pick__face" :src="hero.avatar" alt="" loading="lazy" width="64" height="64">
+                      <span class="c-tm-pick__name">{{ hero.name }}</span>
+                    </li>
+                  </ul>
+                </div>
+              </li>
+            </ul>
+            <p v-else class="c-tm-squad__empty">这支战队暂时没有队员。</p>
+          </section>
+        </div>
+        <p v-else class="c-tm-arena__empty">还没有公开展示的战队。</p>
       </div>
-      <p v-else class="text-fg-2">还没有公开展示的战队。</p>
     </div>
   </main>
 </template>

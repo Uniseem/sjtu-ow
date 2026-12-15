@@ -82,9 +82,13 @@ export function heroAvatarPlaceholder(id: number): string {
   return `/assets/ow/avatars/${HERO_SLUGS[idx]}.webp`
 }
 
-export function heroAvatarByName(name?: string | null): string | null {
+export function heroSlugByName(name?: string | null): HeroSlug | null {
   if (!name) return null
-  const slug = HERO_NAME_MAP[name.trim()]
+  return HERO_NAME_MAP[name.trim()] ?? null
+}
+
+export function heroAvatarByName(name?: string | null): string | null {
+  const slug = heroSlugByName(name)
   return slug ? `/assets/ow/avatars/${slug}.webp` : null
 }
 

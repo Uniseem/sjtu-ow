@@ -8262,3 +8262,541 @@ html.js-ready .c-nojs {
 html:not(.js-ready) .c-nojs {
   animation: c-nojs-show 0s linear 8s forwards;
 }
+
+/* ---- Teams: the arena stage, squad frames and player cards (344) ----------- */
+
+.c-tm-arena {
+  --sq-stage: #0d1322;
+  --sq-panel: #161f38;
+  --sq-panel-2: #1d2846;
+  --sq-line: rgb(255 255 255 / 0.14);
+  --sq-line-strong: rgb(255 255 255 / 0.3);
+  --sq-fg: #f2f4f8;
+  --sq-fg-2: #c4cbda;
+  --sq-fg-3: #9aa4bb;
+  --sq-orange: #ff8a1f;
+  --sq-yellow: #f7b538;
+  --sq-cut: 1.125rem;
+  position: relative;
+  color: var(--sq-fg);
+  background-color: var(--sq-stage);
+  background-image:
+    linear-gradient(180deg, rgb(255 255 255 / 0.04) 0%, transparent 28rem),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.02) 0 2px, transparent 2px 16px);
+}
+
+.c-tm-arena__inner {
+  padding-block: 2.5rem 4rem;
+}
+
+@media (min-width: 1024px) {
+  .c-tm-arena__inner {
+    padding-block: 3.5rem 5rem;
+  }
+}
+
+.c-tm-arena__lede {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  color: var(--sq-fg-2);
+  font-size: 0.9375rem;
+}
+
+.c-tm-arena__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--sq-orange);
+  font-family: var(--font-figure);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.c-tm-arena__label::after {
+  content: "";
+  width: 2.5rem;
+  height: 1px;
+  background-color: currentColor;
+  opacity: 0.55;
+}
+
+.c-tm-arena__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.c-tm-arena__empty {
+  padding: 3.5rem 1.5rem;
+  border: 1px dashed var(--sq-line-strong);
+  color: var(--sq-fg-2);
+  text-align: center;
+}
+
+/* The squad frame: a navy panel with two cut corners and a thin light edge. */
+.c-tm-squad {
+  position: relative;
+  isolation: isolate;
+}
+
+.c-tm-squad::before,
+.c-tm-squad::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--sq-cut)) 0,
+    100% var(--sq-cut),
+    100% 100%,
+    var(--sq-cut) 100%,
+    0 calc(100% - var(--sq-cut))
+  );
+}
+
+/* Inside the frame's own stacking context, bottom to top: the light edge,
+   the navy panel, the banner, then the content. */
+.c-tm-squad::before {
+  z-index: -3;
+  background-color: var(--sq-line);
+}
+
+.c-tm-squad::after {
+  z-index: -2;
+  inset: 1px;
+  background-image: linear-gradient(180deg, var(--sq-panel-2) 0%, var(--sq-panel) 14rem);
+}
+
+.c-tm-squad__banner {
+  position: absolute;
+  inset: 1px 1px auto 1px;
+  z-index: -1;
+  height: 16rem;
+  overflow: hidden;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--sq-cut)) 0,
+    100% var(--sq-cut),
+    100% 100%,
+    0 100%
+  );
+}
+
+.c-tm-squad__banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  opacity: 0.55;
+}
+
+.c-tm-squad__banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(180deg, rgb(13 19 34 / 0.15) 0%, rgb(13 19 34 / 0.55) 55%, var(--sq-panel-2) 100%);
+}
+
+.c-tm-squad__head {
+  position: relative;
+  display: grid;
+  gap: 0.75rem 2rem;
+  padding: 1.5rem 1.25rem 1.25rem;
+}
+
+@media (min-width: 900px) {
+  .c-tm-squad__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    padding: 2rem 1.75rem 1.5rem;
+  }
+}
+
+.c-tm-squad__lead {
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.c-tm-squad__id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+}
+
+.c-tm-squad__name {
+  color: #ffffff;
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  text-shadow: 0 2px 14px rgb(6 10 20 / 0.7);
+}
+
+.c-tm-squad__badge {
+  padding: 0.1875rem 0.875rem;
+  background-color: var(--sq-orange);
+  color: #141a28;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  clip-path: polygon(0.5rem 0, 100% 0, calc(100% - 0.5rem) 100%, 0 100%);
+}
+
+.c-tm-squad__tagline {
+  color: var(--sq-fg-2);
+  font-size: 0.9375rem;
+}
+
+.c-tm-squad__honors,
+.c-tm-squad__comp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.c-tm-honor,
+.c-tm-comp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--sq-line);
+  background-color: rgb(8 12 22 / 0.55);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.c-tm-honor {
+  color: var(--sq-yellow);
+}
+
+.c-tm-honor__star {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: currentColor;
+}
+
+.c-tm-comp {
+  color: var(--sq-fg-2);
+  font-weight: 500;
+}
+
+.c-tm-comp__count {
+  color: #ffffff;
+  font-family: var(--font-figure);
+  font-weight: 700;
+}
+
+.c-tm-comp .c-roleicon {
+  color: var(--role-color);
+}
+
+.c-comp--tank,
+.c-pcard--tank {
+  --role-color: #4db5ff;
+}
+
+.c-comp--damage,
+.c-pcard--damage {
+  --role-color: #ff5f5f;
+}
+
+.c-comp--support,
+.c-pcard--support {
+  --role-color: #7ee04a;
+}
+
+.c-comp--flex,
+.c-pcard--flex {
+  --role-color: #f7b538;
+}
+
+.c-comp--coach,
+.c-pcard--coach {
+  --role-color: #b8c2d8;
+}
+
+.c-pcard--none {
+  --role-color: #7d89a6;
+}
+
+.c-tm-squad__roster {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+.c-tm-squad__roster::before {
+  content: "";
+  position: absolute;
+  inset: 0 1.25rem auto 1.25rem;
+  height: 1px;
+  background-image: linear-gradient(90deg, var(--sq-orange) 0 3rem, var(--sq-line) 3rem 100%);
+}
+
+@media (min-width: 900px) {
+  .c-tm-squad__roster {
+    padding: 1.5rem 1.75rem 1.75rem;
+  }
+
+  .c-tm-squad__roster::before {
+    inset-inline: 1.75rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .c-tm-squad__roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+.c-tm-squad__empty {
+  padding: 0 1.25rem 1.75rem;
+  color: var(--sq-fg-3);
+}
+
+@media (min-width: 900px) {
+  .c-tm-squad__empty {
+    padding: 0 1.75rem 2rem;
+  }
+}
+
+/* A player card: the hero's banner behind, the portrait in a cut frame that
+   takes the role's colour, the name plate at the foot. */
+.c-tm-card {
+  --pc-cut: 0.875rem;
+  --role-color: #7d89a6;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 18rem;
+  padding: 1.125rem 0.875rem 0.875rem;
+}
+
+.c-tm-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--sq-line);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--pc-cut)) 0,
+    100% var(--pc-cut),
+    100% 100%,
+    var(--pc-cut) 100%,
+    0 calc(100% - var(--pc-cut))
+  );
+  transition: background-color 180ms var(--ease-standard);
+}
+
+.c-tm-card__art {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  overflow: hidden;
+  background-color: var(--sq-stage);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--pc-cut)) 0,
+    100% var(--pc-cut),
+    100% 100%,
+    var(--pc-cut) 100%,
+    0 calc(100% - var(--pc-cut))
+  );
+}
+
+.c-tm-card__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  transition: transform 320ms var(--ease-standard);
+}
+
+.c-tm-card__art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    180deg,
+    rgb(13 19 34 / 0.12) 0%,
+    rgb(13 19 34 / 0.45) 45%,
+    rgb(9 14 26 / 0.96) 100%
+  );
+}
+
+.c-tm-card__captain {
+  position: absolute;
+  top: 0.625rem;
+  left: 0.625rem;
+  z-index: 2;
+  padding: 0.125rem 0.625rem;
+  background-color: var(--sq-yellow);
+  color: #141a28;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  clip-path: polygon(0.375rem 0, 100% 0, calc(100% - 0.375rem) 100%, 0 100%);
+}
+
+.c-tm-card__portrait {
+  margin-top: 0.375rem;
+  filter: drop-shadow(0 6px 16px rgb(4 8 18 / 0.7));
+}
+
+.c-tm-card__frame {
+  width: 5.5rem;
+  padding: 3px;
+  background-color: var(--role-color);
+  clip-path: polygon(
+    0.625rem 0,
+    100% 0,
+    100% calc(100% - 0.625rem),
+    calc(100% - 0.625rem) 100%,
+    0 100%,
+    0 0.625rem
+  );
+}
+
+.c-tm-card__face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background-color: var(--sq-panel-2);
+  clip-path: polygon(
+    0.5rem 0,
+    100% 0,
+    100% calc(100% - 0.5rem),
+    calc(100% - 0.5rem) 100%,
+    0 100%,
+    0 0.5rem
+  );
+}
+
+.c-tm-card__plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 2.5rem;
+  text-align: center;
+}
+
+.c-tm-card__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.c-tm-card__name:hover {
+  color: var(--sq-yellow);
+}
+
+.c-tm-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--sq-fg-2);
+  font-size: 0.8125rem;
+}
+
+.c-tm-card__role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--role-color);
+  font-weight: 700;
+}
+
+.c-tm-card__id {
+  overflow: hidden;
+  color: var(--sq-fg-3);
+  font-family: var(--font-code);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.c-tm-card__heroes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.375rem;
+}
+
+.c-tm-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.125rem;
+  border: 1px solid var(--sq-line);
+  background-color: rgb(8 12 22 / 0.6);
+  color: var(--sq-fg-2);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.c-tm-pick__face {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.c-tm-card:has(.c-stretch:focus-visible) {
+  outline: 2px solid var(--sq-yellow);
+  outline-offset: 3px;
+}
+
+.c-tm-card .c-stretch:focus-visible {
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .c-tm-card:hover::before {
+    background-color: color-mix(in oklab, var(--role-color) 65%, #ffffff);
+  }
+
+  .c-tm-card:hover .c-tm-card__art img {
+    transform: scale(1.045);
+  }
+}
+
+@media (max-width: 520px) {
+  .c-tm-card {
+    min-height: 15.5rem;
+    padding: 0.875rem 0.5rem 0.75rem;
+  }
+
+  .c-tm-card__frame {
+    width: 4.25rem;
+  }
+
+  .c-tm-card__name {
+    font-size: 0.9375rem;
+  }
+
+  .c-tm-pick {
+    padding-right: 0.375rem;
+  }
+}

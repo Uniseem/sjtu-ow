@@ -2,7 +2,7 @@
 
 ```yaml
 milestone: 341 已部署——正式站 BeroHost-DE 自 2026-12-15 北京时间 18:55 起运行 341-11236f2（含 338–340：战队页与首页数据化、MCP 精简与全量中文说明、公开仓库 skills/sjtu-ow-mcp），schema 42；升级前备份于 /root/sjtu-ow-backups/release-341-20261215-105041/。
-round: 343-move-legacy-to-old-branch（已完成并推送，自查通过，未部署）
+round: 344-f-teams-arena-redesign（已完成并推送，自查通过，未部署）
 next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。用户指示前台视觉自行决定、做完汇报；部署仍需用户授权。待办：维护页新样式需改 proxy 挂载并重建 proxy。
 next_backend: 正式站 schema 42。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，精简至 91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。关于/协议/隐私正文、新闻栏目介绍与战队名单待用户用管理密钥经 MCP 填写。
 updated: 2026-12-16
@@ -20,6 +20,8 @@ blocked_on: 公网真实账号第三方授权未代做
 | 其他旧复核遗留 | 设计与规格清单见 docs/rewrite-research/13-ideas-and-followups.md 和 handoff/REVIEW-GUIDE.md；不在本轮文档整理中判定已修复 |
 
 ## 最近轮次
+
+**344（2026-12-16，已完成未部署）**：按用户要求重设计战队页（参考 OW 游戏内框与美术风格）：`web/apps/site/src/pages/Teams.vue` 重写，`web/packages/styles/input.css` 新增 `c-tm-*` 样式块（深色竞技场舞台、切角战队框、位置构成读数、队员名片卡），`web/packages/shared/src/pictures.ts` 加 `heroSlugByName()`；数据、链接与空态文案不变。`cd web && pnpm test` 退出 0，无头 Chrome 1440/768/390 截图核对无横向溢出。见 [344 报告](rounds/344-f-teams-arena-redesign/report.md)。
 
 **343（2026-12-16，已完成未部署）**：按用户要求把旧站（Django）代码移到 `old` 分支：从 `5c255df` 建 `old` 并双推；`main` 删除 784 个旧站文件（Django 各应用、`templates/`、`static/js|css|vendor`、`assets/`、`locale/`、`sjtu_ow/`、根目录 `manage.py`/`pyproject.toml`/`uv.lock`/`conftest.py`/`Dockerfile`/`.env.example`、`scripts/` 旧站脚本、`deploy/` 旧站文件），保留新栈仍在用的 `static/img/` 与 `deploy/` 新栈文件；改 `e2e/caddy/smoke.sh`、`scripts/remote-check.sh`、`deploy/cutover.sh` 三处接线，文档与 `THIRD_PARTY_NOTICES.md` 同步标注旧站在 `old` 分支。`cd web && pnpm test` 退出 0。见 [343 报告](rounds/343-move-legacy-to-old-branch/report.md)。
 
