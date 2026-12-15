@@ -522,6 +522,9 @@ func Bootstrap(ctx context.Context, d *db.DB, now time.Time) (int64, error) {
 				return err
 			}
 		}
+		if _, err := tx.ExecContext(c, `UPDATE site_settings SET site_description=? WHERE id=1 AND TRIM(site_description)=''`, "SJTU-OW（上海交通大学守望先锋社区 / 上海交大守望先锋社团）是上海交大《守望先锋》（Overwatch）玩家交流与高校电竞活动平台，汇集交大守望先锋校队战队、教练组、水友赛与高校联赛活动报名、成员名片展示、官方版本资讯与实战攻略。"); err != nil {
+			return err
+		}
 		return nil
 	})
 	return added, err

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from "vue"
-import { useHead } from "@unhead/vue"
+import { usePageMeta } from "../meta"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
 import { coverPlaceholder } from "@sjtu-ow/shared/pictures"
@@ -61,7 +61,10 @@ const phaseLabels: Record<string, string> = { open: "报名中", upcoming: "即�
 function eventHref(event: EventCard): string {
   return `/tournaments/${event.id}/`
 }
-useHead({ title: "活动 · SJTU-OW" })
+usePageMeta(() => ({
+  title: "活动",
+  description: "上海交通大学守望先锋社区（SJTU-OW / 上海交大守望先锋）近期水友赛、校内娱乐赛、观赛聚会与高校联赛选拔活动报名汇总。",
+}))
 </script>
 
 <template>

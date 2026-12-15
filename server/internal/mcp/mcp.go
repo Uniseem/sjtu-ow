@@ -43,7 +43,7 @@ const baseInstructions = `SJTU-OW（上海交通大学守望先锋社区）网�
 const adminInstructions = `
 管理操作指引（管理密钥专属）：
 - 网站页面（关于/协议/隐私）：get_admin_pages → get_admin_pages_id → patch_admin_pages_id → post_admin_pages_id_publish。首页置顶与新闻栏目介绍同样先 PATCH 草稿再 POST publish。
-- 战队与队员：post_admin_teams 建队 → post_admin_teams_id_members 加队员（关联站内真实用户传 user_id，自动继承昵称/头像/游戏 ID/主位置；真实用户未加入时可不传 user_id，自定义 name、game_id、role、captain、heroes、avatar_image_id 等，头像可先用 post_admin_images_upload 上传到 team_logo 或 site 集合）。
+- 战队、教练组与队员：post_admin_teams 建队或教练组（kind 可选 "team" 代表战队或 "coach" 独立教练组） → post_admin_teams_id_members 加成员（关联站内真实用户传 user_id，自动继承昵称/头像/游戏 ID/主位置；真实用户未加入时可不传 user_id，自定义 name、game_id、role、captain、heroes、avatar_image_id 等，头像可先用 post_admin_images_upload 上传到 team_logo 或 site 集合）。
 - 活动生命周期：post_admin_tournaments 建草稿 → patch_admin_tournaments_id 填内容 → post_admin_tournaments_id_publish 发布 → finish/cancel 结束或取消。`
 
 type (
@@ -494,7 +494,7 @@ var describe = map[string]string{
 	"GET /api/page/{slug}":      "按 slug 读取公开站点页面（如 about、terms、privacy）。",
 	"GET /api/members":          "读取公开成员墙（分组列表与随机顺序的全部成员）。",
 	"GET /api/members/{id}":     "读取指定成员的公开主页资料、游戏 ID、联系方式与发表文章。",
-	"GET /api/teams":            "读取所有公开展示的战队与队员名单。",
+	"GET /api/teams":            "读取所有公开展示的战队、教练组与成员名单。",
 	"GET /api/tournaments":      "读取公开活动列表（按报名中/即将开放/已截止/已结束分组）。",
 	"GET /api/tournaments/{id}": "读取单场活动的详情、赛规正文、报名池与当前用户报名状态。",
 	"GET /api/images/{id}":      "读取单张公开图片的元信息（尺寸、标题、集合等）。",
@@ -552,10 +552,10 @@ var describe = map[string]string{
 	"POST /api/admin/news-intro/publish": "发布新闻栏目介绍草稿。body: {base_version}。",
 
 	// 战队与队员名单管理
-	"GET /api/admin/teams":                "列出全部战队（含隐藏战队）及其完整队员名单。",
-	"POST /api/admin/teams":               "创建一支战队。body: {name, slug?, badge?, tagline?, honors?, is_visible?, sort_order?}。",
-	"GET /api/admin/teams/{id}":           "读取单支战队详情、version 及队员名单。",
-	"PATCH /api/admin/teams/{id}":         "修改战队信息（名称、slug、标签、简介、荣誉、可见性、排序，需 base_version）。",
+	"GET /api/admin/teams":                "列出全部战队与教练组（含隐藏项）及其完整成员名单。",
+	"POST /api/admin/teams":               "创建一支代表战队或独立教练组。body: {name, slug?, kind? ('team'|'coach'), badge?, tagline?, honors?, is_visible?, sort_order?}。",
+	"GET /api/admin/teams/{id}":           "读取单支战队或教练组详情、version 及成员名单。",
+	"PATCH /api/admin/teams/{id}":         "修改战队或教练组信息（名称、slug、组别 kind、标签、简介、荣誉、可见性、排序，需 base_version）。",
 	"DELETE /api/admin/teams/{id}":        "删除战队及其下全部队员条目。",
 	"POST /api/admin/teams/{id}/members":  "向战队添加队员：传 user_id 关联真实用户（自动继承资料与公开段位）；不传 user_id 可创建虚构队员（必填 name，可选 avatar_image_id、game_id、role、captain、heroes、note、rank_tank/rank_damage/rank_support 段位分 0–45）。",
 	"PATCH /api/admin/team-members/{id}":  "修改战队队员（可绑定/解绑 user_id、改名、换/清头像 avatar_image_id、改位置/队长/常用英雄/宣言备注/三位置段位 rank_tank|rank_damage|rank_support 及 clear_rank_* / 排序）。",

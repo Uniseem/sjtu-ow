@@ -13,13 +13,17 @@ import { VIEWER } from "../viewer"
 
 const data = inject<{ title: string; home?: GetApiPageHomeOut; agenda?: { kind: string; title: string; url: string; when: string | null; note: string }[] }>("page-data")
 const viewer = inject(VIEWER, { user: null })
-usePageMeta(() => ({ title: data?.title ?? "首页" }))
+usePageMeta(() => ({
+  title: data?.title && data.title !== "首页" ? data.title : "首页 · 上海交通大学守望先锋社区（上海交大守望先锋）",
+  description: "SJTU-OW（上海交通大学守望先锋社区 / 上海交大守望先锋社团）是上海交大《守望先锋》（Overwatch）玩家交流与高校电竞活动平台，汇集交大守望先锋校队战队、教练组、水友赛与高校联赛活动报名、成员名片展示、官方版本资讯与实战攻略。",
+}))
 
 const home = computed(() => data?.home)
 const stats = computed(() => home.value?.stats)
 const feature = computed(() => home.value?.feature_tournament)
 const news = computed(() => (home.value?.news ?? []).filter((item): item is NonNullable<typeof item> => item !== null).slice(0, 3))
 const teams = computed(() => home.value?.teams ?? [])
+const competingTeamCount = computed(() => teams.value.filter((t) => (t as { kind?: string }).kind !== "coach").length)
 const agenda = computed(() => data?.agenda ?? [])
 
 function shortDateTime(iso?: string | null): string {
@@ -51,7 +55,7 @@ function featureCover(): string {
         </div>
         <dl class="c-stats" aria-label="社区数字">
           <div><dt>注册成员</dt><dd>{{ stats?.member_count ?? 0 }}</dd></div>
-          <div><dt>战队</dt><dd>{{ stats?.team_count ?? teams.length }}</dd></div>
+          <div><dt>战队</dt><dd>{{ stats?.team_count ?? competingTeamCount }}</dd></div>
           <div v-if="stats?.age" data-figure="age">
             <dt>社区已成立</dt>
             <dd><template v-if="stats.age.years">{{ stats.age.years }} 年 </template>{{ stats.age.days }} 天</dd>

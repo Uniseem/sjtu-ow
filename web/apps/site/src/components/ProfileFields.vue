@@ -45,6 +45,7 @@ function toggleRole(role: string, event: Event): void {
       autocomplete="nickname"
       minlength="2"
       maxlength="16"
+      placeholder="2–16 个字符（必填）"
       required
       :disabled="disabled"
       @input="emit('text', 'nickname', input($event))"
@@ -79,20 +80,20 @@ function toggleRole(role: string, event: Event): void {
       </label>
     </div>
   </CField>
-  <CField label="个人宣言" input-id="id_motto" :errors="fields.motto">
+  <CField label="个人宣言（非必填）" input-id="id_motto" :errors="fields.motto">
     <input
       id="id_motto"
       :value="values.motto"
       name="motto"
       type="text"
       maxlength="30"
-      placeholder="最多 30 字"
+      placeholder="非必填 / 选填，最多 30 字（展示在成员与战队名片）"
       :disabled="disabled"
       @input="emit('text', 'motto', input($event))"
       @blur="emit('blur')"
     >
   </CField>
-  <CField label="常用位置" kind="group" :errors="fields.flex_roles || fields.main_role">
+  <CField label="常用位置（非必填）" kind="group" :errors="fields.flex_roles || fields.main_role">
     <div id="id_flex_roles" class="c-choices">
       <label v-for="(role, index) in PLAY_ROLES" :key="role.value" :for="'id_flex_roles_' + index" class="c-choice">
         <input

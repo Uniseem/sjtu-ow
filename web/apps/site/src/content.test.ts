@@ -211,7 +211,7 @@ test("nullable home collections, news rows and heading nodes never become render
 test("the home page: hero, figures, sections; a visitor has no agenda", async () => {
   const { status, plain: body } = await page("/", { "/api/page/home": { body: EMPTY_HOME } })
   expect(status).toBe(200)
-  expect(body).toContain("<title>首页 · SJTU-OW</title>")
+  expect(body).toContain("<title>首页 · 上海交通大学守望先锋社区（上海交大守望先锋） · SJTU-OW</title>")
   expect(body).toContain('<h1 id="hero-title" class="c-hero__title"><span>上海交通大学</span><span>守望先锋社区</span></h1>')
   expect(body).toContain('<a href="/accounts/signup/" class="c-btn c-btn--primary">加入社区')
   expect(body).toContain("注册成员</dt><dd>0</dd>")

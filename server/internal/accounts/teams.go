@@ -39,6 +39,7 @@ const (
 var (
 	squadSlugRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
 	squadRoles  = []string{"tank", "damage", "support", "flex", "coach"}
+	squadKinds  = []string{"team", "coach"}
 )
 
 type (
@@ -61,6 +62,7 @@ type (
 		ID      int64               `json:"id"`
 		Slug    string              `json:"slug"`
 		Name    string              `json:"name"`
+		Kind    string              `json:"kind"`
 		Badge   string              `json:"badge"`
 		Tagline string              `json:"tagline"`
 		Honors  []string            `json:"honors"`
@@ -99,6 +101,7 @@ type (
 		ID        int64              `json:"id"`
 		Slug      string             `json:"slug"`
 		Name      string             `json:"name"`
+		Kind      string             `json:"kind"`
 		Badge     string             `json:"badge"`
 		Tagline   string             `json:"tagline"`
 		Honors    []string           `json:"honors"`
@@ -115,6 +118,7 @@ type (
 	CreateSquadIn struct {
 		Name      string   `json:"name"`
 		Slug      string   `json:"slug,omitempty"`
+		Kind      string   `json:"kind,omitempty"`
 		Badge     string   `json:"badge,omitempty"`
 		Tagline   string   `json:"tagline,omitempty"`
 		Honors    []string `json:"honors,omitempty"`
@@ -124,6 +128,7 @@ type (
 	SquadChanges struct {
 		Name      *string   `json:"name,omitempty"`
 		Slug      *string   `json:"slug,omitempty"`
+		Kind      *string   `json:"kind,omitempty"`
 		Badge     *string   `json:"badge,omitempty"`
 		Tagline   *string   `json:"tagline,omitempty"`
 		Honors    *[]string `json:"honors,omitempty"`
@@ -212,6 +217,17 @@ func validateSquadRole(role string) (string, error) {
 		return "", api.FieldErr("role", "位置只能是 tank、damage、support、flex 或 coach。")
 	}
 	return r, nil
+}
+
+func validateSquadKind(kind string) (string, error) {
+	k := strings.ToLower(strings.TrimSpace(kind))
+	if k == "" {
+		return "team", nil
+	}
+	if !slices.Contains(squadKinds, k) {
+		return "", api.FieldErr("kind", "组别只能是 team（代表战队）或 coach（教练组）。")
+	}
+	return k, nil
 }
 
 func validateSquadRankScore(score *int, field string) error {
@@ -332,8 +348,11 @@ func scanAdminSquad(r db.Scanner) (AdminSquad, error) {
 	var s AdminSquad
 	var honorsRaw, cAt, uAt string
 	var vis int
-	if err := r.Scan(&s.ID, &s.Slug, &s.Name, &s.Badge, &s.Tagline, &honorsRaw, &vis, &s.SortOrder, &s.Version, &cAt, &uAt); err != nil {
+	if err := r.Scan(&s.ID, &s.Slug, &s.Name, &s.Kind, &s.Badge, &s.Tagline, &honorsRaw, &vis, &s.SortOrder, &s.Version, &cAt, &uAt); err != nil {
 		return s, err
+	}
+	if s.Kind == "" {
+		s.Kind = "team"
 	}
 	s.Honors = decodeStringList(honorsRaw)
 	s.IsVisible = vis != 0
@@ -346,7 +365,7 @@ func scanAdminSquad(r db.Scanner) (AdminSquad, error) {
 	return s, err
 }
 
-const squadSelectCols = `id, slug, name, badge, tagline, honors_json, is_visible, sort_order, version, created_at, updated_at`
+const squadSelectCols = `id, slug, name, kind, badge, tagline, honors_json, is_visible, sort_order, version, created_at, updated_at`
 
 func loadAdminSquad(ctx context.Context, q db.DBTX, id int64) (*AdminSquad, error) {
 	s, err := scanAdminSquad(q.QueryRowContext(ctx, `SELECT `+squadSelectCols+` FROM squads WHERE id=?`, id))
@@ -364,7 +383,7 @@ func loadAdminSquad(ctx context.Context, q db.DBTX, id int64) (*AdminSquad, erro
 // PublicTeams returns all visible squads and their hydrated rosters for the
 // public /teams/ page and home page.
 func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
-	squads, err := db.QueryAll(ctx, q, scanAdminSquad, `SELECT `+squadSelectCols+` FROM squads WHERE is_visible=1 ORDER BY sort_order, id`)
+	squads, err := db.QueryAll(ctx, q, scanAdminSquad, `SELECT `+squadSelectCols+` FROM squads WHERE is_visible=1 ORDER BY CASE WHEN kind='coach' THEN 1 ELSE 0 END, sort_order, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -430,6 +449,7 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 			ID:      s.ID,
 			Slug:    s.Slug,
 			Name:    s.Name,
+			Kind:    s.Kind,
 			Badge:   s.Badge,
 			Tagline: s.Tagline,
 			Honors:  s.Honors,
@@ -699,6 +719,10 @@ func (s *Service) CreateAdminTeam(ctx *app.Ctx, in CreateSquadIn) (*AdminSquad, 
 	if slug != "" && (!squadSlugRe.MatchString(slug) || utf8.RuneCountInString(slug) > squadSlugMax) {
 		return nil, api.FieldErr("slug", "标识只能用字母、数字、连字符和下划线，最多 64 字符。")
 	}
+	kind, err := validateSquadKind(in.Kind)
+	if err != nil {
+		return nil, err
+	}
 	badge := strings.TrimSpace(in.Badge)
 	if utf8.RuneCountInString(badge) > squadBadgeMax {
 		return nil, api.FieldErr("badge", fmt.Sprintf("标签最多 %d 字。", squadBadgeMax))
@@ -739,7 +763,7 @@ func (s *Service) CreateAdminTeam(ctx *app.Ctx, in CreateSquadIn) (*AdminSquad, 
 		if tmpSlug == "" {
 			tmpSlug = fmt.Sprintf("squad-tmp-%d", time.Now().UnixNano())
 		}
-		id, err := db.InsertID(txCtx, tx, `INSERT INTO squads (slug, name, badge, tagline, honors_json, is_visible, sort_order, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`, tmpSlug, name, badge, tagline, encodeStringList(honors), db.BoolInt(isVisible), sortOrder, now, now)
+		id, err := db.InsertID(txCtx, tx, `INSERT INTO squads (slug, name, kind, badge, tagline, honors_json, is_visible, sort_order, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`, tmpSlug, name, kind, badge, tagline, encodeStringList(honors), db.BoolInt(isVisible), sortOrder, now, now)
 		if err != nil {
 			return err
 		}
@@ -800,6 +824,13 @@ func (s *Service) UpdateAdminTeam(ctx *app.Ctx, id, baseVersion int64, ch SquadC
 				}
 				set("slug", slug)
 			}
+		}
+		if ch.Kind != nil {
+			kind, err := validateSquadKind(*ch.Kind)
+			if err != nil {
+				return err
+			}
+			set("kind", kind)
 		}
 		if ch.Badge != nil {
 			badge := strings.TrimSpace(*ch.Badge)
@@ -901,7 +932,8 @@ func (s *Service) AddSquadMember(ctx *app.Ctx, in AddSquadMemberIn) (*AdminSquad
 	now := db.FormatUTC(ctx.Now().UTC())
 	var out *AdminSquad
 	err = s.d.WriteTx(ctx.Context, func(txCtx context.Context, tx *db.Tx) error {
-		if _, err := loadAdminSquad(txCtx, tx, squadID); err != nil {
+		curSquad, err := loadAdminSquad(txCtx, tx, squadID)
+		if err != nil {
 			return err
 		}
 		if err := ensureImageExists(txCtx, tx, in.AvatarImageID); err != nil {
@@ -916,14 +948,20 @@ func (s *Service) AddSquadMember(ctx *app.Ctx, in AddSquadMemberIn) (*AdminSquad
 				return api.ErrOr(err, api.FieldErr("user_id", fmt.Sprintf("「%s」已经在这支战队里了。", nick)))
 			}
 			if role == "" {
-				if slices.Contains(squadRoles, userMainRole) {
+				if curSquad.Kind == "coach" {
+					role = "coach"
+				} else if slices.Contains(squadRoles, userMainRole) {
 					role = userMainRole
 				} else {
 					role = "flex"
 				}
 			}
 		} else if role == "" {
-			role = "flex"
+			if curSquad.Kind == "coach" {
+				role = "coach"
+			} else {
+				role = "flex"
+			}
 		}
 		sortOrder := 0
 		if in.SortOrder != nil {

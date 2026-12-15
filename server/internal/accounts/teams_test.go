@@ -188,6 +188,41 @@ func TestTeamsPublicAndAdminAPI(t *testing.T) {
 	if delSquad := e.call("DELETE", fmt.Sprintf("/api/admin/teams/%d", squad.ID), nil, adminKey); delSquad.Code != http.StatusOK {
 		t.Fatalf("delete squad failed: %d %s", delSquad.Code, delSquad.Body.String())
 	}
+
+	// 8. Standalone coaching group (kind="coach") defaults new members to role="coach" and rejects invalid kind.
+	if badKind := e.call("POST", "/api/admin/teams", map[string]any{"name": "非法组别", "kind": "academy"}, adminKey); badKind.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 on invalid kind, got %d", badKind.Code)
+	}
+	resCoach := e.call("POST", "/api/admin/teams", map[string]any{
+		"name":    "SJTU 教练组",
+		"slug":    "sjtu-coaches",
+		"kind":    "coach",
+		"badge":   "战术指导",
+		"tagline": "赛训复盘与BP指导",
+	}, adminKey)
+	if resCoach.Code != http.StatusOK {
+		t.Fatalf("create coach squad failed: %d %s", resCoach.Code, resCoach.Body.String())
+	}
+	var coachSquad AdminSquad
+	if err := json.Unmarshal(resCoach.Body.Bytes(), &coachSquad); err != nil {
+		t.Fatal(err)
+	}
+	if coachSquad.Kind != "coach" {
+		t.Fatalf("expected kind=coach, got %q", coachSquad.Kind)
+	}
+	resAddCoach := e.call("POST", fmt.Sprintf("/api/admin/teams/%d/members", coachSquad.ID), map[string]any{
+		"name":   "总教练",
+		"heroes": []string{"安娜"},
+	}, adminKey)
+	if resAddCoach.Code != http.StatusOK {
+		t.Fatalf("add coach member failed: %d %s", resAddCoach.Code, resAddCoach.Body.String())
+	}
+	if err := json.Unmarshal(resAddCoach.Body.Bytes(), &coachSquad); err != nil {
+		t.Fatal(err)
+	}
+	if len(coachSquad.Roster) != 1 || coachSquad.Roster[0].Role != "coach" {
+		t.Fatalf("expected default role=coach in coach squad, got %+v", coachSquad.Roster)
+	}
 }
 
 func TestHitokotoQuotePoolFetchAndImmutability(t *testing.T) {

@@ -186,6 +186,74 @@ describe("SSR public/private member and database-backed squad projections", () =
     expect(visible).toContain("/media/r/202/fill-288x288.webp")
   })
 
+  test("teams page renders independent coaching group division and filters by ?group=coach", async () => {
+    const payload = {
+      teams: [
+        {
+          id: 1,
+          slug: "sjtu-varsity",
+          name: "SJTU 校队一队",
+          kind: "team",
+          badge: "校队主力",
+          tagline: "",
+          honors: [],
+          roster: [
+            {
+              id: 11,
+              user_id: null,
+              name: "首发主坦",
+              game_id: "MainTank#1111",
+              role: "tank",
+              captain: true,
+              heroes: ["莱因哈特"],
+              avatar_image_id: null,
+              default_avatar_image_id: null,
+              note: "",
+            },
+          ],
+        },
+        {
+          id: 2,
+          slug: "sjtu-coaches",
+          name: "SJTU 教练组",
+          kind: "coach",
+          badge: "赛训指导",
+          tagline: "战术制定与复盘",
+          honors: [],
+          roster: [
+            {
+              id: 21,
+              user_id: null,
+              name: "金牌教练",
+              game_id: "Coach#9999",
+              role: "coach",
+              captain: false,
+              heroes: ["安娜"],
+              avatar_image_id: null,
+              default_avatar_image_id: null,
+              note: "专注协同复盘",
+            },
+          ],
+        },
+      ],
+    }
+    const allRes = await page("/teams/", null, { "/api/teams": { data: payload } })
+    expect(allRes.status).toBe(200)
+    const allMain = main(allRes.body)
+    expect(allMain).toContain("代表战队")
+    expect(allMain).toContain("教练组")
+    expect(allMain).toContain("SJTU 校队一队")
+    expect(allMain).toContain("SJTU 教练组")
+    expect(allMain).toContain("金牌教练")
+
+    const coachOnly = await page("/teams/?group=coach", null, { "/api/teams": { data: payload } })
+    expect(coachOnly.status).toBe(200)
+    const coachMain = main(coachOnly.body)
+    expect(coachMain).toContain("SJTU 教练组")
+    expect(coachMain).toContain("金牌教练")
+    expect(coachMain).not.toContain("SJTU 校队一队")
+  })
+
   test("removed legacy team and scrim URLs return 404", async () => {
     for (const url of ["/teams/5/", "/teams/new/", "/scrims/8/"]) {
       const res = await page(url, null, {})

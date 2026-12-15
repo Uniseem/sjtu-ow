@@ -199,10 +199,10 @@ func TestHomeNewsArticleProjectionsPinsAndSitemap(t *testing.T) {
 	}
 
 	sm, err := svc.GenerateSitemap(context.Background(), clk.Now())
-	if err != nil || !strings.Contains(sm, "/news/"+a1.Slug+"/") || !strings.Contains(sm, "/about/") {
+	if err != nil || !strings.Contains(sm, "/news/"+a1.Slug+"/") || !strings.Contains(sm, "/about/") || !strings.Contains(sm, "<loc>https://ow.sjtu.edu.cn/</loc>") || !strings.Contains(sm, "<loc>https://ow.sjtu.edu.cn/teams/</loc>") || !strings.Contains(sm, "<loc>https://ow.sjtu.edu.cn/members/</loc>") {
 		t.Fatalf("sitemap=%s err=%v", sm, err)
 	}
-	if !strings.Contains(svc.GenerateRobots(), "Sitemap: https://ow.sjtu.edu.cn/sitemap.xml") {
+	if !strings.Contains(svc.GenerateRobots(), "Sitemap: https://ow.sjtu.edu.cn/sitemap.xml") || !strings.Contains(svc.GenerateRobots(), "Allow: /\n") {
 		t.Fatalf("prod robots=%s", svc.GenerateRobots())
 	}
 	svc.WithTestEnvironment(true)

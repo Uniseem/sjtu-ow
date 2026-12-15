@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import CField from "@sjtu-ow/ui/CField.vue"
 import { CONTACT_TYPES } from "../personal"
 import type { ContactValues } from "../pending-api"
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   values: ContactValues
   fields: Record<string, string[]>
   disabled?: boolean
@@ -15,6 +16,19 @@ defineEmits<{
   value: [value: string]
   blur: []
 }>()
+
+const valuePlaceholder = computed(() => {
+  switch (props.values.type) {
+    case "qq":
+      return "请输入 QQ 号（联系方式整体非必填）"
+    case "wechat":
+      return "请输入微信号（联系方式整体非必填）"
+    case "phone":
+      return "请输入手机号（联系方式整体非必填）"
+    default:
+      return "请输入对应账号或联络方式（联系方式整体非必填）"
+  }
+})
 </script>
 
 <template>
@@ -38,6 +52,7 @@ defineEmits<{
       type="text"
       name="value"
       maxlength="64"
+      :placeholder="valuePlaceholder"
       required
       :disabled="disabled"
       @input="$emit('value', ($event.target as HTMLInputElement).value)"

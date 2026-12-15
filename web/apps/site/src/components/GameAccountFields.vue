@@ -39,8 +39,17 @@ function combine(name: string, suffix: string): string {
 }
 
 function onNameInput(event: Event): void {
-  const name = (event.target as HTMLInputElement).value
-  emit("battletag", combine(name, parsed.value.suffix))
+  const el = event.target as HTMLInputElement
+  const raw = el.value
+  if (raw.includes("#")) {
+    const [head, ...rest] = raw.split("#")
+    const pastedSuffix = rest.join("").replace(/[^0-9]/g, "").slice(0, 8)
+    const nextSuffix = pastedSuffix || parsed.value.suffix
+    el.value = head.replace(/#/g, "").trim()
+    emit("battletag", combine(head, nextSuffix))
+    return
+  }
+  emit("battletag", combine(raw, parsed.value.suffix))
 }
 
 function onSuffixInput(event: Event): void {
@@ -54,7 +63,7 @@ function rankInput(event: Event): number | null {
 </script>
 
 <template>
-  <CField label="游戏 ID" :input-id="prefix + '_battletag'" required :errors="fields.battletag">
+  <CField label="游戏 ID（无需带 #后缀）" :input-id="prefix + '_battletag'" required :errors="fields.battletag">
     <input
       :id="prefix + '_battletag'"
       :value="parsed.name"
@@ -63,15 +72,16 @@ function rankInput(event: Event): number | null {
       class="font-code"
       autocomplete="off"
       spellcheck="false"
-      placeholder="例如 Genji"
+      placeholder="例如 Genji（无需填 #后缀，后缀在下一栏填）"
       maxlength="24"
       required
       :disabled="disabled"
       @input="onNameInput"
       @blur="emit('blur')"
     >
+    <template #help>此处只需填写 `#` 前面的游戏昵称，`#数字` 后缀请在下一栏填写。</template>
   </CField>
-  <CField label="战网后缀（可选）" :input-id="prefix + '_battletag_suffix'">
+  <CField label="战网 # 后缀（非必填）" :input-id="prefix + '_battletag_suffix'">
     <input
       :id="prefix + '_battletag_suffix'"
       :value="parsed.suffix"
@@ -81,17 +91,18 @@ function rankInput(event: Event): number | null {
       inputmode="numeric"
       autocomplete="off"
       spellcheck="false"
-      placeholder="例如 51234"
+      placeholder="非必填 / 选填数字后缀（无需输入 #，如 51234）"
       maxlength="8"
       :disabled="disabled"
       @input="onSuffixInput"
       @blur="emit('blur')"
     >
+    <template #help>非必填；若未绑定联系方式而单独凭游戏 ID 报名活动，则需补齐数字后缀。</template>
   </CField>
   <CField
     v-for="role in PLAY_ROLES"
     :key="role.value"
-    :label="role.label + '段位（可选）'"
+    :label="role.label + '段位（非必填）'"
     :input-id="prefix + '_' + rankFields[role.value]"
     :errors="fields[rankFields[role.value]]"
   >

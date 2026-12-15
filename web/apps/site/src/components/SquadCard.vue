@@ -78,14 +78,14 @@ const heroes = computed(() => (props.member.heroes ?? []).slice(0, 3).map((name)
 <template>
   <div class="c-tm-card" :class="[roleClass, { 'c-tm-card--captain': member.captain }]">
     <div class="c-tm-card__art" aria-hidden="true">
-      <img :src="banner" alt="" loading="lazy" width="400" height="110">
+      <img :src="banner" alt="" loading="lazy" decoding="async" width="400" height="110">
     </div>
     <span v-if="member.captain" class="c-tm-card__badge c-tm-card__badge--captain">队长</span>
     <span v-if="roleLabel" class="c-tm-card__badge c-tm-card__badge--role">{{ roleLabel }}</span>
     <div class="c-tm-card__head">
       <div class="c-tm-card__portrait">
         <div class="c-tm-card__frame">
-          <img class="c-tm-card__face" :src="face" alt="" loading="lazy" width="256" height="256">
+          <img class="c-tm-card__face" :src="face" alt="" loading="lazy" decoding="async" width="256" height="256">
         </div>
       </div>
       <div class="c-tm-card__identity">

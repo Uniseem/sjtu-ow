@@ -3,7 +3,7 @@ import { renderToString } from "vue/server-renderer"
 import { expect, test } from "vitest"
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { resolve } from "node:path"
-import { coverPlaceholder, HERO_BANNERS, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, rankEmblem, SECTION_BANNERS, sectionCarousel } from "@sjtu-ow/shared/pictures"
+import { coverPlaceholder, DEFAULT_OG_IMAGE, HERO_BANNERS, HOME_HERO_VIDEOS, HOME_KEY_ART, HERO_SLUGS, heroAvatarByName, heroAvatarPlaceholder, OFFICIAL_POSTER_COUNT, rankEmblem, SECTION_BANNERS, sectionCarousel, STAGE_WIDE_BANNERS } from "@sjtu-ow/shared/pictures"
 import { ICONS } from "./icons"
 import CAvatar from "@sjtu-ow/ui/CAvatar.vue"
 import CEmpty from "@sjtu-ow/ui/CEmpty.vue"
@@ -71,10 +71,13 @@ for (const [i, fixture] of fixtures.entries()) {
     if (fixture.component === "CPagehead" && !fixture.props.imageId) {
       const section = fixture.props.section as keyof typeof SECTION_BANNERS | "home"
       expected = section === "home"
-        ? `<img class="c-pagehead__img" src="${HOME_KEY_ART.src}" srcset="${HOME_KEY_ART.srcset}" sizes="100vw" alt="" width="2400" height="1108" fetchpriority="high">`
-        // 347: a section head without an uploaded banner is the carousel of
-        // its five official hero banners.
-        : `<div class="c-stage-carousel" aria-hidden="true">${sectionCarousel(section).map((src) => `<img class="c-stage-carousel__slide" src="${src}" alt="" width="1200" height="351">`).join("")}</div>`
+        ? `<div class="c-hero-video" aria-hidden="true" data-hero-video><img class="c-hero-video__poster" src="${HOME_HERO_VIDEOS[0].poster}" alt="" width="1600" height="900" fetchpriority="high" decoding="async"></div>`
+        // 347/361: a section head without an uploaded banner renders the active
+        // slide of its 10-banner 2400w carousel (lazy-preloading subsequent slides on client).
+        : `<div class="c-stage-carousel" aria-hidden="true"><img class="c-stage-carousel__slide is-active" src="${sectionCarousel(section)[0]}" alt="" width="2400" height="702" fetchpriority="high" decoding="async"></div>`
+    }
+    if (fixture.component === "CPagehead" && fixture.props.imageId) {
+      expected = expected.replace(/>$/, ' decoding="async">')
     }
     // 315: MeLayout waiting-letters reminder removed; strip legacy waiting prop & banner from fixture.
     let props = fixture.props
@@ -120,6 +123,16 @@ test("the official art the site ships exists locally under public/assets/ow", ()
     present(`/assets/ow/banners/${slug}-400.webp`, 1000)
   }
   for (const src of Object.values(SECTION_BANNERS)) present(src, 20000)
+  for (const slug of STAGE_WIDE_BANNERS) present(`/assets/ow/banners/${slug}-2400.webp`, 15000)
+  for (const section of ["news", "tournaments", "teams", "members"] as const) {
+    expect(sectionCarousel(section).length).toBe(10)
+  }
+  expect(HOME_HERO_VIDEOS.length).toBe(4)
+  for (const clip of HOME_HERO_VIDEOS) {
+    present(clip.src, 200000)
+    present(clip.poster, 20000)
+  }
+  present(DEFAULT_OG_IMAGE, 15000)
   present(HOME_KEY_ART.src, 20000)
   for (const role of ["tank", "damage", "support", "open"]) present(`/assets/ow/roles/${role}.svg`)
   for (const tier of ["青铜", "白银", "黄金", "白金", "翡翠", "钻石", "大师", "宗师", "英杰"]) {

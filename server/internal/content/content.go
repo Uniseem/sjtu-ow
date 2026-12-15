@@ -838,7 +838,12 @@ func (s *Service) HomePage(ctx *app.Ctx) (*HomePageOut, error) {
 				); err != nil {
 					return res, err
 				}
-				res.Stats.TeamCount = len(res.Teams)
+				res.Stats.TeamCount = 0
+				for _, sq := range res.Teams {
+					if sq.Kind != "coach" {
+						res.Stats.TeamCount++
+					}
+				}
 				if chosen != nil {
 					res.FeatureTournament = featureOut(chosen, signups, now, shanghai, media.PickCover(covers, chosen.ID, 13))
 				}
@@ -1033,7 +1038,14 @@ func (s *Service) articleProjection(ctx *app.Ctx, article *Article) (NewsDetailO
 	return out, err
 }
 func (s *Service) GenerateSitemap(ctx context.Context, _ time.Time) (string, error) {
-	q, urls := s.store.d.ReadPool(), []urlEntry(nil)
+	q := s.store.d.ReadPool()
+	urls := []urlEntry{
+		{Loc: s.siteURL + "/"},
+		{Loc: s.siteURL + "/news/"},
+		{Loc: s.siteURL + "/tournaments/"},
+		{Loc: s.siteURL + "/teams/"},
+		{Loc: s.siteURL + "/members/"},
+	}
 	for _, st := range []struct {
 		q, p string
 		a    []any
@@ -1059,7 +1071,7 @@ func (s *Service) GenerateSitemap(ctx context.Context, _ time.Time) (string, err
 }
 func (s *Service) GenerateRobots() string {
 	return api.If(s.testEnvironment, "User-agent: *\nDisallow: /\n",
-		"User-agent: *\nDisallow: /admin/\nDisallow: /wagtail/\nDisallow: /me/\nDisallow: /accounts/\nDisallow: /_fragments/\nSitemap: "+s.siteURL+"/sitemap.xml\n")
+		"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /wagtail/\nDisallow: /me/\nDisallow: /accounts/\nDisallow: /_fragments/\nSitemap: "+s.siteURL+"/sitemap.xml\n")
 }
 func (s *Service) requireEditableArticle(ctx *app.Ctx, pageID int64) (*Article, error) {
 	if !s.validViewer(ctx.Viewer) {

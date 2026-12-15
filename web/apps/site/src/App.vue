@@ -232,15 +232,26 @@ onMounted(() => {
 
   window.addEventListener("pagehide", recordDocumentSnapshot)
 
-  // Fallback scroll parallax driver for engines without CSS scroll() timelines.
+  // Fallback scroll parallax driver for engines without CSS scroll() timelines
+  // (e.g. Firefox / older Safari). Scoped strictly to the sticky head element
+  // rather than .c-route-stage so scrolling never invalidates foreground styles.
   let offScroll: (() => void) | null = null
   const supportsScrollTimeline = Boolean(window.CSS?.supports?.("animation-timeline", "scroll()"))
   if (!supportsScrollTimeline && !reduced) {
     let raf = 0
+    let lastVal = ""
+    let lastHead: HTMLElement | null = null
     const syncScroll = () => {
       raf = 0
+      const head = el.querySelector<HTMLElement>("#main > header:first-child, #main > .c-hero:first-child")
+      if (!head) return
       const progress = Math.min(1, Math.max(0, window.scrollY / 560))
-      el.style.setProperty("--head-scroll", progress.toFixed(4))
+      const formatted = (Math.round(progress * 200) / 200).toFixed(3)
+      if (head !== lastHead || formatted !== lastVal) {
+        lastHead = head
+        lastVal = formatted
+        head.style.setProperty("--head-scroll", formatted)
+      }
     }
     const onScroll = () => {
       if (!raf) raf = window.requestAnimationFrame(syncScroll)

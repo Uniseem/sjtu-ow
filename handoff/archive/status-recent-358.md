@@ -1,0 +1,3 @@
+# 358 近期状态归档
+
+**358（2026-12-16，已部署）**：按用户指示将正式站迁至 Syntrofic RackNerd（`127.0.0.1:22887`），发布 `358-da3c2b7`（含 342–357 全部改动与新样式维护页），整库清空重建为全新 schema `43` + `bootstrap` 空骨架（沿用既有 `admin-api-key`），注入飞书公共邮箱 `noreply@syntrofic.com` SMTP（`465` SSL 登录 `235` 通过）与同机 Casdoor OIDC；将 `sjtu-ow-wesite-china-mainland-full-optimized.anylocate.cc` 切换为灰云 `CNAME sjtu-ow.syntrofic.com` 接入国内外分流（国内 NetLab `38.58.57.247` / 境外 Cloudflare for SaaS），原 BeroHost-DE 实例备份后逐个优雅停机归档。双域名三路径 `/healthz`、MCP 91 工具、三路 OIDC、邮箱接口与公网双视口 24 视图无头 Chrome 巡检全部通过；已同步 `machine-management` 与 `syntrofic/secret`。见 [358 报告](../rounds/358-release-wipe-racknerd/report.md)。

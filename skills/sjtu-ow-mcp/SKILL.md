@@ -56,11 +56,11 @@ description: 通过 MCP 或 API 密钥管理与操作 SJTU-OW（上海交通大�
    - 返回的 `image.id` 可直接填到 `cover_image_id`、`avatar_image_id`、站点设置横幅等字段。
    - `/api/mcp` 单次请求上限为 24 MiB（图片解码与底层限制照站点规则）。
 
-### 3.3 战队与队员名单管理（仅管理密钥）
-战队页（`/teams/`）与首页战队区完全由数据库驱动，支持**关联真实用户**与**自定义虚构队员**并存：
-- 查看全部战队（含隐藏）：`get_admin_teams`
-- 新建战队：`post_admin_teams` → `body: { name, slug?, badge?, tagline?, honors?, is_visible?, sort_order? }`
-- 修改 / 删除战队：`patch_admin_teams_id`（需 `base_version`）/ `delete_admin_teams_id`
+### 3.3 战队、教练组与队员名单管理（仅管理密钥）
+战队页（`/teams/`）与首页战队区完全由数据库驱动，支持**代表战队（`kind: "team"`，默认）**与**独立教练组（`kind: "coach"`）**两种组别，且支持**关联真实用户**与**自定义虚构队员**并存：
+- 查看全部战队与教练组（含隐藏）：`get_admin_teams`
+- 新建战队或教练组：`post_admin_teams` → `body: { name, slug?, kind?: "team" | "coach", badge?, tagline?, honors?, is_visible?, sort_order? }`（`kind` 传 `"coach"` 即创建独立教练组，向其添加成员时 `role` 默认即为 `"coach"`）
+- 修改 / 删除战队或教练组：`patch_admin_teams_id`（需 `base_version`，可改 `kind`）/ `delete_admin_teams_id`
 - **添加真实用户队员**：
   1. 用 `get_admin_users_search`（传 `q`）找到目标用户的 `id`。
   2. 调 `post_admin_teams_id_members` → `body: { user_id, role?, captain?, heroes?, note?, rank_tank?, rank_damage?, rank_support?, sort_order? }`。

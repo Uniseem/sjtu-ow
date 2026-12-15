@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, inject } from "vue"
-import { useHead } from "@unhead/vue"
 import CPagehead from "@sjtu-ow/ui/CPagehead.vue"
 import SectionHead from "@sjtu-ow/ui/SectionHead.vue"
 import MemberNameCard from "../components/MemberNameCard.vue"
+import { usePageMeta } from "../meta"
 import { requirePageData } from "../personal"
 import type { MemberList } from "../member-domain"
 
 const data = requirePageData(inject<{ roster: MemberList }>("page-data"))
-useHead({ title: "成员 · SJTU-OW" })
+usePageMeta(() => ({
+  title: "成员",
+  description: "上海交通大学守望先锋社区（SJTU-OW / 上海交大守望先锋社团）成员名录与玩家名片墙，查看交大守望先锋各位置玩家名片与竞技段位。",
+}))
 
 // 347 (the user): teams have their own page, so the wall carries two blocks
 // only — the management group, and everyone. Every other group in the back

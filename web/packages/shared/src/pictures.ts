@@ -100,14 +100,29 @@ export function coverPlaceholder(id: number, kind: "article" | "tournament" = "a
   return `/assets/ow/posters/poster-${String(slot).padStart(2, "0")}.webp`
 }
 
-// 325: the home page's default first viewport, the Overwatch site's own
-// heroes line-up (THIRD_PARTY_NOTICES). Section heads have no default picture.
+// 325/361: legacy static key art kept for auth/error stage backdrops; the home
+// page's first viewport now rotates compressed official Overwatch masthead
+// video chapters (HOME_HERO_VIDEOS).
 export const HOME_KEY_ART = {
   src: "/assets/ow/key-art/heroes-lineup-2400.webp",
   srcset: "/assets/ow/key-art/heroes-lineup-1280.webp 1280w, /assets/ow/key-art/heroes-lineup-2400.webp 2400w",
   width: 2400,
   height: 1108,
 } as const
+
+export type HeroVideoSlide = {
+  src: string
+  poster: string
+}
+
+export const HOME_HERO_VIDEOS: readonly HeroVideoSlide[] = [
+  { src: "/assets/ow/videos/hero-02.mp4", poster: "/assets/ow/videos/hero-02.webp" },
+  { src: "/assets/ow/videos/hero-01.mp4", poster: "/assets/ow/videos/hero-01.webp" },
+  { src: "/assets/ow/videos/hero-03.mp4", poster: "/assets/ow/videos/hero-03.webp" },
+  { src: "/assets/ow/videos/hero-04.mp4", poster: "/assets/ow/videos/hero-04.webp" },
+] as const
+
+export const DEFAULT_OG_IMAGE = "/assets/ow/key-art/og-share-1200x630.webp"
 
 // The Overwatch site's own hero banners (THIRD_PARTY_NOTICES): a member's
 // name card background (326), chosen by the member since 328. The server
@@ -148,19 +163,27 @@ export const SECTION_BANNERS: Record<Exclude<Section, "home">, string> = {
   members: "/assets/ow/banners/mercy-2400.webp",
 }
 
-// The stage head's carousel (347, refined 352): five official hero banners per
-// section in a fixed order so SSR and client match; heroes with a local 2400w
-// file use the sharper asset.
-const WIDE_HERO_BANNERS: ReadonlySet<HeroBanner> = new Set(["kiriko", "mercy", "reinhardt", "tracer"])
+// 347/361: 34 sharp 2400w official hero banners shipped locally under
+// /assets/ow/banners/<slug>-2400.webp; each section rotates 10 curated banners.
+export const STAGE_WIDE_BANNERS = [
+  "ana", "ashe", "brigitte", "cassidy", "doomfist", "dva", "echo", "freja",
+  "genji", "hanzo", "hazard", "hudson", "illari", "junker-queen", "juno",
+  "kiriko", "lifeweaver", "lucio", "mauga", "mei", "mercy", "moira", "pharah",
+  "ramattra", "reinhardt", "sigma", "sojourn", "soldier-76", "sombra",
+  "tracer", "venture", "widowmaker", "winston", "zarya",
+] as const
+export type StageWideBanner = (typeof STAGE_WIDE_BANNERS)[number]
 
-export const SECTION_CAROUSEL: Record<Exclude<Section, "home">, HeroBanner[]> = {
-  news: ["kiriko", "ashe", "genji", "illari", "sojourn"],
-  tournaments: ["tracer", "reinhardt", "mercy", "mauga", "freja"],
-  teams: ["reinhardt", "tracer", "zarya", "hanzo", "brigitte"],
-  members: ["mercy", "kiriko", "genji", "ashe", "illari"],
+const WIDE_HERO_BANNERS: ReadonlySet<string> = new Set(STAGE_WIDE_BANNERS)
+
+export const SECTION_CAROUSEL: Record<Exclude<Section, "home">, StageWideBanner[]> = {
+  news: ["kiriko", "hudson", "ashe", "genji", "juno", "sojourn", "sombra", "illari", "echo", "widowmaker"],
+  tournaments: ["tracer", "freja", "mauga", "dva", "cassidy", "pharah", "lucio", "doomfist", "junker-queen", "soldier-76"],
+  teams: ["reinhardt", "zarya", "winston", "ramattra", "sigma", "hazard", "hanzo", "brigitte", "ana", "venture"],
+  members: ["mercy", "lifeweaver", "moira", "mei", "kiriko", "dva", "juno", "genji", "tracer", "freja"],
 }
 
-export function heroStageBanner(slug: HeroBanner): string {
+export function heroStageBanner(slug: StageWideBanner | HeroBanner): string {
   return `/assets/ow/banners/${slug}-${WIDE_HERO_BANNERS.has(slug) ? 2400 : 1200}.webp`
 }
 
