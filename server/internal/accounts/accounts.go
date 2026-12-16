@@ -290,12 +290,12 @@ type (
 		DeletionBlockers     []string          `json:"deletion_blockers"`
 	}
 	ProfileChanges struct {
-		Nickname     *string `json:"nickname,omitempty"`
-		IsSJTU       *bool   `json:"is_sjtu,omitempty"`
-		Motto        *string `json:"motto,omitempty"`
-		MainRole     *string `json:"main_role,omitempty"`
-		FlexRoles    *string `json:"flex_roles,omitempty"`
-		ShowRank     *bool   `json:"show_rank,omitempty"`
+		Nickname     *string   `json:"nickname,omitempty"`
+		IsSJTU       *bool     `json:"is_sjtu,omitempty"`
+		Motto        *string   `json:"motto,omitempty"`
+		MainRole     *string   `json:"main_role,omitempty"`
+		FlexRoles    *string   `json:"flex_roles,omitempty"`
+		ShowRank     *bool     `json:"show_rank,omitempty"`
 		ShowContacts *bool     `json:"show_contacts,omitempty"`
 		Namecard     *string   `json:"namecard,omitempty"`
 		Heroes       *[]string `json:"heroes,omitempty"`
