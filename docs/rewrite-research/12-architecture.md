@@ -152,21 +152,21 @@ C 没有理由选：它保留了现在最复杂、出事最多的那一块，还
 
 | 部分 | 选型 | 许可证 | 理由 / 替代 |
 |---|---|---|---|
-| 后端语言 | Go（测试机锁 1.26.8，223 起随安全更新走 1.26.x；本机是 brew 的更新版） | BSD | 用户指定 |
+| 后端语言 | Go（`server/go.mod` 要求 **1.26.12**，311 起；测试机工具链在 `/srv/build/sjtu-ow/go/`） | BSD | 用户指定 |
 | HTTP 路由 | 标准库 `net/http.ServeMux` | BSD | 1.22 起有方法和路径参数，够用；不要 chi |
 | CSRF | 标准库 `http.CrossOriginProtection` + 会话 Cookie `SameSite=Lax` + 写接口只收 JSON/multipart | BSD | 不再有 CSRF 令牌 |
 | SQLite 驱动 | `modernc.org/sqlite` | BSD-3 | 纯 Go，`_txlock=immediate`、`_pragma`、在线备份 API 都有；备选 `ncruces/go-sqlite3`（MIT） |
-| 查询 | `sqlc` 生成静态查询 + 手写少量动态筛选 SQL | MIT | 显式 SQL，杜绝懒加载 N+1；后台列表的组合筛选 sqlc 写不好，手写 |
-| 迁移 | `pressly/goose`（SQL 文件，嵌进二进制） | MIT | sqlc 认它的注释格式 |
+| 查询 | 手写参数化 SQL（未采用 sqlc） | — | 显式 SQL、杜绝懒加载 N+1 的意图保留；**386 实现核对**：`go.mod` 无 sqlc，仓库没有 `sqlc.yaml`、`db/queries/` 或 `store/`，SQL 直接写在领域包的 `*Service` 方法里 |
+| 迁移 | `pressly/goose`（SQL 文件，嵌进二进制） | MIT | SQL 文件在 `server/db/migrations/`（00001–00045），由 `server/db/embed.go` 嵌入 |
 | 密码 | `golang.org/x/crypto/argon2` + 标准库 PBKDF2 | BSD | 认 Django 的两种哈希格式 |
-| 字段加密 | `github.com/fernet/fernet-go` | MIT | 密钥派生和现在一样，密文原样搬 |
+| 字段加密 | 自写 Fernet + Django 签名（`internal/platform/crypto`） | — | **386 实现核对**：`go.mod` 无 fernet-go；同一包还有备份文件加解密和备份用的 S3 SigV4 客户端 |
 | Markdown | `github.com/yuin/goldmark` + 自写扩展 | MIT | 渲染规则逐条移植（5.12） |
 | 图片 | 标准库 `image/*` + `golang.org/x/image`（缩放、WebP 解码）+ `github.com/gen2brain/webp`（WebP 编码） | BSD / BSD / MIT | 全部纯 Go；EXIF 方向自己读（只要一个标签，几十行） |
-| 邮件 | `github.com/wneessen/go-mail` | MIT | 标准库 `net/smtp` 已冻结 |
-| 对象存储 | `github.com/minio/minio-go/v7` | Apache-2.0 | 比 aws-sdk 小 |
+| 邮件 | 自写 SMTP 客户端（`internal/platform/mail`，`net/smtp` + `mime/multipart`） | BSD | **386 实现核对**：`go.mod` 无 go-mail；多部件/编码自己拼，测试用本地 SMTP 验字节 |
+| 对象存储 | 自写 S3 客户端（`internal/platform/crypto`，AWS SigV4） | — | **386 实现核对**：`go.mod` 无 minio-go/aws-sdk；只实现备份上传下载所需的少量请求 |
 | 日志 | 标准库 `log/slog` | BSD | 不记 IP（设计 15.5） |
 | Go 检查 | `go vet`、`staticcheck`、`govulncheck` | BSD/MIT/BSD | **不用 golangci-lint（GPL-3.0）** |
-| Go 变异测试 | 自写守卫变异器（照 `mutate_guards.py`）+ 可选 `gremlins` | — / Apache-2.0 | |
+| Go 变异测试 | 未实现（`server/tools/` 为空目录） | — | **386 实现核对**：Go 侧没有变异器或 gremlins 接入；旧站 `mutate_guards.py` 在 `old` 分支 |
 
 **不要的**：Redis、PostgreSQL、消息队列、GraphQL、ORM。
 
@@ -175,6 +175,8 @@ C 没有理由选：它保留了现在最复杂、出事最多的那一块，还
 ## 5. 后端（Go）
 
 ### 5.1 目录
+
+386 实现核对：下面这棵树是 218 的**规划**，没有按它落地。实际结构是「一个 `cmd` 二进制 + `db` 迁移 + 7 个顶层业务/app 包 + 9 个 `platform` 包」，领域包内不再拆 `service.go`/`api.go`/`api_admin.go`/`letters.go`/`jobs.go`/`import.go`，而是按领域**单文件聚合**（最大 `content/content.go` 3122 行、`accounts/accounts.go` 2950 行）。规划里有、实际没有的：`platform/config`（配置读在 `cmd/sjtuow/main.go`）、`platform/ratelimit`（限流数字在 `platform/api/api.go`）、`platform/letters` 与 `platform/outbox`（信件和待发信在 `platform/mail`）、`platform/djsign`（Django 签名在 `platform/crypto`）、`platform/images`（在 `platform/media`）、`platform/storage`（在 `platform/crypto`）、`platform/audit`（审计在 `backoffice`）、`store/`、`testdata/`（测试数据在各包内，签名黄金样例在 `platform/crypto/testdata/`），以及 `media/`、`comments/`、`members/`、`scrims/`、`notify/`、`moderation/`、`search/`、`sitecfg/`、`ops/`、`legacy/` 这些领域包（相应功能并在 `content`、`tournaments`、`backoffice` 里）。子命令实际为 `migrate`、`serve`、`worker`、`apigen`、`verify-email`、`backup`、`restore`、`admin-key`、`bootstrap`、`reconcile`、`seed`、`session`；规划里的 `import`、`createsuperuser`、`rulecheck` 在当前 `main` 的 `cmd/sjtuow/main.go` 子命令表里不存在（15 节 245/246 记录了历史上用过 `sjtuow import` 做存量迁移，本轮未追查该命令的移除经过，只记录当前代码事实）。完整包地图见 5.17。
 
 ```
 server/
@@ -225,6 +227,7 @@ HTTP（api.go：解析参数、调服务、包结果）
 - 处理函数不写 SQL、不判断业务条件；服务函数不碰 `http.Request`。
 - 服务函数第一个参数是 `*app.Ctx`（携带当前用户、时钟、待发信批次、请求编号），后台、前台、worker、导入器调同一个函数。
 - 注册表上声明的门是第一道；服务函数里对「这条记录是不是你的」「这个状态能不能做」再判一次（例如队长身份、评论所属文章是否公开——对应 03-1）。
+- 386 实现核对：职责分层保留，但没有独立的 `api.go`/`service.go`/`store/` 文件。领域包导出一个 `Service`，注册表路由、`cap`/`pagesCap` 等本地门函数、处理函数和带 SQL 的服务方法都在同一个文件里；读写走 `platform/db` 的 `DBTX`/`Tx`，没有 sqlc 生成的 store。
 
 ### 5.3 接口注册表
 
@@ -245,6 +248,7 @@ func (m *Module) Routes(r *api.Registry) {
 - 路径参数 `{id}` 统一按 `[0-9]{1,18}` 解析，不合格就 404（照搬 `<id:pk>` 和 `as_id()`）。
 - JSON 解析严格：未知字段报 400，单个请求体 1 MB 上限。
 - 由注册表生成：① 路由；② `web/packages/api/src/gen/`（类型和调用函数）；③ 后台导航 `nav.ts`；④ 守门矩阵测试；⑤ 乱填测试；⑥ 限流数字和设计附录 C 的对照测试；⑦ 查询预算测试。CI 重新生成一遍，`git diff --exit-code`（和 `makemigrations --check` 一个意思）。
+- 386 实现核对：机制一致，覆盖面与上面不同。当前 `main` 注册了 129 条 `api.Get/Post/Patch/Delete` 路由（`accounts/accounts.go` 46、`content/content.go` 28、`tournaments/tournaments.go` 19、`backoffice/backoffice.go` 17、`accounts/teams.go` 9、`platform/media/media.go` 7、`apikeys/apikeys.go` 3）加 14 处 `api.Raw`；门的分布是 `api.Member` 31、`api.Public` 21、`api.Superuser` 19、`api.Cap` 及本地能力门（`cap`、`pagesCap`、`adminEnter`、`catsCap`）57、`api.Feature` 1（`tournaments` 的报名路由经变量 `reg` 使用）、`api.Verified` 0、`api.Limit` 15、`api.NoLimit` 50。`Verified` 作为 Gate 有定义但没有路由实际使用；`Token` 不是注册表门，签名地址（日历、退订）在各自路由里直接校验。`apigen` 实际产出 `web/packages/api/src/gen/{index.ts,nav.ts,specs.ts}` 和 `docs/api-reference.md`，CI 只对 `gen/` 做 `git diff --exit-code`。**没有生成的守门矩阵/乱填/限流对照测试**：现有的只是 `platform/api/api_test.go` 里用合成路由验证门绑定、跨站拒绝、未知字段 400、幂等只调一次处理函数的机制测试。`api.Budget` 有定义但全仓 0 处调用，`db.Counter` 没有平台外的调用方，没有查询预算测试。`docs/api-reference.md` 是生成物、头部仍按原规格宣称「关键列表接口显式声明 `api.Budget(n)` 查询上限」，与现状不符；修正需要改 `cmd/sjtuow/main.go` 里 apigen 的文案后由 Go 工具链重新生成，留待后续后端轮次。
 
 ### 5.4 接口约定
 
@@ -309,6 +313,7 @@ Idempotency-Key: <每次保存尝试一个，重试沿用>
 - **大小写不敏感的唯一**（邮箱、battletag、活跃队名、分组名）：存一列规范化后的值（Go 里 `strings.ToLower` + Unicode 规范化）建唯一索引，比现在只折叠 ASCII 的 `Lower()` 更严（顺带修 10-6）。
 - 表用 SQLite 的 `STRICT` 模式；Django 模型里的 Check 约束、条件唯一约束全部照搬成 SQL。
 - 测试里给 `database/sql` 包一层计数，供查询预算测试用。
+- 386 实现核对：两池、`flock`、`BEGIN IMMEDIATE`、`db.WriteTx`（写入口为 `platform/db` 的 `Tx`）、看门狗（`DefaultDev` 1 秒失败、`DefaultProd` 0 失败/200ms 警告）、`jobs`/`outbox` 同事务入队在 `platform/db` 与 `platform/jobs`/`platform/mail` 里都有实现。没有 sqlc 生成的 store；计数类型 `db.Counter` 存在但没有调用方，也**没有查询预算测试**。`WriteTx` 的跨容器 `flock` 有效性在本轮只确认代码使用文件锁，未在本地重跑多容器压测。
 
 ### 5.7 认证与会话
 
@@ -351,7 +356,7 @@ Idempotency-Key: <每次保存尝试一个，重试沿用>
 
 - **角色**（存库）：内容编辑、赛事管理员、内战管理员、认证作者；超级管理员是用户上的一个标志。
 - **派生角色**（不存库，现算）：交大用户 / 校外用户（看 `is_sjtu`）、投稿者（启用 + 邮箱已验证）。**不再有「每次保存同步进组」的信号**，10-1 那种「关掉投稿权限就无限递归」从结构上消失；04-4「改 is_sjtu 后组被改回」也一样。
-- **能力**（代码里的枚举）：`admin.enter`、`content.publish_own`、`content.edit_any`、`content.edit_author`、`content.categories`、`content.site_pages`、`images.contribute`、`images.manage`、`tournaments.manage`、`scrims.manage`、`contacts.view`、`comments.moderate`、`moderation.review`、`members.groups`、`activity.view`……；**角色 → 能力**的对照表写在代码里（`internal/accounts/roles.go`），照设计第 4 章的权限矩阵逐格搬，测试拿它和设计里的矩阵逐格对。超管拥有全部能力。
+- **能力**（代码里的枚举）：`admin.enter`、`content.publish_own`、`content.edit_any`、`content.edit_author`、`content.categories`、`content.site_pages`、`images.contribute`、`images.manage`、`tournaments.manage`、`scrims.manage`、`contacts.view`、`comments.moderate`、`moderation.review`、`members.groups`、`activity.view`……；**角色 → 能力**的对照表写在代码里（`internal/accounts/accounts.go`；386 实现核对：没有 `roles.go`，角色能力表在 `accounts.go`），照设计第 4 章的权限矩阵逐格搬，测试拿它和设计里的矩阵逐格对。超管拥有全部能力。
 - **`can_use(user, feature)`** 判定顺序照旧（规则 11）：未登录/停用 → 拒；单人规则优先；所在角色（含派生角色）任一有限制 → 拒；默认允许。能投稿 = 投稿者 ∧ `can_use(article_submit)`；能进后台 = 有任一管理角色 ∨ 能投稿。
 - 「角色和功能限制」后台页照旧可以改：谁有哪个角色、哪个角色禁用哪项功能、单人规则。**不再提供细到权限位的编辑**（那是 `/wagtail/groups/` 的事，新站没有 `/wagtail/`）。
 
@@ -359,7 +364,7 @@ Idempotency-Key: <每次保存尝试一个，重试沿用>
 
 - `rate_counters(key, bucket, count)` 表，整分钟（或整小时、整天）一个桶，`INSERT … ON CONFLICT DO UPDATE SET count = count + 1 RETURNING count` 原子计数；worker 每天删过期的桶。时间片按窗口取（UTC，固定窗口）：<1 分钟按秒片（如 10 秒片），≤1 分钟按整分钟，不满 24 小时按整小时，≥24 小时按整天。不能把「≤1 小时」划进分钟片，否则表里「每小时 5 次」会变成每分钟 5 次（224 轮）；秒片用 `Truncate(window)` 保证例如 10 秒窗口（242 轮）不会被扩大为 1 分钟。
 - 访客 IP 只认可信代理（Caddy、ssr 所在的 Docker 网段）传来的 `X-Real-IP`；IPv6 取 /64。
-- 所有数字集中在 `internal/platform/ratelimit/limits.go` 一张表，和设计附录 C、规则 6、214–223 对照，测试钉住（包括现在没钉住的 allauth 那组，16 号低条目）。
+- 所有数字集中在 `internal/platform/ratelimit/limits.go` 一张表，和设计附录 C、规则 6、214–223 对照，测试钉住（包括现在没钉住的 allauth 那组，16 号低条目）。386 实现核对：没有 `platform/ratelimit` 包，数字集中在 `internal/platform/api/api.go` 顶部的 `RLAuthSignup` 等 `LimitDecl` 常量，计数器实现也在 `platform/api/api.go`。
 - 默认规矩：**每个写接口都要声明限流**，没声明的注册时报错；确实不需要的写 `api.NoLimit("理由")`。
 
 ### 5.10 任务队列与 worker
@@ -398,12 +403,12 @@ CREATE TABLE jobs (
 ### 5.11 邮件、待发信、退订
 
 - **信的结构**照 `core/letters.py`：`Letter{Greeting, Notice, Lead, Facts, Code, Items, Paragraphs, Action, Note, Reason, Unsubscribe}`，`html/template` 和 `text/template` 各一套，**信纸 HTML 逐字照搬 `templates/email/layout.html`**；头图两张 PNG 用 `go:embed` 嵌进二进制，`cid:` 引用（照旧）。
-- 34 种信每种一个构造函数，放在各领域的 `letters.go`；样张页数据也在那里，后台「邮件样张」页用 iframe 显示 Go 渲染的 HTML（邮件预览那套 CSP）。验收：同样的假数据，新旧两边渲染的 HTML 规范化后一致。
+- 34 种信每种一个构造函数，放在各领域的 `letters.go`；样张页数据也在那里，后台「邮件样张」页用 iframe 显示 Go 渲染的 HTML（邮件预览那套 CSP）。验收：同样的假数据，新旧两边渲染的 HTML 规范化后一致。386 实现核对：没有各领域的 `letters.go`，信件模板（`letter.tmpl`、`art/`）和构造/发送都在 `internal/platform/mail/mail.go`；是否恰为 34 种本轮未逐一清点。
 - 发送：SMTP 配置在全站设置里（密码 Fernet 加密），20 秒超时，主题前缀统一加一次（照旧）。`EMAIL_ALLOWLIST` 测试环境白名单照旧。
 - SMTP 原始字节的顶层 `Content-Type` 是真实消息头中的 `multipart/alternative`，正文分别为纯文本和带 HTML/两张 CID 图片的 `multipart/related`，不能把该头写在空行后的正文里。收件端标准 MIME 解析器验六位码（保留前导零）、中文、HTML 和 PNG 原字节；真实账号旅程从临时本地 SMTP 收到的合法邮件读取码，不从数据库或 worker 任务反取明文。
 - **待发信（设计 10.5）**：登录用户的每个写请求，框架在 `app.Ctx` 里放一个批次；服务层 `outbox.Send(tx, letter, recipients)` 有批次就冻结进 `held_letters`（同批次同内容合并收件人），没有（worker、命令）就直接入队。响应带 `letters: {batch, count}`，前端跳确认页；确认用条件更新一次性认领（防双击）。7 天过期、30 天清理、操作人注销时批次由系统代发（照旧）。
 - **退订**：只有群发的活动通知带退订链接和 `List-Unsubscribe` / `List-Unsubscribe-Post`（RFC 8058）头。
-- **Django 签名兼容**（第 1 节第 1 条）：`internal/platform/djsign` 实现 Django 的 `Signer.sign_object` / `unsign_object` 和 `signing.dumps` / `loads`（HMAC-SHA256，密钥 = SHA-256(盐 + "signer" + 密钥)，URL 安全 base64，带压缩标记的也认）。用 Python 生成一批真值写进 `testdata/` 当黄金用例。**新签发的地址也用同一算法、同一密钥**，这样只有一种格式。环境变量叫 `SIGNING_KEY`，值就是现在的 `DJANGO_SECRET_KEY`。
+- **Django 签名兼容**（第 1 节第 1 条）：`internal/platform/djsign`（386 实现核对：没有这个包，实际在 `internal/platform/crypto/crypto.go`，黄金样例在 `platform/crypto/testdata/djsign_golden.json`）实现 Django 的 `Signer.sign_object` / `unsign_object` 和 `signing.dumps` / `loads`（HMAC-SHA256，密钥 = SHA-256(盐 + "signer" + 密钥)，URL 安全 base64，带压缩标记的也认）。用 Python 生成一批真值写进 `testdata/` 当黄金用例。**新签发的地址也用同一算法、同一密钥**，这样只有一种格式。环境变量叫 `SIGNING_KEY`，值就是现在的 `DJANGO_SECRET_KEY`。
 
 ### 5.12 内容：页面、修订、定时发布、Markdown
 
@@ -471,6 +476,7 @@ CREATE TABLE jobs (
 - **默认封面**「同一个对象永远同一张」的公式和排序照搬（`core/covers.py`），否则割接后全站封面会换一遍。
 - **删除**：先查所有引用（头像、队标、封面、横幅、全站设置、正文里的地址），有引用就拒绝并列出在哪；删除时连缩略图目录一起删。
 - 旧的 `/media/images/*` 缩略图文件原样留着（正文里写死了这些地址），旧的 `/media/original_images/*` 搬进 data 卷、不再公开。
+- 386 实现核对：上传管线、缩略图规格、集合、默认封面公式都在 `internal/platform/media/media.go`（没有 `platform/images` 包）。
 
 ### 5.14 搜索
 
@@ -507,9 +513,72 @@ CREATE TABLE jobs (
 | `DATA_DIR`、`MEDIA_DIR`、`ASSETS_DIR` | 卷的位置 |
 | `TRUSTED_PROXIES` | 可信代理网段（Docker 网段；反代链路的 `100.96.0.0/12` 由 Caddy 处理，照旧） |
 | `EMAIL_ALLOWLIST`、`TEST_ENVIRONMENT` | 语义照旧 |
-| `API_INTERNAL_URL` | 只给 ssr：`http://api:8080` |
+| `API_INTERNAL_URL` | 只给 ssr：`http://api:8080`。386 实现核对：SSR 实际读 `API_BASE`，`deploy/docker-compose.new.yml` 给 `web` 服务设的是 `API_BASE=http://server:8080`（`web/apps/site/server.ts` 默认 `http://127.0.0.1:8080`）；Go 的 `cmd/sjtuow/main.go` 读入 `API_INTERNAL_URL` 但当前没有使用处，Compose 里的服务名也是 `server`/`web` 而非本文的 `api`/`ssr` |
 
 **缺必填项拒绝启动；镜像里不带任何默认密钥**（14-1）。`.env.example` 和代码里的必填表由测试对照，防止过时（14-6）。
+
+### 5.17 实现现状与未实现项（386 轮核对）
+
+本节是 2026-12-17（386 轮）逐包阅读 `server/`、`deploy/`、`scripts/check.sh` 与 `.github/workflows/ci.yml` 后得到的现状地图，**只核对结构、选型、注册表、数据库访问、测试入口和部署命名**，不保证逐条复述所有业务规则；业务规则以代码、05/08 号文档和 `docs/api-reference.md` 为准。
+
+**实际包地图**
+
+```
+server/
+├── go.mod / go.sum          go 1.26.12
+├── cmd/sjtuow/              main.go（配置、子命令分发）、main_test.go
+│                            子命令：migrate serve worker apigen verify-email backup restore
+│                                    admin-key bootstrap reconcile seed session
+├── db/
+│   ├── embed.go             嵌入迁移
+│   └── migrations/          00001_baseline.sql … 00045_user_heroes.sql（45 个 goose SQL）
+└── internal/
+    ├── app/                 Ctx、Viewer、Cap/Feature 枚举、待发信批次、请求上下文
+    ├── platform/
+    │   ├── api/             通用注册表（Get/Post/Patch/Delete/Raw）、门、限流、响应管道、
+    │   │                    CrossOriginProtection、RL* 限流常量；api_test.go
+    │   ├── auth/            密码哈希（Django 兼容）、会话、Cookie、验证码
+    │   ├── clock/           可注入时钟
+    │   ├── crypto/          Fernet、备份加解密、Django 签名（SignObject/Dumps）、S3 SigV4
+    │   ├── db/              读写连接池、flock+WriteTx、看门狗、Counter
+    │   ├── jobs/            任务表、三条车道 worker
+    │   ├── mail/            信件模板、SMTP 客户端、待发信批次、退订
+    │   ├── markdown/        goldmark 渲染器
+    │   └── media/           上传管线、缩略图、集合、封面
+    ├── accounts/            账号、会话、OIDC 社交登录、角色能力、游戏账号、联系方式、入队申请（accounts.go + teams.go）
+    ├── content/             页面/文章/修订/评论/搜索/公告/首页/字体/审核（content.go）
+    ├── tournaments/         赛事、报名、内战、日历地址（tournaments.go）
+    ├── backoffice/          后台导航、待办、审计、备份、站内广播、信件批次（backoffice.go）
+    ├── apikeys/             个人 API 密钥、管理密钥文件解析
+    └── mcp/                 /api/mcp（91 个工具，api.Raw 挂载）
+```
+
+领域包之间没有 `service.go`/`api.go` 等固定拆分；测试是各包 `*_test.go`（共 61 个 `Test*` 函数；Go 非测试代码约 1.7 万行，测试约 0.4 万行）。
+
+**规格未描述、代码里已存在的部分**
+
+| 子系统 | 位置 | 引入依据 |
+|---|---|---|
+| OIDC / 社交登录 | `internal/accounts/accounts.go`（`coreos/go-oidc/v3`） | 309 轮 social-login |
+| 个人 API 密钥、管理密钥文件 | `internal/apikeys`、`sjtuow admin-key` | `00040_api_keys` 等迁移；操作说明见 `docs/operations.md` |
+| MCP 接口 `/api/mcp` | `internal/mcp` | 91 个工具；公开 Skill 在 `skills/sjtu-ow-mcp/SKILL.md` |
+| 迁移 00040–00045 | `00040_api_keys`、`00041_blizzard_category`、`00042_squads`、`00043_squad_member_ranks`、`00044_squad_kind`、`00045_user_heroes` | 割接后的新功能；STATUS 当前 schema 45 |
+
+**规格声明但未实现（或未按声明实现）**
+
+| 项 | 规格位置 | 现状 |
+|---|---|---|
+| sqlc 与 `db/queries/`、`store/` | 4、5.1、5.6 | 未采用；手写参数化 SQL |
+| fernet-go / go-mail / minio-go | 4 | 未引入；自写于 `platform/crypto`、`platform/mail` |
+| `api.Budget(n)` 与查询预算测试、`db.Counter` 计数 | 5.3、5.6、9 | `api.Budget` 0 处调用；`db.Counter` 无调用方；无查询预算测试；`docs/api-reference.md` 头部文案仍宣称有 |
+| 生成的守门矩阵 / 乱填 / 限流对照测试 | 5.3、9 | 只有合成路由机制测试（`platform/api/api_test.go`）；`Verified` 门定义存在但无路由使用，`Feature` 仅 1 条报名路由使用 |
+| `sjtuow rulecheck`、`server/tools/mutate` | 4、9 | 子命令不存在；`server/tools/` 为空；`deploy/rehearse.sh` 第 55 步仍调用 `sjtuow rulecheck --repo`，与二进制不符 |
+| CI 镜像构建任务、迁移检查 | 9 | CI 只有 `go` 与 `web` 两个任务 |
+| 子命令 `import`、`createsuperuser`、`rulecheck` | 5.1 | 当前子命令表里没有（`bootstrap`、`seed` 代替了初始化/演示数据用途） |
+| `API_INTERNAL_URL` 给 ssr | 5.16 | SSR 读 `API_BASE`（Compose 里是 `http://server:8080`）；Go 读 `API_INTERNAL_URL` 但未使用 |
+| Compose 服务名 `api`/`ssr`、镜像名 `sjtu-ow-server`/`sjtu-ow-ssr` | 3.2、10 | 实际 `deploy/docker-compose.new.yml` 服务名是 `server`/`worker`/`web`/`proxy`，Web 镜像为 `sjtu-ow-next-web` |
+
+**未核对的项**：本轮没有 Go 工具链（本机没有 `go` 命令），因此未重新运行 `go test`、`apigen` 或 `scripts/check.sh`，也没有重跑跨容器 `flock` 压测；上述结论来自静态阅读与文本计数（命令与输出记在 `handoff/rounds/386-architecture-doc-sync/report.md`）。生成物 `web/packages/api/src/gen/`、`docs/api-reference.md` 未手改。
 
 ---
 
@@ -592,6 +661,8 @@ CREATE TABLE jobs (
 | 变异 | 自写 `tools/mutate`（Go AST：找「条件 → 返回错误」的守卫，把条件换成 false）+ 可选 gremlins | 硬规则 7 照旧；先跑基线全绿再变异（083 的坑） |
 
 CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、test、apigen/sqlc 生成物无差异、迁移检查）、镜像构建一个任务。**Action 按 SHA 固定、`permissions: contents: read`、下载的东西核对 sha256**（14-7）。
+
+386 实现核对：上表的「注册表守卫（自动生成）」「契约覆盖 `sjtuow rulecheck`」「变异 `tools/mutate`」在 `main` 上都不存在：`server/tools/` 是空目录，全仓没有 `rulecheck` 实现（但 `deploy/rehearse.sh` 第 55 步仍调用 `sjtuow rulecheck --repo`，与当前二进制子命令表不符），注册表相关的只有 `platform/api/api_test.go` 的合成路由机制测试；查询预算测试不存在。实际 CI 只有两个任务：`go`（gofmt、go vet、staticcheck、govulncheck、`go test ./...`、重新 `apigen` 后检查 `web/packages/api/src/gen/` 无差异）和 `web`（Node 24、pnpm 11.20.0、`pnpm install --frozen-lockfile`、`pnpm test`）；没有镜像构建任务（镜像由构建机按发布轮次单独构建，见 384/385 报告），也没有迁移检查步骤。本地脚本 `scripts/check.sh` 与这两个任务对应，同样不含 sqlc 或 rulecheck。
 
 ---
 
@@ -724,3 +795,4 @@ CI（GitHub Actions）：Go 一个任务（vet、staticcheck、govulncheck、tes
 | 2026-10-09（244） | 5.7 流程表更新「改密码」与「退出」接口规格：POST /api/auth/change-password（Member 门，5/分/人限流，删其他会话）与 POST /api/auth/logout（Member 门，删除会话，清除 Cookie） | M3 第六轮：R006、5.4、5.7、5.9 |
 | 2026-10-09（245） | M3 账号域收尾：完成 R001–R042 规则、重新认证、改邮箱、个人资料/段位/联系方式、注销/停用/启用、导出、后台用户管理与角色能力控制、存量 Django 数据导入（sjtuow import）与直接邮箱验证（sjtuow verify-email） | M3 里程碑全量达成，R001–R042 逐条验证通过 |
 | 2026-10-09（246） | M4 内容、媒体、评论、搜索与存量导入全量完成：建立 14 张表迁移、goldmark CommonMark/外链渲染管线、WebP 缩略图图片管线、自动保存 v2/草稿覆盖与单调递增版本、权限定时发布下架、评论一层扁平化软删除墓碑置顶隐藏、大小写折叠搜索、存量 Wagtail 迁移（sjtuow import） | M4 里程碑全量达成，R043–R082、R171–R183、R233 逐条验证通过 |
+| 2026-12-17（386） | 按现状更正 4 节选型表与 5.1/5.2/5.3/5.6/5.8/5.9/5.11/5.13/5.16/9 节的包路径、依赖与覆盖面（sqlc、fernet-go/go-mail/minio-go、查询预算、生成测试、rulecheck、变异器、CI 任务、`API_BASE` 等），新增 5.17 实现现状与未实现项汇总 | 用户要求按现状改文档；逐包阅读 `server/`、`deploy/docker-compose.new.yml`、`scripts/check.sh`、`.github/workflows/ci.yml`，命令与计数见 386 轮 report；未改代码、未重生成生成物 |

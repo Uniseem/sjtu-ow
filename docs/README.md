@@ -25,7 +25,7 @@
 |---|---|
 | 现行站行为 | [design.md](design.md)相关章节，是现行站主设计；后台由 [admin.md](admin.md)补充 |
 | 新栈目标和设计变化 | [design-next.md](design-next.md)是新栈 v8.0 草案，割接前不替换现行站设计；变化先写草案，割接合并照其第 8 节 |
-| 新栈实现 | [12-architecture.md](rewrite-research/12-architecture.md)相关模块：描述怎么做；与早期 00 计划冲突时以 12 为准 |
+| 新栈实现 | [12-architecture.md](rewrite-research/12-architecture.md)相关模块：描述怎么做；与早期 00 计划冲突时以 12 为准。各节内带「NNN 实现核对」的段落记录规格与当时实现的差异；当前包结构、已存在但规格未写的子系统、已声明未实现项汇总见 5.17（386 核对） |
 | 业务等价与 API 契约 | [05-business-rules.md](rewrite-research/05-business-rules.md)、[08-contracts.md](rewrite-research/08-contracts.md)；实际接口查看自动生成的 [api-reference.md](api-reference.md) |
 | 割接或回滚 | [cutover.md](cutover.md)，先读第 5 节的回滚教训，再读操作章节和运维文档 |
 | 独立复核 | [REVIEW-GUIDE](../handoff/REVIEW-GUIDE.md)，技术陷阱按任务搜 pitfalls |
@@ -36,7 +36,7 @@
 
 ## 仓库代码地图
 
-新栈：`server/` 是 Go 服务、迁移和命令；`web/` 是 Vue 工作区、SSR、UI/shared/styles；`e2e/` 是真 Caddy 验收；`static/img/` 是新栈仍在用的图片资产。目录归属以 OWNERSHIP 为准。
+新栈：`server/` 是 Go 服务、迁移和命令（实际包地图见 12 号 5.1/5.17）；`web/` 是 Vue 工作区、SSR、UI/shared/styles；`e2e/` 是真 Caddy 验收；`static/img/` 是新栈仍在用的图片资产。目录归属以 OWNERSHIP 为准。
 
 下面是 Django 旧站的模块索引（代码自 343 起在 `old` 分支），不授予修改或删除权限。
 
