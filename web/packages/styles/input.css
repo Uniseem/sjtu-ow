@@ -631,6 +631,12 @@
   html {
     scroll-behavior: smooth;
   }
+
+  /* 380: When custom damped wheel scrolling drives window.scrollTo({ behavior: "instant" }),
+     disable CSS scroll-behavior: smooth on <html> so browsers never double-interpolate frames. */
+  html.ow-smooth-wheel {
+    scroll-behavior: auto;
+  }
 }
 
 ::view-transition-old(root),

@@ -313,4 +313,11 @@ M11 那一轮照这张表做，做完一项打一个勾：
 
 1. **移除公网下发 8 MB 中文 TTF，仅保留轻量英文/数字原版 HarmonyOS Sans**：`web/packages/styles/input.css` 与 `web/packages/styles/error.css` 中 7 个 `HarmonyOS Sans SC` `@font-face` 改为仅声明 `local(...)`（本机已装鸿蒙字体时零流量命中，未装时即时回退系统原生黑体 `PingFang SC` / `Microsoft YaHei` / `Noto Sans SC`），英文与数字仍保留未修改的 `HarmonyOS_Sans_*.ttf`（每字重 ~153 KB），首屏字体传输量由 ~23 MB 骤降至 ~300 KB。
 2. **首屏背景视频延后至水合后挂载与错峰预热**：`CHeroVideoCarousel.vue` 在 SSR 阶段仅输出 `85 KB` 的 `hero-01.webp` 封面图；待客户端水合（`onMounted`）完成后再挂载并播放 `hero-01.mp4`，且延迟 `3.5s` 再预热下一段备用视频，避免视频流抢占首屏 JS/CSS 带宽。
-3. **移除启动期批量预拉全站子页 JS**：移除 `entry-client.ts` 启动期 `requestIdleCallback` 一次性预拉五大主栏目路由 chunk 的逻辑，保留既有的悬停/聚焦/触控块预热与按下预取。
+3. **移除启动期批量预拉全站子页 JS**：移除 `entry-client.ts` 启动期 `requestIdleCallback` 一次性预拉五大主栏目路由 chunk 的逻辑，保留既有的悬停/聚焦/触控块预热与按下预取；`CHeroVideoCarousel.vue` 同步保持第二段备用视频 `slotBSrc` 在 `3.5s` 预热前为空（`undefined`），确保首屏加载零额外视频带宽争抢。
+
+## 沉重缓动滚轮体验（380）
+
+2026-12-16 用户反馈原生鼠标滚轮滚动手感过于轻快，不符合站点整体的沉重缓动气质。参考业界 Lenis 指数衰减模型并保持零新增三方依赖，在 `web/apps/site/src/smooth-scroll.ts` 实现帧率无关的指数阻尼滚轮引擎：
+
+1. **物理阻尼与设备区分**：采用帧率无关公式 `current + (target - current) * (1 - exp(-lambda * dt))`（60Hz 与 120Hz 屏幕上阻尼曲线完全一致），对离散鼠标滚轮给予沉重惯性参数（`WHEEL_LAMBDA = 3.6`，`WHEEL_MULTIPLIER = 0.90`，单次上限 `260px`；首帧仅推进约 `6%`，约 `0.85s–1.0s` 稳重滑停），对触控板高频细步流给予兼顾跟手与稳重的参数（`TRACKPAD_LAMBDA = 7.5`，`TRACKPAD_MULTIPLIER = 0.94`）。
+2. **原生兼容性与安全退避**：通过 `window.scrollTo({ top, behavior: "instant" })` 直接驱动原生滚动（并在激活态给 `<html>` 加上 `.ow-smooth-wheel` 临时关闭 CSS `scroll-behavior: smooth` 避免双层缓动打架），完全保留 `position: sticky`、`.c-curtain` 视差渐变与页头 `--head-scroll`；自动放行 `Ctrl/Meta` 缩放、横向滚动与仍可滚动的内嵌容器，阻止打开模态框时的背景穿透滚动；监听外源 `scroll` 偏差（拖动滚动条、`PgDn`/`Space`、`Ctrl+F`、路由切换）即时让位同步；完整响应 `prefers-reduced-motion: reduce`；并将站内 `#anchor` 跳转与「回到顶部」按钮统一接入同一重质缓动引擎。

@@ -20,11 +20,13 @@ const currentIndex = ref(0)
 const firstPoster = computed(() => props.videos[0]?.poster ?? "")
 const slotASrc = ref(props.videos[0]?.src ?? "")
 const slotAPoster = ref(props.videos[0]?.poster ?? "")
-const slotBSrc = ref(props.videos[1]?.src ?? props.videos[0]?.src ?? "")
-const slotBPoster = ref(props.videos[1]?.poster ?? props.videos[0]?.poster ?? "")
+// 380: Keep standby slot B empty on mount until preloadStandby() runs (~3.5s after hydration)
+// so the second video clip never steals initial load bandwidth.
+const slotBSrc = ref("")
+const slotBPoster = ref("")
 
 let slotIndexA = 0
-let slotIndexB = props.videos.length > 1 ? 1 : 0
+let slotIndexB = -1
 let pausedByVisibility = false
 let pausedByScroll = false
 let reducedMotion = false
@@ -323,8 +325,8 @@ onBeforeUnmount(() => {
       ref="videoB"
       class="c-hero-video__layer"
       :class="{ 'is-active': activeSlot === 'b' }"
-      :src="slotBSrc"
-      :poster="slotBPoster"
+      :src="slotBSrc || undefined"
+      :poster="slotBPoster || undefined"
       muted
       playsinline
       preload="metadata"

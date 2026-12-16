@@ -9,6 +9,7 @@ import { flat, statusOf, type PageData } from "./router"
 import { toast } from "./toasts"
 import { VIEWER, type Viewer } from "./viewer"
 import { installDropdowns } from "./dropdowns"
+import { ANCHOR_LAMBDA, installSmoothScroll } from "./smooth-scroll"
 import { PageRedirect, safeNext } from "@sjtu-ow/shared/navigation"
 import { permitProgrammaticLeave } from "@sjtu-ow/shared/leave"
 
@@ -187,14 +188,31 @@ function onInternalLinkClick(event: MouseEvent): void {
     return
   }
   if (url.origin !== location.origin || /^\/(?:api|admin|accounts\/logout)(?:\/|$)/.test(url.pathname)) return
-  // Keep in-page #anchor jumps native so sticky TOC and skip-to-main work unchanged.
-  if (url.pathname === location.pathname && url.search === location.search && url.hash) return
+  // Keep in-page #anchor jumps smooth via our weighted damped scroll engine when installed.
+  if (url.pathname === location.pathname && url.search === location.search && url.hash) {
+    const id = decodeURIComponent(url.hash.slice(1))
+    const target = id ? document.getElementById(id) : null
+    if (target && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      event.preventDefault()
+      const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 96
+      const destY = target.getBoundingClientRect().top + window.scrollY - margin
+      history.pushState(history.state, "", url.pathname + url.search + url.hash)
+      smoothScroll.scrollTo(destY, { lambda: ANCHOR_LAMBDA })
+    }
+    return
+  }
   const dest = url.pathname + url.search + url.hash
   const resolved = router.resolve(dest)
   if (!resolved.matched.length || authBlocked(resolved)) return
   event.preventDefault()
   void router.push(dest)
 }
+
+const smoothScroll = installSmoothScroll()
+
+router.afterEach(() => {
+  requestAnimationFrame(() => smoothScroll.sync())
+})
 
 router.isReady().then(() => {
   // createSSRApp: this hydrates the server's DOM (main.ts).
