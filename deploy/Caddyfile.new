@@ -178,10 +178,10 @@
 		# 照旧站：图标的老地址跳到固定地址。redir 的第一个参数以 / 开头会被当成匹配条件，
 		# 所以写 `*`（263 smoke 抓到过）。
 		handle /favicon.ico {
-			redir * /static/img/favicon.ico 301
+			redir * /static/img/favicon.ico?v=374 302
 		}
 		handle /apple-touch-icon.png {
-			redir * /static/img/apple-touch-icon.png 301
+			redir * /static/img/apple-touch-icon.png?v=374 302
 		}
 
 		# 新缩略图 /media/r/<编号>/<规格>.webp：文件在就直接给；不在交给 Go 现做

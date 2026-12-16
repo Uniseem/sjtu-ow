@@ -71,6 +71,11 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
   expect(html).not.toContain("游戏图片版权归暴雪娱乐所有")
   expect(html).not.toContain("c-footer__statement")
   expect(html).not.toContain("c-footer__base")
+  const out = await render("/", at(null))
+  if (out.kind !== "page") throw new Error("expected page")
+  expect(out.head).toContain('href="/static/img/favicon.svg?v=374"')
+  expect(out.head).toContain('href="/static/img/favicon.ico?v=374"')
+  expect(out.head).toContain('href="/static/img/apple-touch-icon.png?v=374"')
 })
 
 test("the current nav item follows the start of the path", async () => {

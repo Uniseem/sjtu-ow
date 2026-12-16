@@ -17,9 +17,9 @@ export function createApp(ssr: boolean) {
   const head = ssr ? createServerHead() : createClientHead()
   head.push({
     link: [
-      { rel: "icon", href: "/static/img/favicon.ico", sizes: "48x48" },
-      { rel: "icon", href: "/static/img/favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/static/img/apple-touch-icon.png" },
+      { rel: "icon", href: "/static/img/favicon.ico?v=374", sizes: "48x48" },
+      { rel: "icon", href: "/static/img/favicon.svg?v=374", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/static/img/apple-touch-icon.png?v=374" },
     ],
     meta: [
       { charset: "utf-8" },
