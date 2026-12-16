@@ -74,7 +74,7 @@ description: 通过 MCP 或 API 密钥管理与操作 SJTU-OW（上海交通大�
   - `delete_admin_team_members_id`：移除指定队员条目。
 
 ### 3.4 网站页面、首页置顶与新闻简介（仅管理密钥）
-- 固定页面（关于我们、用户协议、隐私政策）：`get_admin_pages` → `get_admin_pages_id` → `patch_admin_pages_id`（`base_version`）→ `post_admin_pages_id_publish`（新 `base_version`）。
+- 固定页面（关于站点、用户协议、隐私政策）：`get_admin_pages` → `get_admin_pages_id` → `patch_admin_pages_id`（`base_version`）→ `post_admin_pages_id_publish`（新 `base_version`）。
 - 首页置顶：`get_admin_home_pins_draft` → `patch_admin_home_pins_draft` → `post_admin_home_pins_publish`。
 - 新闻栏目介绍：`get_admin_news_intro` → `patch_admin_news_intro` → `post_admin_news_intro_publish`。
 

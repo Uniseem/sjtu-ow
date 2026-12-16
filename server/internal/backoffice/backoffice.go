@@ -363,7 +363,7 @@ func (s *Service) siteSetup(ctx context.Context, q db.DBTX) (SetupOut, error) {
 	add(SetupCheck{Label: "内容编辑", URL: "/admin/users/", Detail: api.If(editors > 0, "已有人负责。", "还没有人在「内容编辑」组。在「成员 → 用户与权限」里给社团干部勾上这个角色（活动管理员同理）。")}, false, editors > 0)
 	ab, hasAbout := pages["about"]
 	aboutDone := hasAbout && strings.TrimSpace(ab.body) != ""
-	add(SetupCheck{Label: "关于我们", URL: api.If(ab.id > 0, fmt.Sprintf("/admin/pages/%d/", ab.id), ""), Detail: api.If(aboutDone, "已填写。", "还是空的。页脚每页都链到它，写几句社团介绍和联系方式。")}, false, aboutDone)
+	add(SetupCheck{Label: "关于站点", URL: api.If(ab.id > 0, fmt.Sprintf("/admin/pages/%d/", ab.id), ""), Detail: api.If(aboutDone, "已填写。", "还是空的。页脚每页都链到它，写几句站点架构与功能说明。")}, false, aboutDone)
 	var missing, picMiss []string
 	for _, it := range []struct{ l, v string }{{"站点简介", desc}, {"QQ 群链接", grp}, {"成立日期", founded}} {
 		if strings.TrimSpace(it.v) == "" {
@@ -793,7 +793,7 @@ var (
 		{Text: "评论：在文章页上直接隐藏、恢复、置顶，也可以到「审核 → 评论」统一看，每行直接点隐藏或置顶。", LinkURL: "/admin/comments/", LinkLabel: "评论"},
 		{Text: "发文章和群发：「内容 → 文章」右上的「写文章」，写完点「发布」。重要的公告发布后，在文章列表这一行的「通知全体成员」里群发给开着活动通知的成员。正文用 Markdown 写，工具栏点「?」看写法，图片拖进来或粘贴就上传。", LinkURL: "/admin/articles/", LinkLabel: "文章"},
 		{Text: "定时上线和下线：编辑页「网址和发布时间」一组里填定时上线（到点自动发布）或定时下线（到点自动撤下），再点「发布」。到点后半分钟内生效。要上线时同时群发，在文章列表这一行的「通知全体成员」里安排好。"},
-		{Text: "首页的置顶文章、资讯栏目的介绍、关于我们和两份协议在「内容 → 网站页面」里改；文章分类在「内容 → 分类」。", LinkURL: "/admin/pages/", LinkLabel: "网站页面"},
+		{Text: "首页的置顶文章、资讯栏目的介绍、关于站点和两份协议在「内容 → 网站页面」里改；文章分类在「内容 → 分类」。", LinkURL: "/admin/pages/", LinkLabel: "网站页面"},
 		{Text: "成员展示上的分组和职务（比如「社团干部 · 社长」）在这里维护。", LinkURL: "/admin/member-groups/", LinkLabel: "成员分组"},
 	}}
 	tournamentsPart = ManualPart{Key: "tournaments", Title: "活动管理员", Steps: []ManualStep{

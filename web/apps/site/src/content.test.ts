@@ -40,7 +40,7 @@ test("an about page: three tabs with the current one marked, title, last update 
   expect(body).toContain("<title>用户协议 · SJTU-OW</title>")
   expect(body).toMatch(/<nav class="c-tabs" aria-label="关于本站">/)
   expect(body).toContain('<a href="/terms/" aria-current="page">用户协议</a>')
-  expect(body).toContain('<a href="/about/">关于我们</a>')
+  expect(body).toContain('<a href="/about/">关于站点</a>')
   expect(body).toContain('<a href="/privacy/">隐私政策</a>')
   expect(body).toContain('<h1 class="c-article__title">用户协议</h1>')
   expect(body).toContain('最后更新 <time class="font-numeric" datetime="2026-10-10T20:15:00+08:00">2026.10.10</time>')
@@ -49,11 +49,12 @@ test("an about page: three tabs with the current one marked, title, last update 
 
 test("the SEO title and description win when the editor set them; no update line without a date", async () => {
   const { body } = await page("/about/", {
-    "/api/page/about": { body: { ...terms, slug: "about", title: "关于我们", seo_title: "关于 SJTU-OW", search_description: "社团介绍", last_published_at: null } },
+    "/api/page/about": { body: { ...terms, slug: "about", title: "关于站点", seo_title: "关于 SJTU-OW", search_description: "社团介绍", last_published_at: null } },
   })
   expect(body).toContain("<title>关于 SJTU-OW · SJTU-OW</title>")
   expect(body).toContain('<meta name="description" content="社团介绍">')
-  expect(body).toContain('<h1 class="c-article__title">关于我们</h1>')
+  expect(body).toContain('<a href="/about/" aria-current="page">关于站点</a>')
+  expect(body).toContain('<h1 class="c-article__title">关于站点</h1>')
   expect(body).not.toContain("最后更新")
 })
 
@@ -62,7 +63,7 @@ test("any other page under the home page is served at /<slug>/, and Go's 404 sta
   expect(found.status).toBe(200)
   expect(found.body).toContain('<h1 class="c-article__title">加入我们</h1>')
   // None of the three tabs is current on another page.
-  expect(found.body).not.toContain('aria-current="page">关于我们')
+  expect(found.body).not.toContain('aria-current="page">关于站点')
   const missing = await page("/no-such-page/", {})
   expect(missing.status).toBe(404)
   expect(missing.asked).toContain("/api/page/no-such-page")

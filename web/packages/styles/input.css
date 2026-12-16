@@ -10341,6 +10341,13 @@ body {
   line-height: var(--lh-20);
 }
 
+.ow-front .c-prose figure img {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background-color: #fcfcfa;
+  box-shadow: 0 4px 18px -10px rgba(15, 23, 42, 0.12);
+}
+
 .ow-front .c-prose figcaption,
 .ow-front .c-prose blockquote footer {
   font-size: var(--fs-12);

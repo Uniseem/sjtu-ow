@@ -540,7 +540,7 @@ var describe = map[string]string{
 	"DELETE /api/admin/categories/{id}": "删除无文章引用的新闻分类。",
 
 	// 网站页面、首页置顶与新闻简介
-	"GET /api/admin/pages":               "列出可编辑的网站页面（关于我们、用户协议、隐私政策等）。",
+	"GET /api/admin/pages":               "列出可编辑的网站页面（关于站点、用户协议、隐私政策等）。",
 	"GET /api/admin/pages/{id}":          "读取单个网站页面的最新草稿与 version。",
 	"PATCH /api/admin/pages/{id}":        "保存网站页面草稿（Markdown 正文、标题、SEO 描述等，需 base_version）。",
 	"POST /api/admin/pages/{id}/publish": "发布网站页面草稿使其上线。body: {base_version}。",

@@ -1,0 +1,564 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://sjtu.ow-shanghaiuniversity.com/about/",
+  "elements": [
+    {
+      "id": "title_101",
+      "type": "text",
+      "x": 362.5,
+      "y": 18,
+      "width": 315,
+      "height": 34,
+      "text": "SJTU-OW 前后端整体架构",
+      "fontSize": 24,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_103",
+      "type": "rectangle",
+      "x": 76,
+      "y": 80,
+      "width": 404,
+      "height": 78,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_104",
+      "type": "text",
+      "x": 86,
+      "y": 90,
+      "width": 384,
+      "height": 58,
+      "text": "浏览器访问端\n前台首屏 SSR HTML 直出 + Vue 3 客户端激活\n写作与密钥后台单页应用 (/admin/)",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_103",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_106",
+      "type": "rectangle",
+      "x": 560,
+      "y": 80,
+      "width": 404,
+      "height": 78,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_107",
+      "type": "text",
+      "x": 570,
+      "y": 90,
+      "width": 384,
+      "height": 58,
+      "text": "AI 助手与自动化客户端\n个人密钥 (owk_*) / 部署机管理密钥\nMCP Streamable HTTP 无状态协议调用",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_106",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_109",
+      "type": "rectangle",
+      "x": 130,
+      "y": 204,
+      "width": 780,
+      "height": 68,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_110",
+      "type": "text",
+      "x": 140,
+      "y": 214,
+      "width": 760,
+      "height": 48,
+      "text": "Caddy 反向代理网关 (proxy)\n静态指纹资源强缓存 · /admin/* SPA 分发 · /api/* 与 /media/* 透传 · 页面路由交由 SSR",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_109",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_111",
+      "type": "arrow",
+      "x": 278,
+      "y": 158,
+      "width": 32,
+      "height": 46,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          32,
+          46
+        ]
+      ],
+      "strokeColor": "#1971c2",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_112",
+      "type": "arrow",
+      "x": 762,
+      "y": 158,
+      "width": 32,
+      "height": 46,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -32,
+          46
+        ]
+      ],
+      "strokeColor": "#6741d9",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "zone_113",
+      "type": "rectangle",
+      "x": 48,
+      "y": 326,
+      "width": 944,
+      "height": 184,
+      "strokeColor": "#495057",
+      "backgroundColor": "#f8f9fa",
+      "fillStyle": "solid",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "box_115",
+      "type": "rectangle",
+      "x": 74,
+      "y": 358,
+      "width": 276,
+      "height": 132,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_116",
+      "type": "text",
+      "x": 84,
+      "y": 368,
+      "width": 256,
+      "height": 112,
+      "text": "前台 Node SSR 服务 (web)\nVue 3 · TypeScript · Tailwind v4\n单请求聚合拉取页面数据\n服务端渲染 HTML 与 SEO 元信息",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_115",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_118",
+      "type": "rectangle",
+      "x": 388,
+      "y": 358,
+      "width": 288,
+      "height": 132,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_119",
+      "type": "text",
+      "x": 398,
+      "y": 368,
+      "width": 268,
+      "height": 112,
+      "text": "Go 1.26 核心服务 (server)\n模块化单体 · REST API · /api/mcp\n会话与密钥鉴权 · 限流 · 审计\nGoldmark + Bluemonday 内容净化",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_118",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_121",
+      "type": "rectangle",
+      "x": 714,
+      "y": 358,
+      "width": 252,
+      "height": 132,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffc9c9",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_122",
+      "type": "text",
+      "x": 724,
+      "y": 368,
+      "width": 232,
+      "height": 112,
+      "text": "后台调度进程 (worker)\n同二进制子命令 · 数据库租约选主\n定时发布 · 邮件异步投递\n一言名言池温热 · 过期会话清理",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_121",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_123",
+      "type": "arrow",
+      "x": 245,
+      "y": 272,
+      "width": 33,
+      "height": 86,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -33,
+          86
+        ]
+      ],
+      "strokeColor": "#2b8a3e",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_124",
+      "type": "arrow",
+      "x": 532,
+      "y": 272,
+      "width": 0,
+      "height": 86,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          86
+        ]
+      ],
+      "strokeColor": "#d9480f",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_125",
+      "type": "arrow",
+      "x": 350,
+      "y": 404,
+      "width": 38,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          38,
+          0
+        ]
+      ],
+      "strokeColor": "#1e1e1e",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_126",
+      "type": "arrow",
+      "x": 388,
+      "y": 450,
+      "width": 38,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -38,
+          0
+        ]
+      ],
+      "strokeColor": "#495057",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "box_128",
+      "type": "rectangle",
+      "x": 74,
+      "y": 586,
+      "width": 276,
+      "height": 94,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#dee2e6",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_129",
+      "type": "text",
+      "x": 84,
+      "y": 596,
+      "width": 256,
+      "height": 74,
+      "text": "本地持久化媒体卷 (/media)\n上传安全解码与像素限额校验\n自动生成多尺寸 WebP 衍生图",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_128",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_131",
+      "type": "rectangle",
+      "x": 388,
+      "y": 586,
+      "width": 288,
+      "height": 94,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_132",
+      "type": "text",
+      "x": 398,
+      "y": 596,
+      "width": 268,
+      "height": 74,
+      "text": "SQLite 数据库 (WAL 模式)\nWriteTx 单写连接串行事务\n多读连接池 + 写代数感知热点缓存",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_131",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_134",
+      "type": "rectangle",
+      "x": 714,
+      "y": 586,
+      "width": 252,
+      "height": 94,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_135",
+      "type": "text",
+      "x": 724,
+      "y": 596,
+      "width": 232,
+      "height": 74,
+      "text": "第三方认证与邮件通道\n微信 / Google / GitHub 登录\nSMTP 验证码与活动通知投递",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_134",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_136",
+      "type": "arrow",
+      "x": 435,
+      "y": 490,
+      "width": 200,
+      "height": 96,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -200,
+          96
+        ]
+      ],
+      "strokeColor": "#495057",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_137",
+      "type": "arrow",
+      "x": 524,
+      "y": 490,
+      "width": 0,
+      "height": 96,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          96
+        ]
+      ],
+      "strokeColor": "#e67700",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_138",
+      "type": "arrow",
+      "x": 784,
+      "y": 490,
+      "width": 162,
+      "height": 96,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -162,
+          96
+        ]
+      ],
+      "strokeColor": "#c92a2a",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_139",
+      "type": "arrow",
+      "x": 636,
+      "y": 490,
+      "width": 156,
+      "height": 96,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          156,
+          96
+        ]
+      ],
+      "strokeColor": "#6741d9",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_140",
+      "type": "arrow",
+      "x": 896,
+      "y": 490,
+      "width": 0,
+      "height": 96,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          96
+        ]
+      ],
+      "strokeColor": "#6741d9",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    }
+  ],
+  "appState": {
+    "gridSize": null,
+    "viewBackgroundColor": "#fcfcfa"
+  },
+  "files": {}
+}

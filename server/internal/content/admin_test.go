@@ -83,7 +83,7 @@ func TestAdminArticlesRevisionsCategoriesSiteDraftsAndPreviews(t *testing.T) {
 	if rec := call(ed.Viewer, http.MethodPatch, "/api/admin/pages/2", `{"base_version":1,"changes":{"title":"新关于","body_md":"草稿关于"}}`); rec.Code != 200 {
 		t.Fatalf("patch plain=%d %s", rec.Code, rec.Body.String())
 	}
-	if sp, _ := getSitePageBySlug(context.Background(), d.ReadPool(), "about"); sp.Title != "关于我们" {
+	if sp, _ := getSitePageBySlug(context.Background(), d.ReadPool(), "about"); sp.Title != "关于站点" {
 		t.Fatalf("live changed prematurely: %+v", sp)
 	}
 	if rec := call(ed.Viewer, http.MethodPost, "/api/admin/pages/2/publish", `{"base_version":2}`); rec.Code != 200 {

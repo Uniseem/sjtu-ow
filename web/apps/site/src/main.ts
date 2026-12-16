@@ -17,9 +17,11 @@ export function createApp(ssr: boolean) {
   const head = ssr ? createServerHead() : createClientHead()
   head.push({
     link: [
-      { rel: "icon", href: "/static/img/favicon.ico?v=374", sizes: "48x48" },
-      { rel: "icon", href: "/static/img/favicon.svg?v=374", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/static/img/apple-touch-icon.png?v=374" },
+      { rel: "icon", href: "/assets/ow/crest-favicon.svg", type: "image/svg+xml", sizes: "any" },
+      { rel: "icon", href: "/assets/ow/crest-icon-64.png", type: "image/png", sizes: "64x64" },
+      { rel: "icon", href: "/assets/ow/crest-icon-32.png", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/assets/ow/crest-favicon.ico", sizes: "48x48" },
+      { rel: "apple-touch-icon", href: "/assets/ow/crest-apple-180.png", sizes: "180x180" },
     ],
     meta: [
       { charset: "utf-8" },

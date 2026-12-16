@@ -293,3 +293,16 @@ M11 那一轮照这张表做，做完一项打一个勾：
 1. **剔除噪声与退役路由**：`/api/mcp` 过滤掉纯前端 UI 辅助接口（后台导航、后台首页待办、Markdown/草稿预览、活动编辑器默认值/复制预览、独立日程槽位）、已退役的角色分配接口（335 起无管理员角色）、部署运维敏感接口（备份设置/对象存储与邮件测试）以及整包账号导出，避免干扰模型选工具。
 2. **全量工具说明与防泄露**：每个暴露给 MCP 的工具都具备明确的中文用途与关键参数说明，不再把内部限流注释（如「后台，有能力的门」）拼进描述；单测强制校验全量工具均已编写说明。
 3. **按身份分流引导与传图上限**：`initialize.instructions` 按个人密钥与管理密钥分别给出对应操作指引；`/api/mcp` 请求体上限放宽至 `24 MiB` 以兼容 `post_admin_images_upload` / `post_me_avatar` 的 base64 传图（各底层接口仍保留自身体积上限）。
+
+## 「关于站点」重构与全站校徽图标防缓存穿透（376）
+
+2026-12-16 用户给出 `# 关于站点` 的三节正文结构（`## 前后端架构`、`## 网络配备`、`## 站点功能`）并要求在前两节各配一张 Excalidraw 架构图、第三节采用陈述性语气（同时保留前轮迁入的 HarmonyOS Sans 字体说明），并反馈浏览器标签页图标仍显示旧红底折线标：
+
+1. **「关于站点」（`/about/`）标题与三节正文**：
+   - 页面标题与全站页头抽屉、页脚、协议页切换栏文案由「关于我们」统一为「**关于站点**」（URL 维持 `/about/` 不变）。
+   - **`## 前后端架构`**：精炼说明 Caddy 边缘网关、Vue 3 + TypeScript + Tailwind CSS v4 的 Node SSR 前台与 SPA 工作台、`sjtuow apigen` 单一事实源契约生成、Go 1.26 模块化单体与 `worker` 租约调度、`/api/mcp` Streamable HTTP 接口、SQLite WAL 单写多读（`WriteTx` + 代数感知热点缓存）及本地 WebP 媒体流水线，并内嵌 Excalidraw 手绘风架构图（`/assets/ow/about/arch-fullstack.webp`，同目录保留可导入编辑的 `arch-fullstack.excalidraw` 源文件）。
+   - **`## 网络配备`**：说明海外源站（美西洛杉矶云主机，四容器仅绑定宿主机 `127.0.0.1` 回环并由宿主机网关统一终止 TLS，公开页面不暴露源站直连 IP 与运维端口）、多级 CNAME 接入链（`sjtu.ow-shanghaiuniversity.com` → 优选调度别名 → `sjtu-ow.syntrofic.com`）与境内外智能 DNS 分流解析（中国大陆默认线路由境内边缘反向代理节点就近接入并经加密隧道回源，海外线路由 Cloudflare 全球 Anycast 边缘节点就近接入），并内嵌 Excalidraw 手绘风网络分流架构图（`/assets/ow/about/arch-network.webp` 及 `arch-network.excalidraw`）。
+   - **`## 站点功能`**：采用客观陈述性语气逐项说明赛事与个人报名、开放式 Markdown 资讯发布（四大分类）、代表战队与教练组档案、成员名片／常用英雄（0–3 位）／段位与联系方式隐私开关、双栏第三方与邮箱账号体系及自助导出注销、个人 API 密钥与 `/api/mcp` 工具集，以及未修改版 HarmonyOS Sans 开源字体排印说明。
+2. **全站标签页图标（Favicon）防缓存穿透**：
+   - 针对回访浏览器与边缘节点对历史 `/static/img/favicon.*` 及 `/favicon.ico` 永久重定向（`301`）的残留缓存，启用全新不撞旧缓存的 `/assets/ow/crest-*` 静态路径族：`crest-favicon.svg`（置于 `<head>` 首位并声明 `type="image/svg+xml" sizes="any"` 供现代浏览器优先选用矢量标）、`crest-icon-64.png`、`crest-icon-32.png`、`crest-favicon.ico`（16/32/48 多尺寸）与 `crest-apple-180.png`。
+   - 前台 SSR 壳、后台 `index.html`、前后端兜底错误页、维护页及 Caddy `/favicon.ico`、`/apple-touch-icon.png`（改为 `302` 跳转至 `/assets/ow/crest-*`）全量切换至新路径。

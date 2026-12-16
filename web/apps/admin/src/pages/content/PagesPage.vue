@@ -49,7 +49,7 @@ onMounted(() => { void resource.load() })
             </tr>
           </tbody>
         </table>
-        <CEmpty v-else title="还没有页面" message="运行 init_site 建好关于我们和两份协议。" />
+        <CEmpty v-else title="还没有页面" message="运行 init_site 建好关于站点和两份协议。" />
       </section>
     </template>
   </AdminPage>

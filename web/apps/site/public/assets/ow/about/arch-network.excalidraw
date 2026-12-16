@@ -1,0 +1,550 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://sjtu.ow-shanghaiuniversity.com/about/",
+  "elements": [
+    {
+      "id": "title_101",
+      "type": "text",
+      "x": 257.5,
+      "y": 18,
+      "width": 525,
+      "height": 34,
+      "text": "SJTU-OW 部署拓扑与境内外 DNS 智能分流",
+      "fontSize": 24,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_103",
+      "type": "rectangle",
+      "x": 52,
+      "y": 82,
+      "width": 290,
+      "height": 76,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_104",
+      "type": "text",
+      "x": 62,
+      "y": 92,
+      "width": 270,
+      "height": 56,
+      "text": "社区主域名\nsjtu.ow-shanghaiuniversity.com\n用户浏览器与 MCP 统一访问入口",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_103",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_106",
+      "type": "rectangle",
+      "x": 396,
+      "y": 82,
+      "width": 248,
+      "height": 76,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_107",
+      "type": "text",
+      "x": 406,
+      "y": 92,
+      "width": 228,
+      "height": 56,
+      "text": "优选分流 CNAME 层\n接入优化调度别名\n衔接多线路权威 DNS 解析",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_106",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_109",
+      "type": "rectangle",
+      "x": 698,
+      "y": 82,
+      "width": 290,
+      "height": 76,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#d0bfff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_110",
+      "type": "text",
+      "x": 708,
+      "y": 92,
+      "width": 270,
+      "height": 56,
+      "text": "分流权威域 (syntrofic.com)\nsjtu-ow.syntrofic.com\n按访客 DNS 出口归属地分区应答",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_109",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_111",
+      "type": "arrow",
+      "x": 342,
+      "y": 120,
+      "width": 54,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          54,
+          0
+        ]
+      ],
+      "strokeColor": "#1e1e1e",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_112",
+      "type": "arrow",
+      "x": 644,
+      "y": 120,
+      "width": 54,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          54,
+          0
+        ]
+      ],
+      "strokeColor": "#1e1e1e",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "zone_113",
+      "type": "rectangle",
+      "x": 48,
+      "y": 244,
+      "width": 452,
+      "height": 182,
+      "strokeColor": "#2b8a3e",
+      "backgroundColor": "#ebfbee",
+      "fillStyle": "solid",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "box_115",
+      "type": "rectangle",
+      "x": 72,
+      "y": 276,
+      "width": 166,
+      "height": 126,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_116",
+      "type": "text",
+      "x": 82,
+      "y": 286,
+      "width": 146,
+      "height": 106,
+      "text": "中国大陆访客\n校园网 / 三大运营商\n解析命中境内接入点\n免跨境直连抖动",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_115",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_118",
+      "type": "rectangle",
+      "x": 282,
+      "y": 276,
+      "width": 196,
+      "height": 126,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_119",
+      "type": "text",
+      "x": 292,
+      "y": 286,
+      "width": 176,
+      "height": 106,
+      "text": "境内边缘反向代理\n国内优化接入节点\n就近完成 TLS 握手\n静态缓存与加密回源",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_118",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_120",
+      "type": "arrow",
+      "x": 238,
+      "y": 339,
+      "width": 44,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          44,
+          0
+        ]
+      ],
+      "strokeColor": "#2b8a3e",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "zone_121",
+      "type": "rectangle",
+      "x": 540,
+      "y": 244,
+      "width": 452,
+      "height": 182,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "#e7f5ff",
+      "fillStyle": "solid",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "box_123",
+      "type": "rectangle",
+      "x": 562,
+      "y": 276,
+      "width": 196,
+      "height": 126,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_124",
+      "type": "text",
+      "x": 572,
+      "y": 286,
+      "width": 176,
+      "height": 106,
+      "text": "Cloudflare 全球边缘\nCustom Hostname (SaaS)\n全球 Anycast 就近接入\nCDN 缓存与边缘防护",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_123",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_126",
+      "type": "rectangle",
+      "x": 802,
+      "y": 276,
+      "width": 166,
+      "height": 126,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_127",
+      "type": "text",
+      "x": 812,
+      "y": 286,
+      "width": 146,
+      "height": 106,
+      "text": "海外及国际访客\n国际运营商网络\n解析命中最近 PoP\n低时延边缘加速",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_126",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_128",
+      "type": "arrow",
+      "x": 802,
+      "y": 339,
+      "width": 44,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -44,
+          0
+        ]
+      ],
+      "strokeColor": "#1971c2",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_129",
+      "type": "arrow",
+      "x": 730,
+      "y": 158,
+      "width": 350,
+      "height": 118,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -350,
+          118
+        ]
+      ],
+      "strokeColor": "#2b8a3e",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_130",
+      "type": "arrow",
+      "x": 855,
+      "y": 158,
+      "width": 195,
+      "height": 118,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -195,
+          118
+        ]
+      ],
+      "strokeColor": "#1971c2",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "zone_131",
+      "type": "rectangle",
+      "x": 78,
+      "y": 496,
+      "width": 884,
+      "height": 202,
+      "strokeColor": "#d9480f",
+      "backgroundColor": "#fff9db",
+      "fillStyle": "solid",
+      "strokeStyle": "dashed",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "box_133",
+      "type": "rectangle",
+      "x": 350,
+      "y": 524,
+      "width": 340,
+      "height": 62,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffd8a8",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_134",
+      "type": "text",
+      "x": 360,
+      "y": 534,
+      "width": 320,
+      "height": 42,
+      "text": "宿主机 TLS 边界网关 (443 端口)\n统一终止回源 HTTPS · ACME 证书自动续期",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_133",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "box_136",
+      "type": "rectangle",
+      "x": 118,
+      "y": 616,
+      "width": 804,
+      "height": 64,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffec99",
+      "fillStyle": "hachure",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      }
+    },
+    {
+      "id": "txt_137",
+      "type": "text",
+      "x": 128,
+      "y": 626,
+      "width": 784,
+      "height": 44,
+      "text": "Docker Compose 本机回环隔离容器组 (仅绑定 127.0.0.1，业务端口不直暴公网)\nproxy (Caddy)   ->   web (Node SSR)   +   server (Go 1.26)   +   worker   +   SQLite / Media 持久化卷",
+      "fontSize": 16,
+      "fontFamily": 1,
+      "textAlign": "center",
+      "containerId": "box_136",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "arr_138",
+      "type": "arrow",
+      "x": 368,
+      "y": 402,
+      "width": 88,
+      "height": 122,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          88,
+          122
+        ]
+      ],
+      "strokeColor": "#2b8a3e",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_139",
+      "type": "arrow",
+      "x": 672,
+      "y": 402,
+      "width": 88,
+      "height": 122,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -88,
+          122
+        ]
+      ],
+      "strokeColor": "#1971c2",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    },
+    {
+      "id": "arr_140",
+      "type": "arrow",
+      "x": 520,
+      "y": 586,
+      "width": 0,
+      "height": 30,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          30
+        ]
+      ],
+      "strokeColor": "#d9480f",
+      "strokeStyle": "solid",
+      "roughness": 1,
+      "endArrowhead": "arrow",
+      "startArrowhead": null
+    }
+  ],
+  "appState": {
+    "gridSize": null,
+    "viewBackgroundColor": "#fcfcfa"
+  },
+  "files": {}
+}

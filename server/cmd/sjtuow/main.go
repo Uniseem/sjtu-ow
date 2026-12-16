@@ -383,21 +383,33 @@ func runBootstrap() error {
 
 var bootstrapSitePageBodies = map[string]string{
 	"about": strings.TrimSpace(`
-SJTU-OW 是上海交通大学《守望先锋》校园玩家同好交流社区，汇集赛事活动报名、代表战队与教练组展示、成员个性化名片以及官方资讯与实战攻略。
+## 前后端架构
 
-## 我们在做什么
+本站采用轻量前后端分层与单一类型契约驱动架构。前台由 Vue 3、TypeScript 与 Tailwind CSS v4 构建，通过 Node.js 服务端渲染（SSR）直出首屏 HTML 与 SEO 元信息，并在浏览器端完成水合与路由切换；写作与密钥管理工作台（` + "`/admin/`" + `）作为独立单页应用分发。后端采用 Go 1.26 模块化单体服务，统一承载业务 REST 接口、无状态 MCP Streamable HTTP 端点（` + "`/api/mcp`" + `）以及同二进制 ` + "`worker`" + ` 后台调度进程；前后端接口类型与调用客户端由 ` + "`sjtuow apigen`" + ` 从后端接口注册表自动生成。
 
-- **校内与高校交流活动**：组织校内娱乐赛、水友赛、观赛活动及高校联赛校队选拔。
-- **代表战队与成员名录**：展示代表社区出战高校赛事的战队阵容，以及社区成员的自主个性化名片与常用英雄。
-- **资讯、战报与攻略**：同步《守望先锋》重要版本资讯，沉淀社区赛事战报与各位置实战心得。
+边缘入口由 Caddy 反向代理网关统一承载，负责指纹静态资源强缓存、前后台路由分流与接口透传。数据层使用开启 WAL 模式的 SQLite 数据库，通过 ` + "`WriteTx`" + ` 单写连接串行化写事务，配合多读连接池与写代数感知热点缓存支撑并发读取；用户上传图像在本地持久化媒体卷内完成安全解码与多尺寸 WebP 转码。
 
-## 如何参与
+![SJTU-OW 前后端整体架构图](/assets/ow/about/arch-fullstack.webp)
 
-注册并登录账号后，你可以在个人中心选择常用英雄与专属横幅名片、按需选填游戏 ID 与竞技段位，自由报名开放中的社区活动，或直接在后台撰写发布攻略与战报文章。
+## 网络配备
 
-## 字体与排版说明
+源站部署于美国西海岸（洛杉矶）云主机，应用组件运行于本机回环（` + "`127.0.0.1`" + `）隔离的 Docker Compose 容器组内，业务容器端口不直接暴露于公网，统一由宿主机 443 端口 TLS 边界网关终止回源加密连接并自动续期证书。
 
-本站界面中英文与数字排版使用 HarmonyOS Sans 字体（遵循 HarmonyOS Sans Fonts License Agreement 原样嵌入使用）。
+公网访问采用多级 CNAME 调度与境内外智能 DNS 分流解析架构。社区主域名 ` + "`sjtu.ow-shanghaiuniversity.com`" + ` 经优选分流 CNAME 层衔接多线路权威解析域 ` + "`sjtu-ow.syntrofic.com`" + `，依据访客递归 DNS 出口归属地分区应答：中国大陆默认线路由境内优化边缘反向代理节点就近接入，在境内完成 TLS 握手与静态缓存后经加密长连接回源；海外及港澳台线路由 Cloudflare 全球 Anycast 边缘节点（Custom Hostname）就近接入并经严格证书校验（Full Strict）回源。
+
+![SJTU-OW 部署拓扑与境内外 DNS 智能分流图](/assets/ow/about/arch-network.webp)
+
+## 站点功能
+
+SJTU-OW 为上海交通大学《守望先锋》校园玩家社区网站，提供以下功能模块：
+
+- **赛事与活动报名**：发布校内水友赛、娱乐赛、观赛活动与高校联赛选拔日程，支持绑定完整战网 ID 或填写联系方式的注册成员在线完成个人报名与名单查询。
+- **开放式资讯与攻略发布**：设有公告、战报、攻略与暴雪官方四个栏目；已验证账号均可直接在后台使用 Markdown 编辑器撰写并发布文章，不设人工审稿流程。
+- **代表战队与教练组名录**：按代表战队与教练组分类展示社区阵容编制、职责构成、三位置竞技段位、选手宣言与常用英雄信息。
+- **成员名片与隐私控制**：支持自定义头像、英雄横幅名片、0 至 3 位常用英雄、多组战网游戏 ID 与三位置竞技段位，段位与联系方式均提供独立公开开关。
+- **多渠道登录与数据自主**：支持微信、Google、GitHub 第三方授权登录与电子邮箱验证码注册，提供个人数据 JSON 全量自助导出与账号永久注销功能。
+- **个人 API 密钥与 MCP 接口**：支持成员签发个人 API 密钥（` + "`owk_*`" + `），通过标准 MCP Streamable HTTP 协议（` + "`/api/mcp`" + `）调用与本人网页权限一致的工具集；全站不设网页管理员账号，站务维护仅由部署机本地管理密钥鉴权执行。
+- **字体与排印**：全站界面中英文与数字排印统一使用未修改的 HarmonyOS Sans 开源字体文件（遵循 HarmonyOS Sans Fonts License Agreement 原样嵌入分发）。
 `),
 	"terms": strings.TrimSpace(`
 欢迎访问并使用 SJTU-OW 社区网站（以下简称「本站」）。注册账号、使用第三方账号登录或使用本站服务，即表示你已阅读、理解并同意遵守本《用户协议》。
@@ -501,7 +513,7 @@ func Bootstrap(ctx context.Context, d *db.DB, now time.Time) (int64, error) {
 			}
 			return err
 		}
-		pages := []struct{ kind, slug, title string }{{"news_index", "news", "新闻"}, {"site_page", "about", "关于我们"}, {"site_page", "terms", "用户协议"}, {"site_page", "privacy", "隐私政策"}}
+		pages := []struct{ kind, slug, title string }{{"news_index", "news", "新闻"}, {"site_page", "about", "关于站点"}, {"site_page", "terms", "用户协议"}, {"site_page", "privacy", "隐私政策"}}
 		for _, p := range pages {
 			if err := run(`INSERT INTO pages (kind,slug,title,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (?,?,?,1,1,1,?,?,?,?) ON CONFLICT(kind,slug) DO NOTHING`, p.kind, p.slug, p.title, ts, ts, ts, ts); err != nil {
 				return err
@@ -576,7 +588,7 @@ func runSeed() error {
 			st.Exec(`INSERT INTO tournaments (id,title,summary,status,starts_at,registration_opens_at,registration_closes_at,created_at,updated_at) VALUES (1,'秋季校内娱乐赛','面向全体社员的周末娱乐对抗活动','published',?,?,?,?,?) ON CONFLICT(id) DO NOTHING`, tomorrowStr, db.FormatUTC(now.Add(-2*time.Hour)), tomorrowStr, nowStr, nowStr)
 			st.Exec(`INSERT INTO article_categories (id,name,slug,description,sort_order,created_at,updated_at) VALUES (1,'公告','notice','社区重要通知',1,?,?) ON CONFLICT(id) DO NOTHING`, nowStr, nowStr)
 			st.Exec(`INSERT INTO article_categories (id,name,slug,description,sort_order,created_at,updated_at) VALUES (4,'暴雪官方','blizzard','',4,?,?) ON CONFLICT DO NOTHING`, nowStr, nowStr)
-			st.Exec(`INSERT INTO pages (id,parent_id,slug,title,kind,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (2,1,'news','新闻','news_index',1,1,0,?,?,?,?),(3,1,'about','关于我们','site_page',1,1,1,?,?,?,?),(4,1,'terms','用户协议','site_page',1,1,1,?,?,?,?),(5,1,'privacy','隐私政策','site_page',1,1,1,?,?,?,?),(10,2,'welcome','欢迎来到交大守望先锋社区','article',1,1,1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET parent_id=excluded.parent_id`, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr)
+			st.Exec(`INSERT INTO pages (id,parent_id,slug,title,kind,live,is_public,search_public,first_published_at,last_published_at,created_at,updated_at) VALUES (2,1,'news','新闻','news_index',1,1,0,?,?,?,?),(3,1,'about','关于站点','site_page',1,1,1,?,?,?,?),(4,1,'terms','用户协议','site_page',1,1,1,?,?,?,?),(5,1,'privacy','隐私政策','site_page',1,1,1,?,?,?,?),(10,2,'welcome','欢迎来到交大守望先锋社区','article',1,1,1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET parent_id=excluded.parent_id`, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr, nowStr)
 			st.Exec(`INSERT INTO news_index (page_id,intro) VALUES (2,'社区动态、活动战报与版本攻略。') ON CONFLICT(page_id) DO NOTHING; INSERT INTO site_pages (page_id,body_md,body_html,body_plain) VALUES (3,'上海交通大学守望先锋玩家社区。','<p>上海交通大学守望先锋玩家社区。</p>','上海交通大学守望先锋玩家社区。'),(4,'请遵守社区公约与友善交流规范。','<p>请遵守社区公约与友善交流规范。</p>','请遵守社区公约与友善交流规范。'),(5,'仅保存社区运行必需的账号与报名信息。','<p>仅保存社区运行必需的账号与报名信息。</p>','仅保存社区运行必需的账号与报名信息。') ON CONFLICT(page_id) DO NOTHING`)
 			st.Exec(`INSERT INTO articles (page_id,category_id,author_id,summary,body_md,body_html,body_plain,reading_time) VALUES (10,1,4,'交大守望先锋社区正式起航。','欢迎加入交大守望先锋大家庭！','<p>欢迎加入交大守望先锋大家庭！</p>','欢迎加入交大守望先锋大家庭！',2) ON CONFLICT(page_id) DO NOTHING`)
 			return st.Err

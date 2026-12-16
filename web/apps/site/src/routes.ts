@@ -34,7 +34,7 @@ export const PAGES: RouteRecordRaw[] = [
   dynamicPage(`/news/:slug([\\w%\\u0080-\\uffff-]+)/`, () => import("./pages/ArticleDetail.vue"), "文章"),
   dynamicPage(`/admin/articles/${id}/preview/`, () => import("./pages/ArticleDetail.vue"), "文章预览", MEMBER),
   dynamicPage(`/admin/pages/${id}/preview/`, standardPage, "页面预览", MEMBER),
-  dynamicPage("/about/", standardPage, "关于我们"),
+  dynamicPage("/about/", standardPage, "关于站点"),
   dynamicPage("/terms/", standardPage, "用户协议"),
   dynamicPage("/privacy/", standardPage, "隐私政策"),
   dynamicPage("/me/", () => import("./pages/Profile.vue"), "个人资料", MEMBER),

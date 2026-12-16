@@ -85,6 +85,8 @@ export function errorDocument(status: ErrorStatus, requestId: string | null = nu
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#151c2e">
     <title>${page.title}</title>
+    <link rel="icon" href="/assets/ow/crest-favicon.svg" type="image/svg+xml" sizes="any">
+    <link rel="icon" href="/assets/ow/crest-favicon.ico" sizes="48x48">
     <link rel="stylesheet" href="${ERROR_CSS}">
   </head>
   <body>

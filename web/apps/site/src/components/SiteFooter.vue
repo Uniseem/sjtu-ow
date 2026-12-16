@@ -45,7 +45,7 @@ function openCookieSettings(): void {
           </nav>
           <nav class="c-footer__col font-nav" aria-label="关于本站">
             <h2 class="c-footer__head">关于</h2>
-            <a href="/about/">关于我们</a>
+            <a href="/about/">关于站点</a>
             <a href="/terms/">用户协议</a>
             <a href="/privacy/">隐私政策</a>
             <button type="button" class="c-footer__cookie-btn" @click="openCookieSettings">Cookie 设置</button>

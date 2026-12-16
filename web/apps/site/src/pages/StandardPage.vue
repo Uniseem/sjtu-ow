@@ -27,7 +27,7 @@ const page = computed(() => data?.page)
 const updated = computed(() => (page.value?.last_published_at ? new Date(page.value.last_published_at) : null))
 // The three about pages switch with one row of links.
 const tabs = [
-  { href: "/about/", title: "关于我们" },
+  { href: "/about/", title: "关于站点" },
   { href: "/terms/", title: "用户协议" },
   { href: "/privacy/", title: "隐私政策" },
 ]

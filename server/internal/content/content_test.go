@@ -47,7 +47,7 @@ func newEnv(t *testing.T) (*db.DB, *Service, *Module, *manualClock) {
 		s.Exec(`INSERT INTO article_categories (id,name,slug,description,sort_order,allow_submission,version,created_at,updated_at)
 			VALUES (1,'公告','notice','通知',1,0,1,?,?),(2,'攻略','guide','玩家投稿',2,1,1,?,?)`, nowStr, nowStr, nowStr, nowStr)
 		s.Exec(`INSERT INTO pages (id,kind,slug,title,live,is_public,created_at,updated_at)
-			VALUES (1,'news_index','news','新闻资讯',1,1,?,?),(2,'site_page','about','关于我们',1,1,?,?)`, nowStr, nowStr, nowStr, nowStr)
+			VALUES (1,'news_index','news','新闻资讯',1,1,?,?),(2,'site_page','about','关于站点',1,1,?,?)`, nowStr, nowStr, nowStr, nowStr)
 		s.Exec(`INSERT INTO news_index (page_id,intro) VALUES (1,'欢迎阅读 **交大守望** 资讯。')`)
 		s.Exec(`INSERT INTO site_pages (page_id,body_md,body_html,body_plain) VALUES (2,'关于社团','<p>关于社团</p>','关于社团')`)
 		return s.Err

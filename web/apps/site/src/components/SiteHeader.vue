@@ -36,7 +36,7 @@ const current = () => sectionOf(route.path)
             </nav>
             <nav class="c-drawer__more font-nav" aria-label="更多">
               <a href="/me/">个人中心</a>
-              <a href="/about/">关于我们</a>
+              <a href="/about/">关于站点</a>
               <a href="/privacy/">隐私政策</a>
             </nav>
           </div>
