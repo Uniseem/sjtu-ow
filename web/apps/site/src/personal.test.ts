@@ -7,7 +7,7 @@ const rank = { score: null, label: "未定级", is_expired: false }
 const profile: GetApiMeProfileOut = {
   version: 1, avatar_image_id: null, default_avatar_image_id: null, avatar_can_upload: true, avatar_denied: "", avatar_turned_down: null, max_game_accounts: 5, profile_gaps: [], waiting_letters: 0, deletion_blockers: [],
   id: 7, nickname: "成员", email: user.email, is_sjtu: true,
-  motto: "原宣言", main_role: "tank", flex_roles: "support", show_rank: false, show_contacts: false, namecard: "",
+  motto: "原宣言", main_role: "tank", flex_roles: "support", show_rank: false, show_contacts: false, namecard: "", heroes: [],
   is_complete: true,
   public_ranks: { tank: rank, damage: rank, support: rank },
   game_accounts: [{ id: 8, version: 1, saved: [], saved_at: "2026-10-11T00:00:00Z", battletag: "Player#12345", rank_tank: 0, rank_damage: null, rank_support: 40, tank_label: "青铜 5", damage_label: "未定级", support_label: "前 500", ranks_updated_at: "2026-10-11T00:00:00Z" }],
@@ -100,5 +100,22 @@ test("the profile page offers the name card background: a live preview and one r
   expect(chosen).toMatch(/<input type="radio" name="namecard" value="kiriko" checked>/)
   expect(chosen).toContain('src="/assets/ow/banners/kiriko-1200.webp"')
   expect(chosen).not.toMatch(/<input type="radio" name="namecard" value="" checked>/)
+})
+
+test("the profile page offers the optional Overwatch in-game style signature hero picker (0..3 heroes, 55 roster tiles, 372)", async () => {
+  const empty = String((await page("/me/", { heroes: [] })).body)
+  expect(empty).toContain('id="heroes"')
+  expect(empty).toContain("data-hero-picker")
+  expect(empty).toContain("HERO SELECT")
+  expect(empty.match(/data-hero-tile="/g)).toHaveLength(55)
+  expect(empty.match(/data-hero-slot-empty/g)).toHaveLength(3)
+  expect(empty).not.toContain("data-hero-clear")
+
+  const picked = String((await page("/me/", { heroes: ["源氏", "安娜", "温斯顿"] })).body)
+  expect(picked).toContain('data-hero-slot="genji"')
+  expect(picked).toContain('data-hero-slot="ana"')
+  expect(picked).toContain('data-hero-slot="winston"')
+  expect(picked.match(/data-hero-slot-empty/g) ?? []).toHaveLength(0)
+  expect(picked).toContain("data-hero-clear")
 })
 

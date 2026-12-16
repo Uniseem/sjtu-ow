@@ -1,0 +1,3 @@
+# 369 轮次摘要归档
+
+**369（2026-12-16，已部署）**：构建并校验 `369-943f1ec` `linux/amd64` 生产镜像（Run `49755193111`），在 Syntrofic RackNerd 完成升级前快照备份（`/root/sjtu-ow-backups/release-369-before-upgrade-20261216-084204Z/`）后按序优雅停止写进程平滑滚动升级容器，确认新 `worker` 接管租约并持续刷新心跳，完整保留线上既有真实用户（`#2 星河`）与两条已发布暴雪官方资讯。双域名六路径 `/healthz`、`reconcile` 及国内 NetLab（`38.58.57.247`）冷缓存无头 Chrome 全链路实测（`jsReady` `4.43s`、全程无 `.c-nojs` 误报警、首页视频 `3.97s` 起播且跨片段连续 7 秒 `0` 停帧、`/news/` 景深拉焦与明亮 GPU 动态背景、`/teams/` `#0d1322` 深色竞技场 GPU 动态背景、文章页吸顶目录与回到顶部）全部通过，已同步 `machine-management` 与 `syntrofic/secret`。见 [369 报告](../rounds/369-release-368-racknerd/report.md)。

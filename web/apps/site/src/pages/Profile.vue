@@ -19,6 +19,7 @@ import CMutationError from "@sjtu-ow/ui/CMutationError.vue"
 import PersonalLayout from "../components/PersonalLayout.vue"
 import ProfileFields from "../components/ProfileFields.vue"
 import AvatarPanel from "../components/AvatarPanel.vue"
+import HeroPicker from "../components/HeroPicker.vue"
 import NamecardPicker from "../components/NamecardPicker.vue"
 import GameAccountCard from "../components/GameAccountCard.vue"
 import GameAccountCreate from "../components/GameAccountCreate.vue"
@@ -226,6 +227,31 @@ function deleteContact(id: number): void {
           <button type="submit" class="c-btn c-btn--primary" data-autosave-button :hidden="enhanced" :disabled="save.pending.value">保存</button>
         </div>
       </form>
+    </section>
+
+    <section id="heroes" class="c-me-card scroll-mt-24" aria-labelledby="me-heroes" data-heroes>
+      <div class="c-sectionhead">
+        <div>
+          <h2 id="me-heroes">常用英雄</h2>
+          <p class="mt-1 text-xs text-fg-3">非必填，最多选择 3 位代表你的常用英雄；将展示在个人主页，关联战队时也可自动同步。</p>
+        </div>
+        <CAutosave
+          bare
+          :state="save.snapshot.value.state"
+          :message="save.snapshot.value.message"
+          :dirty="save.dirty.value"
+          :pending="save.pending.value"
+          :login-required="save.snapshot.value.loginRequired"
+          :login-href="loginHref"
+          @retry="save.save"
+        />
+      </div>
+      <HeroPicker
+        :value="save.values.value.heroes"
+        :disabled="!validVersion(profile.version)"
+        @choose="(heroes) => choose({ heroes })"
+      />
+      <p v-for="(error, index) in save.fields.value.heroes ?? []" :key="index" class="c-field__error" role="alert">{{ error }}</p>
     </section>
 
     <section id="namecard" class="c-me-card scroll-mt-24" aria-labelledby="me-namecard" data-namecard>

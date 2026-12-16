@@ -323,3 +323,79 @@ func TestShowcaseMembersComeInRandomOrder(t *testing.T) {
 		t.Fatalf("25 requests all came in one order: %v", orders)
 	}
 }
+
+// 372: each member may optionally choose 0..3 signature Overwatch heroes;
+// slugs and Chinese names normalize to canonical Chinese names, >3 or unknown
+// entries are rejected without clobbering the saved list, and public squad
+// cards inherit a real member's heroes when the squad entry has none.
+func TestUserHeroesSelectionValidationAndSquadInheritance(t *testing.T) {
+	e := newEnv(t)
+	u, _, cookie := e.createVerifiedUser("heroes@sjtu.edu.cn", "源氏玩家", "PlayerPass123!", true, false)
+
+	prof := e.call("GET", "/api/me/profile", nil, cookie)
+	if prof.Code != http.StatusOK || !strings.Contains(prof.Body.String(), `"heroes":[]`) {
+		t.Fatalf("expected initial empty heroes array: %d %s", prof.Code, prof.Body.String())
+	}
+
+	// Select 3 heroes mixing slug, canonical Chinese name, alias, and duplicate
+	ok := e.call("PATCH", "/api/me/profile", map[string]any{
+		"base_version": 1,
+		"changes":      map[string]any{"heroes": []string{"genji", "安娜", "genji", "士兵76"}},
+	}, cookie)
+	if ok.Code != http.StatusOK || !strings.Contains(ok.Body.String(), `"saved":["heroes"]`) || !strings.Contains(ok.Body.String(), `"heroes":["源氏","安娜","士兵：76"]`) {
+		t.Fatalf("expected normalized 3 heroes saved: %d %s", ok.Code, ok.Body.String())
+	}
+
+	// Reject >3 distinct heroes and keep previous saved selection
+	tooMany := e.call("PATCH", "/api/me/profile", map[string]any{
+		"base_version": 2,
+		"changes":      map[string]any{"heroes": []string{"源氏", "安娜", "温斯顿", "猎空"}},
+	}, cookie)
+	if !strings.Contains(tooMany.Body.String(), `"heroes":["常用英雄最多选择 3 位。"]`) || !strings.Contains(tooMany.Body.String(), `"heroes":["源氏","安娜","士兵：76"]`) {
+		t.Fatalf("expected >3 heroes rejected cleanly: %d %s", tooMany.Code, tooMany.Body.String())
+	}
+
+	// Reject unknown hero name
+	unknown := e.call("PATCH", "/api/me/profile", map[string]any{
+		"base_version": 2,
+		"changes":      map[string]any{"heroes": []string{"亚索"}},
+	}, cookie)
+	if !strings.Contains(unknown.Body.String(), `"heroes":["请选择列表中的守望先锋英雄。"]`) {
+		t.Fatalf("expected unknown hero rejected: %d %s", unknown.Code, unknown.Body.String())
+	}
+
+	// Verify MemberDetail and ShowcaseMembers expose the chosen heroes
+	page, err := e.svc.MemberDetail(&app.Ctx{Context: context.Background(), Clock: e.clk}, u.ID)
+	if err != nil || !slices.Equal(page.Card.Heroes, []string{"源氏", "安娜", "士兵：76"}) {
+		t.Fatalf("member detail heroes mismatch: %+v err=%v", page, err)
+	}
+	wall, err := e.svc.ShowcaseMembers(context.Background(), ShowcaseInput{}, e.clk.Now().Add(2*time.Minute))
+	if err != nil || len(wall.Members) != 1 || !slices.Equal(wall.Members[0].Heroes, []string{"源氏", "安娜", "士兵：76"}) {
+		t.Fatalf("showcase members heroes mismatch: %+v err=%v", wall, err)
+	}
+
+	// Verify PublicTeams inherits user's heroes when squad_members.heroes_json is empty
+	now := db.FormatUTC(e.clk.Now())
+	if err := e.d.ExecTx(context.Background(), `INSERT INTO squads (id, slug, name, kind, badge, tagline, honors_json, is_visible, sort_order, version, created_at, updated_at) VALUES (1, 'team-a', '交大一队', 'team', '', '', '[]', 1, 0, 1, ?, ?)`, now, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.d.ExecTx(context.Background(), `INSERT INTO squad_members (squad_id, user_id, name, game_id, role, captain, heroes_json, note, sort_order, created_at, updated_at) VALUES (1, ?, '', '', 'damage', 0, '[]', '', 0, ?, ?)`, u.ID, now, now); err != nil {
+		t.Fatal(err)
+	}
+	teams, err := PublicTeams(context.Background(), e.d.ReadPool())
+	if err != nil || len(teams) != 1 || len(teams[0].Roster) != 1 || !slices.Equal(teams[0].Roster[0].Heroes, []string{"源氏", "安娜", "士兵：76"}) {
+		t.Fatalf("expected squad member to inherit user heroes, got teams=%+v err=%v", teams, err)
+	}
+
+	// Clearing back to 0 optional heroes works cleanly
+	cleared := e.call("PATCH", "/api/me/profile", map[string]any{
+		"base_version": 2,
+		"changes":      map[string]any{"heroes": []string{}},
+	}, cookie)
+	if cleared.Code != http.StatusOK || !strings.Contains(cleared.Body.String(), `"heroes":[]`) {
+		t.Fatalf("expected clearing optional heroes to succeed: %d %s", cleared.Code, cleared.Body.String())
+	}
+	if len(UserHeroCatalog) != 55 {
+		t.Fatalf("expected all 55 official heroes in catalog, got %d", len(UserHeroCatalog))
+	}
+}

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./*.vue": "./src/*.vue",
+    "./brand-crest.svg": "./src/brand-crest.svg",
     "./icons": "./src/icons.ts",
     "./types": "./src/types.ts"
   },

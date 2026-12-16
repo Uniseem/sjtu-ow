@@ -96,6 +96,7 @@ type (
 		UpdatedAt            time.Time         `json:"updated_at"`
 		userMotto            string
 		userShowRank         bool
+		userHeroes           []string
 	}
 	AdminSquad struct {
 		ID        int64              `json:"id"`
@@ -275,9 +276,9 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 	var userIDs []int64
 	rows, err := db.QueryAll(ctx, q, func(r db.Scanner) (m AdminSquadMember, err error) {
 		var uid, av, uav, rTank, rDmg, rSup sql.NullInt64
-		var uNick, uMotto, heroesRaw, cAt, uAt string
+		var uNick, uMotto, uHeroesRaw, heroesRaw, cAt, uAt string
 		var capInt, uShowRank, uJoined int
-		if err = r.Scan(&m.ID, &m.SquadID, &uid, &m.Name, &m.GameID, &m.Role, &capInt, &heroesRaw, &av, &m.Note, &rTank, &rDmg, &rSup, &m.SortOrder, &cAt, &uAt, &uNick, &uMotto, &uShowRank, &uav, &uJoined); err != nil {
+		if err = r.Scan(&m.ID, &m.SquadID, &uid, &m.Name, &m.GameID, &m.Role, &capInt, &heroesRaw, &av, &m.Note, &rTank, &rDmg, &rSup, &m.SortOrder, &cAt, &uAt, &uNick, &uMotto, &uShowRank, &uHeroesRaw, &uav, &uJoined); err != nil {
 			return m, err
 		}
 		m.UserID = db.NullInt64(uid)
@@ -290,6 +291,7 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 		m.UserNickname = uNick
 		m.userMotto = strings.TrimSpace(uMotto)
 		m.userShowRank = uShowRank != 0
+		m.userHeroes = decodeStringList(uHeroesRaw)
 		m.UserActive = m.UserID != nil && uJoined != 0
 		if m.UserActive && m.UserID != nil {
 			userIDs = append(userIDs, *m.UserID)
@@ -300,7 +302,7 @@ func squadMemberRows(ctx context.Context, q db.DBTX, where string, args ...any) 
 		}
 		m.UpdatedAt, err = db.ParseUTC(uAt)
 		return m, err
-	}, `SELECT sm.id, sm.squad_id, sm.user_id, sm.name, sm.game_id, sm.role, sm.captain, sm.heroes_json, sm.avatar_image_id, sm.note, sm.rank_tank, sm.rank_damage, sm.rank_support, sm.sort_order, sm.created_at, sm.updated_at, COALESCE(u.nickname, ''), COALESCE(u.motto, ''), COALESCE(u.show_rank, 0), u.avatar_image_id, CASE WHEN u.id IS NOT NULL AND u.is_active=1 AND u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END FROM squad_members sm LEFT JOIN users u ON u.id=sm.user_id `+where+` ORDER BY sm.sort_order, sm.id`, args...)
+	}, `SELECT sm.id, sm.squad_id, sm.user_id, sm.name, sm.game_id, sm.role, sm.captain, sm.heroes_json, sm.avatar_image_id, sm.note, sm.rank_tank, sm.rank_damage, sm.rank_support, sm.sort_order, sm.created_at, sm.updated_at, COALESCE(u.nickname, ''), COALESCE(u.motto, ''), COALESCE(u.show_rank, 0), COALESCE(u.heroes_json, '[]'), u.avatar_image_id, CASE WHEN u.id IS NOT NULL AND u.is_active=1 AND u.email_verified_at IS NOT NULL THEN 1 ELSE 0 END FROM squad_members sm LEFT JOIN users u ON u.id=sm.user_id `+where+` ORDER BY sm.sort_order, sm.id`, args...)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -424,6 +426,10 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 		if m.UserActive && m.userMotto != "" {
 			motto = m.userMotto
 		}
+		heroes := m.Heroes
+		if len(heroes) == 0 && m.UserActive && len(m.userHeroes) > 0 {
+			heroes = slices.Clone(m.userHeroes)
+		}
 		bySquad[m.SquadID] = append(bySquad[m.SquadID], PublicSquadMember{
 			ID:                   m.ID,
 			UserID:               pubUID,
@@ -431,7 +437,7 @@ func PublicTeams(ctx context.Context, q db.DBTX) ([]PublicSquad, error) {
 			GameID:               m.DisplayGameID,
 			Role:                 m.Role,
 			Captain:              m.Captain,
-			Heroes:               m.Heroes,
+			Heroes:               heroes,
 			AvatarImageID:        m.DisplayAvatarImageID,
 			DefaultAvatarImageID: defAv,
 			Note:                 m.Note,

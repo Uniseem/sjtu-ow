@@ -89,13 +89,12 @@ export function errorDocument(status: ErrorStatus, requestId: string | null = nu
   </head>
   <body>
     <header>
-      <a href="/" class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#a4161a"/><path d="M8 21.5l8-8 8 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>SJTU-OW</a>
+      <a href="/" class="brand"><svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><circle cx="128" cy="128" r="128" fill="#fff"/><circle cx="128" cy="128" r="124" fill="none" stroke="#1F4E9E" stroke-width="3.2"/><circle cx="128" cy="128" r="119" fill="none" stroke="#1F4E9E" stroke-width="1.8"/><circle cx="128" cy="128" r="78" fill="none" stroke="#1F4E9E" stroke-width="13" stroke-dasharray="6.2 6.05"/><circle cx="128" cy="128" r="74.5" fill="none" stroke="#1F4E9E" stroke-width="6.2"/><path fill="#F99E1A" d="M87.49 70.49A70.35 70.35 0 0 1 168.51 70.49L156.69 85.95A50.90 50.90 0 0 0 99.31 85.95Z"/><path fill="#41454B" d="M172.88 73.83A70.35 70.35 0 1 1 83.12 73.83L94.95 89.29A50.90 50.90 0 0 0 83.53 152.77L116.50 119.80L125.95 91.20L125.95 136.60L95.43 167.12A50.90 50.90 0 0 0 160.57 167.12L130.05 136.60L130.05 91.20L139.50 119.80L172.47 152.77A50.90 50.90 0 0 0 161.05 89.29Z"/></svg>SJTU-OW</a>
     </header>
     <main>
       <p class="code" aria-hidden="true">${page.code}</p>
       ${page.html}
     </main>
-    <footer><span>学生社团自办网站</span><span>不是上海交通大学官方网站</span></footer>
   </body>
 </html>
 `

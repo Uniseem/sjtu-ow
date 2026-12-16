@@ -11,6 +11,7 @@ export function validatePersonalProfile(value: PersonalProfile): PersonalProfile
     if (typeof profile[name] !== "string") invalid()
   }
   if (typeof profile.is_sjtu !== "boolean" || typeof profile.show_rank !== "boolean" || typeof profile.is_complete !== "boolean") invalid()
+  if (profile.heroes !== undefined && (!Array.isArray(profile.heroes) || profile.heroes.some((h) => typeof h !== "string"))) invalid()
   if (!Array.isArray(profile.game_accounts) || !Array.isArray(profile.contacts)) invalid()
   const ids = new Set<number>()
   for (const raw of profile.game_accounts) {

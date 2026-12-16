@@ -16,6 +16,7 @@ export type ProfileValues = {
   show_rank: boolean
   show_contacts: boolean
   namecard: string
+  heroes: string[]
 }
 
 export type GameValues = {
@@ -39,9 +40,10 @@ export type Contact = GetApiMeProfileOut["contacts"][number] & {
   version?: number
 }
 
-export type PersonalProfile = Omit<GetApiMeProfileOut, "game_accounts" | "contacts"> & {
+export type PersonalProfile = Omit<GetApiMeProfileOut, "game_accounts" | "contacts" | "heroes"> & {
   version?: number
   show_contacts?: boolean
+  heroes?: string[]
   avatar_image_id?: number | null
   default_avatar_image_id?: number | null
   avatar_can_upload?: boolean
@@ -82,7 +84,7 @@ export async function patchPersonalProfile(
 ): Promise<SaveReceipt<ProfileValues>> {
   requireVersion(body.base_version)
   const response = await patchApiMeProfile(api, body, extras)
-  const shape: ProfileValues = { nickname: "", is_sjtu: false, motto: "", main_role: "", flex_roles: "", show_rank: false, show_contacts: false, namecard: "" }
+  const shape: ProfileValues = { nickname: "", is_sjtu: false, motto: "", main_role: "", flex_roles: "", show_rank: false, show_contacts: false, namecard: "", heroes: [] }
   return readSaveReceipt(response, shape, primitiveValues(shape))
 }
 

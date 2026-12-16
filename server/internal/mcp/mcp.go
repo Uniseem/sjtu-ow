@@ -500,8 +500,8 @@ var describe = map[string]string{
 	"GET /api/images/{id}":      "读取单张公开图片的元信息（尺寸、标题、集合等）。",
 
 	// 个人资料、游戏 ID、联系方式与活动报名
-	"GET /api/me/profile":                 "读取我的个人资料、头像、已绑定游戏 ID 与联系方式（含 version）。",
-	"PATCH /api/me/profile":               "修改我的个人资料。body: {base_version, changes:{nickname, motto, is_sjtu, main_role, flex_roles, show_rank, show_contacts, namecard}}。",
+	"GET /api/me/profile":                 "读取我的个人资料、常用英雄、头像、已绑定游戏 ID 与联系方式（含 version）。",
+	"PATCH /api/me/profile":               "修改我的个人资料。body: {base_version, changes:{nickname, motto, is_sjtu, main_role, flex_roles, show_rank, show_contacts, namecard, heroes}}（heroes 为可选 0–3 位守望先锋英雄中文名或英文代号）。",
 	"POST /api/me/avatar":                 "上传或更换我的个人头像。body: {file_name, data_url}。",
 	"DELETE /api/me/avatar":               "移除我的个人头像，恢复默认头像。",
 	"POST /api/me/game-accounts":          "绑定一个游戏 ID（战网 ID 及可选坦克/输出/支援段位，最多 5 个）。",

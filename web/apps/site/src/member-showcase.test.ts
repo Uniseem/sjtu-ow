@@ -23,6 +23,7 @@ function makeMemberCard(overrides: Partial<GetApiMembersOut["members"][number]> 
     groups: [],
     titles: [],
     namecard: "",
+    heroes: [],
     ...overrides,
   }
 }
@@ -321,5 +322,40 @@ describe("SSR /members/ name cards and /members/<id>/ career head", () => {
     expect(html).not.toContain("II-01")
     expect(html).not.toContain("多位置补位")
     expect(html).not.toContain("日常训练梯队")
+  })
+
+  test("member detail renders signature heroes strip when chosen and omits it when empty (372)", async () => {
+    const withHeroes = await renderPath("/members/42/", {
+      "/api/members/42": {
+        card: makeMemberCard({ user_id: 42, nickname: "刀客", heroes: ["源氏", "安娜", "温斯顿"] }),
+        groups: [],
+        articles: [],
+        game_accounts: [],
+        contacts: [],
+        article_count: 0,
+        is_owner: false,
+      },
+    })
+    expect(withHeroes.status).toBe(200)
+    const html = mainOf(withHeroes.body)
+    expect(html).toContain("data-member-heroes")
+    expect(html).toContain("/assets/ow/avatars/genji.webp")
+    expect(html).toContain("/assets/ow/avatars/ana.webp")
+    expect(html).toContain("/assets/ow/avatars/winston.webp")
+    expect(html).not.toMatch(/\sstyle=/)
+
+    const withoutHeroes = await renderPath("/members/43/", {
+      "/api/members/43": {
+        card: makeMemberCard({ user_id: 43, nickname: "随缘", heroes: [] }),
+        groups: [],
+        articles: [],
+        game_accounts: [],
+        contacts: [],
+        article_count: 0,
+        is_owner: false,
+      },
+    })
+    expect(withoutHeroes.status).toBe(200)
+    expect(mainOf(withoutHeroes.body)).not.toContain("data-member-heroes")
   })
 })

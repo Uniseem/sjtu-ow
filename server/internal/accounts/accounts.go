@@ -57,7 +57,7 @@ const (
 	Top500Score, emeraldStart, emeraldEnd  = 40, 41, 45
 	Top500Tier, UnrankedLabel, Top500Label = "top500", "未定级", "前 500"
 
-	userColumns     = `id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,password_changed_at,version,is_active,is_superuser,deactivation_note,motto,main_role,flex_roles,show_rank,show_contacts,avatar_image_id,created_at,updated_at,namecard`
+	userColumns     = `id,email,email_norm,password_hash,nickname,is_sjtu,agreed_terms_at,agreed_cross_border_at,email_verified_at,password_changed_at,version,is_active,is_superuser,deactivation_note,motto,main_role,flex_roles,show_rank,show_contacts,avatar_image_id,created_at,updated_at,namecard,heroes_json`
 	gameAccountCols = `id,user_id,battletag,battletag_norm,rank_tank,rank_damage,rank_support,ranks_updated_at,created_at,updated_at,version`
 	contactCols     = `id,user_id,type,value,created_at,updated_at,version`
 )
@@ -88,6 +88,7 @@ type (
 		PasswordHash                                             string `json:"-"`
 		Nickname, DeactivationNote, Motto, MainRole, FlexRoles   string
 		Namecard                                                 string
+		Heroes                                                   []string
 		IsSJTU, IsActive, IsSuperuser, ShowRank, ShowContacts    bool
 		AgreedTermsAt, AgreedCrossBorderAt, CreatedAt, UpdatedAt time.Time
 		EmailVerifiedAt, PasswordChangedAt                       *time.Time
@@ -295,18 +296,20 @@ type (
 		MainRole     *string `json:"main_role,omitempty"`
 		FlexRoles    *string `json:"flex_roles,omitempty"`
 		ShowRank     *bool   `json:"show_rank,omitempty"`
-		ShowContacts *bool   `json:"show_contacts,omitempty"`
-		Namecard     *string `json:"namecard,omitempty"`
+		ShowContacts *bool     `json:"show_contacts,omitempty"`
+		Namecard     *string   `json:"namecard,omitempty"`
+		Heroes       *[]string `json:"heroes,omitempty"`
 	}
 	ProfileValues struct {
-		Nickname     string `json:"nickname"`
-		IsSJTU       bool   `json:"is_sjtu"`
-		Motto        string `json:"motto"`
-		MainRole     string `json:"main_role"`
-		FlexRoles    string `json:"flex_roles"`
-		ShowRank     bool   `json:"show_rank"`
-		ShowContacts bool   `json:"show_contacts"`
-		Namecard     string `json:"namecard"`
+		Nickname     string   `json:"nickname"`
+		IsSJTU       bool     `json:"is_sjtu"`
+		Motto        string   `json:"motto"`
+		MainRole     string   `json:"main_role"`
+		FlexRoles    string   `json:"flex_roles"`
+		ShowRank     bool     `json:"show_rank"`
+		ShowContacts bool     `json:"show_contacts"`
+		Namecard     string   `json:"namecard"`
+		Heroes       []string `json:"heroes"`
 	}
 	ProfileResult struct {
 		PersonalContext
@@ -441,6 +444,72 @@ func validRole(role string) bool         { _, ok := RoleLabels[role]; return ok 
 var NamecardBanners = []string{"ana", "ashe", "baptiste", "bastion", "brigitte", "cassidy", "doomfist", "dva", "echo", "freja", "genji", "hanzo", "hazard", "illari", "junker-queen", "junkrat", "juno", "kiriko", "lucio", "mauga", "mei", "mercy", "moira", "orisa", "pharah", "ramattra", "reaper", "reinhardt", "roadhog", "sigma", "sojourn", "soldier-76", "sombra", "symmetra", "torbjorn", "tracer", "widowmaker", "winston", "wrecking-ball", "zarya", "zenyatta"}
 
 func ValidNamecard(slug string) bool { return slug == "" || slices.Contains(NamecardBanners, slug) }
+
+// UserHeroCatalog maps all 55 official Overwatch heroes (both slug and Chinese
+// display name / common variants) to their canonical Chinese display name
+// stored in users.heroes_json (design-next 372).
+var UserHeroCatalog = []struct{ Slug, Name string }{
+	{"dmon", "D.Mon"}, {"domina", "金驭"}, {"doomfist", "末日铁拳"}, {"dva", "D.Va"}, {"hazard", "骇灾"},
+	{"junker-queen", "渣客女王"}, {"mauga", "毛加"}, {"orisa", "奥丽莎"}, {"ramattra", "拉玛刹"}, {"reinhardt", "莱因哈特"},
+	{"roadhog", "路霸"}, {"sigma", "西格玛"}, {"winston", "温斯顿"}, {"wrecking-ball", "破坏球"}, {"zarya", "查莉娅"},
+	{"anran", "安燃"}, {"ashe", "艾什"}, {"bastion", "堡垒"}, {"cassidy", "卡西迪"}, {"doctrine", "血律"},
+	{"echo", "回声"}, {"emre", "埃姆雷"}, {"freja", "弗蕾娅"}, {"genji", "源氏"}, {"hanzo", "半藏"},
+	{"hudson", "哈德逊"}, {"junkrat", "狂鼠"}, {"mei", "美"}, {"pharah", "法老之鹰"}, {"reaper", "死神"},
+	{"shion", "死怨"}, {"sojourn", "索杰恩"}, {"soldier-76", "士兵：76"}, {"sombra", "黑影"}, {"symmetra", "秩序之光"},
+	{"torbjorn", "托比昂"}, {"tracer", "猎空"}, {"vendetta", "斩仇"}, {"venture", "探奇"}, {"widowmaker", "黑百合"},
+	{"ana", "安娜"}, {"baptiste", "巴蒂斯特"}, {"brigitte", "布丽吉塔"}, {"illari", "伊拉锐"}, {"jetpackcat", "飞天猫"},
+	{"juno", "朱诺"}, {"kiriko", "雾子"}, {"lifeweaver", "生命之梭"}, {"lucio", "卢西奥"}, {"mercy", "天使"},
+	{"mizuki", "瑞稀"}, {"moira", "莫伊拉"}, {"sierra", "西拉"}, {"wuyang", "无漾"}, {"zenyatta", "禅雅塔"},
+}
+
+var userHeroLookup = func() map[string]string {
+	m := make(map[string]string, len(UserHeroCatalog)*2+8)
+	for _, h := range UserHeroCatalog {
+		m[h.Slug] = h.Name
+		m[strings.ToLower(h.Name)] = h.Name
+		m[h.Name] = h.Name
+	}
+	m["布里吉塔"] = "布丽吉塔"
+	m["士兵76"] = "士兵：76"
+	m["士兵:76"] = "士兵：76"
+	m["d.va"] = "D.Va"
+	m["D.VA"] = "D.Va"
+	m["d.mon"] = "D.Mon"
+	m["D.MON"] = "D.Mon"
+	return m
+}()
+
+func CanonicalHeroName(raw string) (string, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", false
+	}
+	if name, ok := userHeroLookup[s]; ok {
+		return name, true
+	}
+	name, ok := userHeroLookup[strings.ToLower(s)]
+	return name, ok
+}
+
+func ValidateUserHeroes(raw []string) ([]string, error) {
+	out := make([]string, 0, len(raw))
+	for _, item := range raw {
+		if strings.TrimSpace(item) == "" {
+			continue
+		}
+		name, ok := CanonicalHeroName(item)
+		if !ok {
+			return nil, errors.New("请选择列表中的守望先锋英雄。")
+		}
+		if !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	if len(out) > 3 {
+		return nil, errors.New("常用英雄最多选择 3 位。")
+	}
+	return out, nil
+}
 func NewModule(svc *Service) *Module { return &Module{svc: svc} }
 func NewService(d *db.DB, c clock.Clock, siteURL string, sessions *auth.Store, limiter *api.LimitEnforcer) *Service {
 	if c == nil {
@@ -615,14 +684,15 @@ func ValidateNickname(nick string) error {
 func scanUser(row db.Scanner) (*User, error) {
 	var u User
 	var isSJTU, isActive, isSuperuser, showRank, showContacts int
-	var agreedTerms, agreedCB, created, updated string
+	var agreedTerms, agreedCB, created, updated, heroesRaw string
 	var emailVerified, passwordChanged sql.NullString
 	var avatarID sql.NullInt64
 	err := row.Scan(&u.ID, &u.Email, &u.EmailNorm, &u.PasswordHash, &u.Nickname, &isSJTU, &agreedTerms, &agreedCB, &emailVerified, &passwordChanged,
-		&u.Version, &isActive, &isSuperuser, &u.DeactivationNote, &u.Motto, &u.MainRole, &u.FlexRoles, &showRank, &showContacts, &avatarID, &created, &updated, &u.Namecard)
+		&u.Version, &isActive, &isSuperuser, &u.DeactivationNote, &u.Motto, &u.MainRole, &u.FlexRoles, &showRank, &showContacts, &avatarID, &created, &updated, &u.Namecard, &heroesRaw)
 	if errors.Is(err, sql.ErrNoRows) || err != nil {
 		return nil, api.If(errors.Is(err, sql.ErrNoRows), nil, err)
 	}
+	u.Heroes = decodeStringList(heroesRaw)
 	u.IsSJTU, u.IsActive, u.IsSuperuser, u.ShowRank, u.ShowContacts, u.AvatarImageID = isSJTU == 1, isActive == 1, isSuperuser == 1, showRank == 1, showContacts == 1, db.NullInt64(avatarID)
 	u.AgreedTermsAt, u.AgreedCrossBorderAt, u.CreatedAt, u.UpdatedAt = db.MustTime(agreedTerms), db.MustTime(agreedCB), db.MustTime(created), db.MustTime(updated)
 	u.EmailVerifiedAt, u.PasswordChangedAt = db.NullTime(emailVerified), db.NullTime(passwordChanged)
@@ -1655,7 +1725,11 @@ func (s *Service) submitProfileModeration(ctx context.Context, userID int64, old
 	}
 }
 func profileValsOf(u *User) ProfileValues {
-	return ProfileValues{Nickname: u.Nickname, IsSJTU: u.IsSJTU, Motto: u.Motto, MainRole: u.MainRole, FlexRoles: u.FlexRoles, ShowRank: u.ShowRank, ShowContacts: u.ShowContacts, Namecard: u.Namecard}
+	heroes := slices.Clone(u.Heroes)
+	if heroes == nil {
+		heroes = []string{}
+	}
+	return ProfileValues{Nickname: u.Nickname, IsSJTU: u.IsSJTU, Motto: u.Motto, MainRole: u.MainRole, FlexRoles: u.FlexRoles, ShowRank: u.ShowRank, ShowContacts: u.ShowContacts, Namecard: u.Namecard, Heroes: heroes}
 }
 func loadUserItems(ctx context.Context, rd db.DBTX, uid int64, withContacts bool) (gas []GameAccount, cs []ContactResult, err error) {
 	var gmap map[int64][]GameAccount
@@ -1730,6 +1804,11 @@ func (s *Service) UpdateProfile(ctx *app.Ctx, in api.BodyPatchFor[ProfileChanges
 				after.Namecard, out.Saved = nc, append(out.Saved, "namecard")
 			}
 		}
+		if ch.Heroes != nil {
+			if hs, err := ValidateUserHeroes(*ch.Heroes); !f.CheckErr("heroes", err) {
+				after.Heroes, out.Saved = hs, append(out.Saved, "heroes")
+			}
+		}
 		if ch.MainRole != nil || ch.FlexRoles != nil {
 			main, flex := before.MainRole, before.FlexRoles
 			if ch.MainRole != nil {
@@ -1755,8 +1834,8 @@ func (s *Service) UpdateProfile(ctx *app.Ctx, in api.BodyPatchFor[ProfileChanges
 		out.Version, out.Values = u.Version, &after
 		if len(out.Saved) > 0 {
 			out.Version++
-			return db.Exec(c, tx, `UPDATE users SET nickname=?,motto=?,main_role=?,flex_roles=?,show_rank=?,show_contacts=?,is_sjtu=?,namecard=?,version=version+1,updated_at=? WHERE id=?`,
-				after.Nickname, after.Motto, after.MainRole, after.FlexRoles, db.BoolInt(after.ShowRank), db.BoolInt(after.ShowContacts), db.BoolInt(after.IsSJTU), after.Namecard, db.FormatUTC(now), u.ID)
+			return db.Exec(c, tx, `UPDATE users SET nickname=?,motto=?,main_role=?,flex_roles=?,show_rank=?,show_contacts=?,is_sjtu=?,namecard=?,heroes_json=?,version=version+1,updated_at=? WHERE id=?`,
+				after.Nickname, after.Motto, after.MainRole, after.FlexRoles, db.BoolInt(after.ShowRank), db.BoolInt(after.ShowContacts), db.BoolInt(after.IsSJTU), after.Namecard, encodeStringList(after.Heroes), db.FormatUTC(now), u.ID)
 		}
 		return nil
 	}); err != nil {
@@ -2054,7 +2133,7 @@ func (s *Service) DeleteAccount(ctx *app.Ctx, in DeleteAccountInput) (*ActionOut
 		st.Exec("DELETE FROM oidc_identities WHERE user_id=?", u.ID)
 		st.Exec(`DELETE FROM email_codes WHERE email_norm=?`, u.EmailNorm)
 		st.Exec(`DELETE FROM account_code_flows WHERE email_norm=?`, NormalizeEmail(u.EmailNorm))
-		st.Exec(`UPDATE users SET email=?,email_norm=?,password_hash='!',nickname='已注销用户',is_sjtu=0,is_active=0,is_superuser=0,deactivation_note='用户自行注销',last_login_at=NULL,motto='',main_role='',flex_roles='',show_rank=0,show_contacts=0,avatar_image_id=NULL,namecard='',version=version+1,updated_at=? WHERE id=?`, del, del, db.FormatUTC(now), u.ID)
+		st.Exec(`UPDATE users SET email=?,email_norm=?,password_hash='!',nickname='已注销用户',is_sjtu=0,is_active=0,is_superuser=0,deactivation_note='用户自行注销',last_login_at=NULL,motto='',main_role='',flex_roles='',show_rank=0,show_contacts=0,avatar_image_id=NULL,namecard='',heroes_json='[]',version=version+1,updated_at=? WHERE id=?`, del, del, db.FormatUTC(now), u.ID)
 		st.Exec(`UPDATE api_keys SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL`, db.FormatUTC(now), u.ID)
 		st.Exec(`DELETE FROM held_letters WHERE actor_id=? AND batch<>?`, u.ID, keepBatch)
 		st.Exec(`DELETE FROM moderation_items WHERE target_type IN('nickname','motto') AND target_id=?`, u.ID)
@@ -2309,6 +2388,7 @@ type (
 		Groups               []string          `json:"groups"`
 		Titles               []string          `json:"titles"`
 		Namecard             string            `json:"namecard"`
+		Heroes               []string          `json:"heroes"`
 	}
 	MemberSectionEntry struct {
 		Titles []string   `json:"titles"`
@@ -2438,6 +2518,9 @@ func AvatarRole(main, flex string) string {
 }
 func hydrateMemberCard(c *MemberCard, flex string, showRank bool, gas []GameAccount, pool []media.PoolImage, now time.Time) {
 	c.MainRole, c.Groups, c.Titles = api.If(validRole(c.MainRole), c.MainRole, ""), []string{}, []string{}
+	if c.Heroes == nil {
+		c.Heroes = []string{}
+	}
 	c.Roles, c.Ranks = PublicPositions(c.MainRole, flex), CalculatePublicRanks(gas, showRank, now)
 	c.DefaultAvatarImageID = media.PickAvatar(pool, c.UserID, AvatarRole(c.MainRole, flex))
 }
@@ -2449,13 +2532,14 @@ func (s *Service) ShowcaseMembers(ctx context.Context, in ShowcaseInput, now tim
 		if err := db.Parallel(
 			func() error {
 				_, e := db.QueryAll(ctx, rd, func(r db.Scanner) (int64, error) {
-					c, flex, show := MemberCard{}, "", 0
-					if e := r.Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID, &c.Namecard); e != nil {
+					c, flex, show, heroesRaw := MemberCard{}, "", 0, ""
+					if e := r.Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &c.AvatarImageID, &c.Namecard, &heroesRaw); e != nil {
 						return 0, e
 					}
+					c.Heroes = decodeStringList(heroesRaw)
 					c.Number, order, cards[c.UserID], flexes[c.UserID], shows[c.UserID] = len(order)+1, append(order, c.UserID), &c, flex, show == 1
 					return c.UserID, nil
-				}, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id, u.namecard FROM users u WHERE `+memberJoinedWhere+` ORDER BY u.created_at, u.id`)
+				}, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.avatar_image_id, u.namecard, u.heroes_json FROM users u WHERE `+memberJoinedWhere+` ORDER BY u.created_at, u.id`)
 				return e
 			},
 			func() (e error) { pool, e = media.LoadPool(ctx, rd, "default_avatar"); return },
@@ -2521,10 +2605,11 @@ func (s *Service) ShowcaseMembers(ctx context.Context, in ShowcaseInput, now tim
 	return &val, err
 }
 func (s *Service) MemberDetail(ctx *app.Ctx, userID int64) (*MemberPage, error) {
-	rd, c, flex, show, showContacts := s.d.ReadPool(), MemberCard{}, "", 0, 0
-	if err := api.Found(rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id, u.namecard FROM users u WHERE u.id=? AND `+memberJoinedWhere, userID).Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID, &c.Namecard), "没有这位成员。"); err != nil {
+	rd, c, flex, show, showContacts, heroesRaw := s.d.ReadPool(), MemberCard{}, "", 0, 0, ""
+	if err := api.Found(rd.QueryRowContext(ctx.Context, `SELECT u.id, u.nickname, u.motto, u.main_role, u.flex_roles, u.show_rank, u.show_contacts, u.avatar_image_id, u.namecard, u.heroes_json FROM users u WHERE u.id=? AND `+memberJoinedWhere, userID).Scan(&c.UserID, &c.Nickname, &c.Motto, &c.MainRole, &flex, &show, &showContacts, &c.AvatarImageID, &c.Namecard, &heroesRaw), "没有这位成员。"); err != nil {
 		return nil, err
 	}
+	c.Heroes = decodeStringList(heroesRaw)
 	gas, pool, pubContacts, groups, count, articles := map[int64][]GameAccount(nil), []media.PoolImage(nil), []PublicContact{}, []MemberGroupRef(nil), 0, []MemberArticleRef(nil)
 	err := db.Parallel(
 		func() (e error) { gas, e = LoadGameAccounts(ctx.Context, rd, []int64{userID}); return },

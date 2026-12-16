@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { useViewer } from "../viewer"
-import { shanghaiYear } from "@sjtu-ow/shared/time"
 import { runsAdmin } from "@sjtu-ow/shared/navigation"
 import BrandMark from "./BrandMark.vue"
 import { OPEN_COOKIE_SETTINGS_EVENT } from "./CookieConsent.vue"
 
-// The footer (design-next 325): the brand, the link columns (the account
-// column follows the viewer), and the base row with the site's standing
-// and the game art's owner (THIRD_PARTY_NOTICES).
+// The footer (design-next 325, 372): brand and link columns only; small-print
+// disclaimers removed and HarmonyOS Sans attribution moved to /about/.
 const viewer = useViewer()
 function openCookieSettings(): void {
   if (typeof window !== "undefined") {
@@ -53,14 +51,6 @@ function openCookieSettings(): void {
             <button type="button" class="c-footer__cookie-btn" @click="openCookieSettings">Cookie 设置</button>
           </nav>
         </div>
-      </div>
-      <div class="c-footer__legal">
-        <span>© {{ shanghaiYear() }} SJTU-OW</span>
-        <span>学生社团自办网站</span>
-        <span>不是上海交通大学官方网站</span>
-        <span>与游戏开发商、运营商无关</span>
-        <span>游戏图片版权归暴雪娱乐所有</span>
-        <span>字体使用 HarmonyOS Sans</span>
       </div>
     </div>
   </footer>

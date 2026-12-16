@@ -4492,8 +4492,11 @@
   }
 
   .b-brand__mark {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.875rem;
+    height: 1.875rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    object-fit: contain;
   }
 
   .b-nav {
@@ -5847,8 +5850,12 @@
   }
 
   .c-brand__mark {
-    width: 2rem;
-    height: 2rem;
+    width: 2.125rem;
+    height: 2.125rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    object-fit: contain;
+    box-shadow: 0 1px 4px rgb(8 14 28 / 0.28);
   }
 
   .c-nav {
@@ -6548,16 +6555,55 @@
   }
 
   .c-hero__title {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.14em;
     color: #ffffff;
-    font-size: clamp(2.5rem, 1.5rem + 4vw, 4.75rem);
-    font-weight: 700;
+    font-size: clamp(2.5rem, 1.55rem + 4vw, 4.75rem);
+    font-weight: 800;
     line-height: 1.08;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
     text-wrap: balance;
   }
 
   .c-hero__title span {
     display: block;
+  }
+
+  .c-hero__title span:first-child {
+    font-size: 0.82em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #eef4ff;
+    background-image: linear-gradient(180deg, #ffffff 0%, #eff5ff 48%, #bcd4f8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 10px rgb(7 12 24 / 0.82)) drop-shadow(0 1px 2px rgb(7 12 24 / 0.95));
+  }
+
+  .c-hero__title span:last-child {
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: #ffb738;
+    background-image: linear-gradient(180deg, #fff6d2 0%, #ffc752 38%, #f99e1a 72%, #e95d12 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 14px rgb(7 12 24 / 0.88)) drop-shadow(0 0 26px rgb(249 158 26 / 0.3));
+  }
+
+  .c-hero__title::after {
+    content: "";
+    display: block;
+    width: 5.25rem;
+    height: 3px;
+    margin-top: 0.75rem;
+    background-image: linear-gradient(90deg, #3b82f6 0%, #f99e1a 44%, #ffd479 100%);
+    box-shadow: 0 0 16px rgb(249 158 26 / 0.42);
+    transform: skewX(-24deg);
   }
 
   .c-hero__actions {
@@ -8744,6 +8790,517 @@
     .c-namepick__item:hover img {
       transform: scale(1.045);
     }
+  }
+
+  /* ---- Overwatch In-Game Hero Select Picker (design-next 372) ---------------- */
+
+  .c-heropick {
+    position: relative;
+    overflow: hidden;
+    padding: 1.125rem;
+    border-radius: 4px;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgb(46 84 158 / 0.28) 0%, rgb(13 20 38 / 0) 64%),
+      linear-gradient(180deg, #10182b 0%, #0b1222 100%);
+    box-shadow:
+      inset 0 0 0 1px rgb(148 181 242 / 0.2),
+      0 10px 26px rgb(8 13 26 / 0.22);
+    color: #eef3fc;
+  }
+
+  @media (min-width: 768px) {
+    .c-heropick {
+      padding: 1.375rem 1.5rem 1.5rem;
+    }
+  }
+
+  .c-heropick__hud {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 1.125rem;
+    border-bottom: 1px solid rgb(148 181 242 / 0.16);
+  }
+
+  .c-heropick__loadout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .c-heropick__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem 0.875rem;
+  }
+
+  .c-heropick__kicker {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    background: linear-gradient(90deg, #f99e1a 0%, #f47c18 100%);
+    color: #0e1422;
+    font-family: var(--font-figure);
+    font-size: 0.75rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  }
+
+  .c-heropick__count {
+    color: #c2cee5;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .c-heropick__count b {
+    color: #ffb844;
+    font-family: var(--font-figure);
+    font-weight: 800;
+  }
+
+  .c-heropick__clear {
+    margin-left: auto;
+    padding: 0.1875rem 0.6875rem;
+    border: 1px solid rgb(249 158 26 / 0.42);
+    border-radius: 2px;
+    background-color: rgb(249 158 26 / 0.12);
+    color: #ffd082;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .c-heropick__clear:hover:not(:disabled) {
+    border-color: #f99e1a;
+    background-color: rgb(249 158 26 / 0.24);
+    color: #ffffff;
+  }
+
+  .c-heropick__slots {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  @media (min-width: 640px) {
+    .c-heropick__slots {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .c-heropick__slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.75rem;
+    padding: 0.4375rem 0.75rem 0.4375rem 0.5rem;
+    text-align: left;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+
+  .c-heropick__slot.is-empty {
+    border: 1px dashed rgb(148 181 242 / 0.28);
+    background-color: rgb(18 28 50 / 0.55);
+  }
+
+  .c-heropick__slot.is-filled {
+    border: 1px solid rgb(249 158 26 / 0.72);
+    background: linear-gradient(110deg, rgb(249 158 26 / 0.2) 0%, rgb(24 37 66 / 0.92) 52%, rgb(17 26 48 / 0.96) 100%);
+    box-shadow: inset 0 0 16px rgb(249 158 26 / 0.14);
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .c-heropick__slot.is-filled:hover:not(:disabled) {
+    border-color: #ffd07b;
+  }
+
+  .c-heropick__slot.is-filled:focus-visible {
+    outline: 2px solid #f99e1a;
+    outline-offset: 2px;
+  }
+
+  .c-heropick__slot-avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    overflow: hidden;
+    background-color: #1c2844;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.24);
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  }
+
+  .c-heropick__slot-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .c-heropick__slot-placeholder {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border: 1px dashed rgb(148 181 242 / 0.34);
+    color: rgb(166 186 222 / 0.62);
+    font-family: var(--font-figure);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  }
+
+  .c-heropick__slot-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.125rem;
+  }
+
+  .c-heropick__slot-index {
+    color: #93a7cd;
+    font-family: var(--font-figure);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .c-heropick__slot.is-filled .c-heropick__slot-index {
+    color: #ffc561;
+  }
+
+  .c-heropick__slot-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: #ffffff;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .c-heropick__slot-name .c-roleicon {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    flex-shrink: 0;
+  }
+
+  .c-heropick__slot-hint {
+    color: rgb(166 186 222 / 0.62);
+    font-size: 0.8125rem;
+  }
+
+  .c-heropick__slot-remove {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 2px;
+    background-color: rgb(11 18 34 / 0.56);
+    color: #cbd7ee;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .c-heropick__slot.is-filled:hover .c-heropick__slot-remove {
+    background-color: #f99e1a;
+    color: #0e1422;
+  }
+
+  .c-heropick__limit {
+    margin: 0;
+    padding: 0.375rem 0.625rem;
+    border-left: 3px solid #f99e1a;
+    background-color: rgb(249 158 26 / 0.14);
+    color: #ffe0a6;
+    font-size: 0.8125rem;
+  }
+
+  .c-heropick__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4375rem;
+  }
+
+  .c-heropick__filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.75rem;
+    border: 1px solid rgb(148 181 242 / 0.24);
+    border-radius: 2px;
+    background-color: rgb(20 31 56 / 0.78);
+    color: #c7d4eb;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .c-heropick__filter .c-roleicon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .c-heropick__filter small {
+    color: rgb(179 197 229 / 0.72);
+    font-family: var(--font-figure);
+    font-size: 0.75rem;
+  }
+
+  .c-heropick__filter:hover {
+    border-color: rgb(191 214 252 / 0.52);
+    color: #ffffff;
+  }
+
+  .c-heropick__filter.is-active {
+    border-color: #f99e1a;
+    background-color: rgb(249 158 26 / 0.22);
+    color: #ffffff;
+    box-shadow: inset 0 -2px 0 #f99e1a;
+  }
+
+  .c-heropick__filter.is-active small {
+    color: #ffd080;
+  }
+
+  .c-heropick__deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-top: 1.125rem;
+  }
+
+  @media (min-width: 1120px) {
+    .c-heropick__deck:not(.is-single) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr) minmax(0, 1fr);
+      gap: 1.125rem;
+    }
+  }
+
+  .c-heropick__division {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+  }
+
+  .c-heropick__divhead {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+  }
+
+  .c-heropick__divhead .c-roleicon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .c-heropick__divhead h3 {
+    margin: 0;
+    color: #e4ecfb;
+    font-size: 0.875rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+
+  .c-heropick__divline {
+    flex: 1;
+    height: 2px;
+    background: linear-gradient(90deg, rgb(148 181 242 / 0.45) 0%, rgb(148 181 242 / 0.05) 100%);
+  }
+
+  .c-heropick__division.is-role-tank .c-heropick__divline {
+    background: linear-gradient(90deg, rgb(86 168 255 / 0.65) 0%, rgb(86 168 255 / 0.06) 100%);
+  }
+
+  .c-heropick__division.is-role-damage .c-heropick__divline {
+    background: linear-gradient(90deg, rgb(249 123 62 / 0.68) 0%, rgb(249 123 62 / 0.06) 100%);
+  }
+
+  .c-heropick__division.is-role-support .c-heropick__divline {
+    background: linear-gradient(90deg, rgb(104 218 140 / 0.65) 0%, rgb(104 218 140 / 0.06) 100%);
+  }
+
+  .c-heropick__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+    gap: 0.4375rem;
+  }
+
+  .c-heropick__tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    border: 0;
+    background-color: #192540;
+    color: #dce6f8;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgb(168 196 244 / 0.24);
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    transition: transform 140ms ease, box-shadow 140ms ease, opacity 140ms ease, background-color 140ms ease;
+  }
+
+  .c-heropick__tile:hover:not(:disabled) {
+    background-color: #233356;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.72);
+  }
+
+  .c-heropick__tile:focus-visible {
+    outline: 2px solid #f99e1a;
+    outline-offset: 2px;
+  }
+
+  .c-heropick__tile.is-selected {
+    background-color: #2b2620;
+    box-shadow:
+      inset 0 0 0 2px #f99e1a,
+      0 0 14px rgb(249 158 26 / 0.42);
+    color: #ffffff;
+  }
+
+  .c-heropick__tile.is-dimmed {
+    opacity: 0.48;
+  }
+
+  .c-heropick__tile.is-dimmed:hover:not(:disabled) {
+    opacity: 0.82;
+  }
+
+  .c-heropick__tile:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+
+  .c-heropick__portrait {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 32%, #2b3e68 0%, #131d35 100%);
+  }
+
+  .c-heropick__portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 180ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .c-heropick__tile:hover:not(:disabled) .c-heropick__portrait img {
+      transform: scale(1.06);
+    }
+  }
+
+  .c-heropick__badge {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.1875rem;
+    height: 1.1875rem;
+    padding-inline: 0.25rem;
+    border-radius: 2px;
+    background-color: #f99e1a;
+    color: #0d1322;
+    font-family: var(--font-figure);
+    font-size: 0.75rem;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  }
+
+  .c-heropick__label {
+    display: block;
+    width: 100%;
+    padding: 0.22rem 0.25rem 0.26rem;
+    background-color: rgb(10 15 28 / 0.9);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .c-heropick__tile.is-selected .c-heropick__label {
+    background-color: #f99e1a;
+    color: #0c1220;
+  }
+
+  /* ---- Member Detail Signature Heroes Strip (design-next 372) ---------------- */
+
+  .c-member-heroes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .c-member-hero {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.875rem 0.5rem 0.5rem;
+    background: linear-gradient(115deg, #16223b 0%, #10182b 100%);
+    color: #f3f6fd;
+    box-shadow: inset 0 0 0 1px rgb(148 181 242 / 0.22), 0 4px 12px rgb(15 23 42 / 0.12);
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  }
+
+  .c-member-hero__avatar {
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    overflow: hidden;
+    background-color: #1f2f50;
+    box-shadow: 0 0 0 1px rgb(249 158 26 / 0.55);
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  }
+
+  .c-member-hero__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .c-member-hero__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    min-width: 0;
+  }
+
+  .c-member-hero__meta .c-roleicon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .c-member-hero__name {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

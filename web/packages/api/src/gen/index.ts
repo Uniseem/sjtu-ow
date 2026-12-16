@@ -576,7 +576,7 @@ export interface GetApiAdminUsersIdOut {
   last_login_at: string | null;
   is_deleted: boolean;
   own_account: boolean;
-  user: {   ID: number;   Version: number;   Email: string;   EmailNorm: string;   Nickname: string;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   Namecard: string;   IsSJTU: boolean;   IsActive: boolean;   IsSuperuser: boolean;   ShowRank: boolean;   ShowContacts: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   CreatedAt: string;   UpdatedAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   AvatarImageID: number | null; } | null;
+  user: {   ID: number;   Version: number;   Email: string;   EmailNorm: string;   Nickname: string;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   Namecard: string;   Heroes: string[];   IsSJTU: boolean;   IsActive: boolean;   IsSuperuser: boolean;   ShowRank: boolean;   ShowContacts: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   CreatedAt: string;   UpdatedAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   AvatarImageID: number | null; } | null;
   roles: string[];
   rules: Record<string, boolean>;
   game_accounts: ({   id: number;   version: number;   saved: string[];   fields?: Record<string, string[]>;   values?: {   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; } | null;   saved_at: string;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   tank_label: string;   damage_label: string;   support_label: string;   ranks_updated_at: string; })[];
@@ -662,7 +662,7 @@ export function getApiMeAgenda(r: Requester, extras: CallExtras = {}): Promise<G
 }
 
 export interface GetApiMeExportOut {
-  user: {   ID: number;   Version: number;   Email: string;   EmailNorm: string;   Nickname: string;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   Namecard: string;   IsSJTU: boolean;   IsActive: boolean;   IsSuperuser: boolean;   ShowRank: boolean;   ShowContacts: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   CreatedAt: string;   UpdatedAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   AvatarImageID: number | null; } | null;
+  user: {   ID: number;   Version: number;   Email: string;   EmailNorm: string;   Nickname: string;   DeactivationNote: string;   Motto: string;   MainRole: string;   FlexRoles: string;   Namecard: string;   Heroes: string[];   IsSJTU: boolean;   IsActive: boolean;   IsSuperuser: boolean;   ShowRank: boolean;   ShowContacts: boolean;   AgreedTermsAt: string;   AgreedCrossBorderAt: string;   CreatedAt: string;   UpdatedAt: string;   EmailVerifiedAt: string | null;   PasswordChangedAt: string | null;   AvatarImageID: number | null; } | null;
   game_accounts: ({   id: number;   version: number;   saved: string[];   fields?: Record<string, string[]>;   values?: {   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null; } | null;   saved_at: string;   battletag: string;   rank_tank: number | null;   rank_damage: number | null;   rank_support: number | null;   tank_label: string;   damage_label: string;   support_label: string;   ranks_updated_at: string; })[];
   contacts: ({   id: number;   version: number;   saved: string[];   fields?: Record<string, string[]>;   values?: {   type: string;   value: string; } | null;   saved_at: string;   type: string;   value: string;   type_label: string;   created_at: string; })[];
   roles: string[];
@@ -692,6 +692,7 @@ export interface GetApiMeProfileOut {
   show_rank: boolean;
   show_contacts: boolean;
   namecard: string;
+  heroes: string[];
   id: number;
   email: string;
   version: number;
@@ -720,8 +721,8 @@ export interface GetApiMembersQuery {
 
 export interface GetApiMembersOut {
   banner_image_id: number | null;
-  sections: ({   id: number;   name: string;   description: string;   entries: ({   titles: string[];   member: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[];   namecard: string; }; })[]; })[];
-  members: ({   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[];   namecard: string; })[];
+  sections: ({   id: number;   name: string;   description: string;   entries: ({   titles: string[];   member: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[];   namecard: string;   heroes: string[]; }; })[]; })[];
+  members: ({   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[];   namecard: string;   heroes: string[]; })[];
   total: number;
   role: string;
   filtering: boolean;
@@ -732,7 +733,7 @@ export function getApiMembers(r: Requester, query: GetApiMembersQuery = {}, extr
 }
 
 export interface GetApiMembersIdOut {
-  card: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[];   namecard: string; };
+  card: {   avatar_image_id: number | null;   default_avatar_image_id: number | null;   user_id: number;   number: number;   nickname: string;   motto: string;   main_role: string;   roles: string[];   ranks: {   tank: {   score: number | null;   label: string;   is_expired: boolean; };   damage: {   score: number | null;   label: string;   is_expired: boolean; };   support: {   score: number | null;   label: string;   is_expired: boolean; }; };   groups: string[];   titles: string[];   namecard: string;   heroes: string[]; };
   groups: {   id: number;   name: string;   titles: string[]; }[];
   articles: ({   id: number;   slug: string;   title: string;   first_published_at?: string | null; })[];
   game_accounts: {   battletag: string;   rank_tank?: string;   rank_damage?: string;   rank_support?: string; }[];
@@ -1208,7 +1209,7 @@ export function patchApiMeGameAccountsId(r: Requester, id: string | number, body
 
 export interface PatchApiMeProfileIn {
   base_version: number;
-  changes: {   nickname?: string | null;   is_sjtu?: boolean | null;   motto?: string | null;   main_role?: string | null;   flex_roles?: string | null;   show_rank?: boolean | null;   show_contacts?: boolean | null;   namecard?: string | null; };
+  changes: {   nickname?: string | null;   is_sjtu?: boolean | null;   motto?: string | null;   main_role?: string | null;   flex_roles?: string | null;   show_rank?: boolean | null;   show_contacts?: boolean | null;   namecard?: string | null;   heroes?: string[] | null; };
 }
 
 export interface PatchApiMeProfileOut {
@@ -1217,7 +1218,7 @@ export interface PatchApiMeProfileOut {
   version: number;
   saved: string[];
   fields?: Record<string, string[]>;
-  values?: {   nickname: string;   is_sjtu: boolean;   motto: string;   main_role: string;   flex_roles: string;   show_rank: boolean;   show_contacts: boolean;   namecard: string; } | null;
+  values?: {   nickname: string;   is_sjtu: boolean;   motto: string;   main_role: string;   flex_roles: string;   show_rank: boolean;   show_contacts: boolean;   namecard: string;   heroes: string[]; } | null;
   saved_at: string;
 }
 

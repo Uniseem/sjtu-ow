@@ -1,5 +1,5 @@
 import { rankTiers, validRankScore } from "@sjtu-ow/shared/rank"
-import { heroAvatarPlaceholder } from "@sjtu-ow/shared/pictures"
+import { heroAvatarPlaceholder, normalizeHeroList } from "@sjtu-ow/shared/pictures"
 import type { LoadCtx } from "./router"
 import { httpError } from "./router"
 import { useViewer } from "./viewer"
@@ -83,6 +83,7 @@ export function profileValues(profile: PersonalProfile): ProfileValues {
     show_rank: profile.show_rank,
     show_contacts: Boolean(profile.show_contacts),
     namecard: typeof profile.namecard === "string" ? profile.namecard : "",
+    heroes: normalizeHeroList(profile.heroes, 3),
   }
 }
 
@@ -158,6 +159,7 @@ export function readProfileCurrent(value: unknown): SaveCurrent<ProfileValues> |
       show_rank: values.show_rank,
       show_contacts: Boolean(values.show_contacts),
       namecard: typeof values.namecard === "string" ? values.namecard : "",
+      heroes: normalizeHeroList(values.heroes, 3),
     },
   }
 }

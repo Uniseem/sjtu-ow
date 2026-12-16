@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted } from "vue"
 import { useRoute } from "vue-router"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
+import crestUrl from "@sjtu-ow/ui/brand-crest.svg"
 import AdminTheme from "./AdminTheme.vue"
 import { useAdminSession } from "../core/session"
 import type { AdminSection, AdminTab } from "../core/api"
@@ -29,7 +30,7 @@ onUnmounted(() => { document.removeEventListener("click",closeMenus); document.r
 <template>
   <header class="b-top">
     <div class="b-top__bar">
-      <a href="/admin/" class="b-brand" aria-label="管理后台首页"><svg class="b-brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="9" class="fill-primary" /><path d="M8 21.5l8-8 8 8" fill="none" class="stroke-white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></svg><span>管理后台</span></a>
+      <a href="/admin/" class="b-brand" aria-label="管理后台首页"><img class="b-brand__mark" :src="crestUrl" alt="" width="28" height="28" decoding="async"><span>管理后台</span></a>
       <nav class="b-nav" aria-label="后台大类"><a v-for="section in sections" :key="section.key" class="b-nav__link" :href="section.url" :aria-current="selected(section) ? 'page' : undefined">{{ section.label }}</a></nav>
       <div class="b-account">
         <a class="b-top__site" aria-label="打开网站" href="/" target="_blank" rel="noopener"><CIcon name="external" class="size-4" /><span>打开网站</span></a>

@@ -92,6 +92,116 @@ export function heroAvatarByName(name?: string | null): string | null {
   return slug ? `/assets/ow/avatars/${slug}.webp` : null
 }
 
+export type HeroRole = "tank" | "damage" | "support"
+
+export type HeroRosterEntry = {
+  slug: HeroSlug
+  name: string
+  role: HeroRole
+  avatar: string
+}
+
+export const HERO_ROLE_GROUPS: readonly { code: HeroRole; label: string }[] = [
+  { code: "tank", label: "坦克" },
+  { code: "damage", label: "输出" },
+  { code: "support", label: "支援" },
+] as const
+
+const HERO_ROSTER_SEED: readonly [HeroSlug, string, HeroRole][] = [
+  // Tank (15)
+  ["dmon", "D.Mon", "tank"],
+  ["domina", "金驭", "tank"],
+  ["doomfist", "末日铁拳", "tank"],
+  ["dva", "D.Va", "tank"],
+  ["hazard", "骇灾", "tank"],
+  ["junker-queen", "渣客女王", "tank"],
+  ["mauga", "毛加", "tank"],
+  ["orisa", "奥丽莎", "tank"],
+  ["ramattra", "拉玛刹", "tank"],
+  ["reinhardt", "莱因哈特", "tank"],
+  ["roadhog", "路霸", "tank"],
+  ["sigma", "西格玛", "tank"],
+  ["winston", "温斯顿", "tank"],
+  ["wrecking-ball", "破坏球", "tank"],
+  ["zarya", "查莉娅", "tank"],
+  // Damage (25)
+  ["anran", "安燃", "damage"],
+  ["ashe", "艾什", "damage"],
+  ["bastion", "堡垒", "damage"],
+  ["cassidy", "卡西迪", "damage"],
+  ["doctrine", "血律", "damage"],
+  ["echo", "回声", "damage"],
+  ["emre", "埃姆雷", "damage"],
+  ["freja", "弗蕾娅", "damage"],
+  ["genji", "源氏", "damage"],
+  ["hanzo", "半藏", "damage"],
+  ["hudson", "哈德逊", "damage"],
+  ["junkrat", "狂鼠", "damage"],
+  ["mei", "美", "damage"],
+  ["pharah", "法老之鹰", "damage"],
+  ["reaper", "死神", "damage"],
+  ["shion", "死怨", "damage"],
+  ["sojourn", "索杰恩", "damage"],
+  ["soldier-76", "士兵：76", "damage"],
+  ["sombra", "黑影", "damage"],
+  ["symmetra", "秩序之光", "damage"],
+  ["torbjorn", "托比昂", "damage"],
+  ["tracer", "猎空", "damage"],
+  ["vendetta", "斩仇", "damage"],
+  ["venture", "探奇", "damage"],
+  ["widowmaker", "黑百合", "damage"],
+  // Support (15)
+  ["ana", "安娜", "support"],
+  ["baptiste", "巴蒂斯特", "support"],
+  ["brigitte", "布丽吉塔", "support"],
+  ["illari", "伊拉锐", "support"],
+  ["jetpackcat", "飞天猫", "support"],
+  ["juno", "朱诺", "support"],
+  ["kiriko", "雾子", "support"],
+  ["lifeweaver", "生命之梭", "support"],
+  ["lucio", "卢西奥", "support"],
+  ["mercy", "天使", "support"],
+  ["mizuki", "瑞稀", "support"],
+  ["moira", "莫伊拉", "support"],
+  ["sierra", "西拉", "support"],
+  ["wuyang", "无漾", "support"],
+  ["zenyatta", "禅雅塔", "support"],
+] as const
+
+export const HERO_ROSTER: readonly HeroRosterEntry[] = HERO_ROSTER_SEED.map(([slug, name, role]) => ({
+  slug,
+  name,
+  role,
+  avatar: `/assets/ow/avatars/${slug}.webp`,
+}))
+
+const HERO_BY_SLUG: ReadonlyMap<string, HeroRosterEntry> = new Map(
+  HERO_ROSTER.map((entry) => [entry.slug, entry]),
+)
+
+export function heroEntry(raw?: string | null): HeroRosterEntry | null {
+  const text = (raw ?? "").trim()
+  if (!text) return null
+  const direct = HERO_BY_SLUG.get(text.toLowerCase())
+  if (direct) return direct
+  const slug = heroSlugByName(text)
+  return slug ? (HERO_BY_SLUG.get(slug) ?? null) : null
+}
+
+export function normalizeHeroList(raw: unknown, max = 3): string[] {
+  if (!Array.isArray(raw)) return []
+  const out: string[] = []
+  for (const item of raw) {
+    if (typeof item !== "string") continue
+    const found = heroEntry(item)
+    const name = found ? found.name : item.trim()
+    if (!name || out.includes(name)) continue
+    out.push(name)
+    if (out.length >= max) break
+  }
+  return out
+}
+
 export function coverPlaceholder(id: number, kind: "article" | "tournament" = "article"): string {
   const n = Math.abs(Math.trunc(id))
   // 326: events use the official posters too, on a different stride from

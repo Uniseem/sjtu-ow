@@ -12,7 +12,7 @@ export async function load(ctx: LoadCtx) {
 import { computed, inject, onBeforeUnmount, ref } from "vue"
 import { useHead } from "@unhead/vue"
 import { imageUrl } from "@sjtu-ow/shared/media"
-import { heroAvatarPlaceholder, heroBanner } from "@sjtu-ow/shared/pictures"
+import { heroAvatarByName, heroAvatarPlaceholder, heroBanner, heroEntry } from "@sjtu-ow/shared/pictures"
 import { owDate, owDay, owMonthNum } from "@sjtu-ow/shared/time"
 import CIcon from "@sjtu-ow/ui/CIcon.vue"
 import CRankEmblem from "@sjtu-ow/ui/CRankEmblem.vue"
@@ -30,6 +30,16 @@ const face = computed(() => member.value.avatar_image_id || member.value.default
 const iconSrc = computed(() => face.value ? imageUrl(face.value, "fill-288x288") : heroAvatarPlaceholder(member.value.user_id))
 const gameAccounts = computed(() => data.page.game_accounts ?? [])
 const contacts = computed(() => data.page.contacts ?? [])
+const signatureHeroes = computed(() =>
+  (member.value.heroes ?? []).slice(0, 3).map((name) => {
+    const found = heroEntry(name)
+    return {
+      name: found?.name ?? name,
+      role: found?.role ?? null,
+      avatar: found?.avatar ?? heroAvatarByName(name),
+    }
+  }),
+)
 
 // The career strip (design-next 326): every position, chosen or not, with
 // its official emblem; a chosen one is lit, the main one marked.
@@ -135,6 +145,21 @@ useHead(computed(() => ({ title: member.value.nickname + " · 成员 · SJTU-OW"
           <SLink to="/me/" class="c-btn c-btn--secondary c-btn--sm" data-owner-edit><CIcon name="settings" />编辑资料</SLink>
           <p v-if="!member.motto" class="text-sm text-fg-2" data-owner-hint>还没写个人宣言，<SLink to="/me/" class="c-link">写一句</SLink>。</p>
           <p v-if="!member.roles.length" class="text-sm text-fg-2" data-owner-hint>还没选常用位置，<SLink to="/me/" class="c-link">去选</SLink>。</p>
+        </section>
+
+        <section v-if="signatureHeroes.length" aria-labelledby="member-heroes" data-member-heroes>
+          <SectionHead title="常用英雄" heading-id="member-heroes" />
+          <ul class="c-member-heroes">
+            <li v-for="hero in signatureHeroes" :key="hero.name" class="c-member-hero" :class="hero.role ? `is-role-${hero.role}` : ''">
+              <span v-if="hero.avatar" class="c-member-hero__avatar">
+                <img :src="hero.avatar" :alt="hero.name" width="96" height="96" loading="lazy" decoding="async">
+              </span>
+              <span class="c-member-hero__meta">
+                <span v-if="hero.role" :class="['c-roleicon', `c-roleicon--${hero.role}`]" aria-hidden="true"></span>
+                <span class="c-member-hero__name">{{ hero.name }}</span>
+              </span>
+            </li>
+          </ul>
         </section>
 
         <section aria-labelledby="member-game-accounts" data-member-game-accounts>
