@@ -1,9 +1,9 @@
 # 当前状态
 
 ```yaml
-milestone: 383 已部署上线 RackNerd（383-8e4a2a2，schema 45），管理密钥全面隐藏其他用户注册邮箱与邮箱搜索、升级 sjtu-ow-mcp Skill 上手引导，并在全站页脚品牌标志下方新增 GitHub 图标与仓库链接。
-round: 383-release-382-racknerd（已部署并经线上隐私接口与公网页脚实测通过）
-next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。公网正式站 https://sjtu.ow-shanghaiuniversity.com 运行 383-8e4a2a2。
+milestone: 385 已部署上线 RackNerd（web 385-8922d46 / server 383-8e4a2a2，schema 45），首页首屏 4 段轮播视频与海报升级至原生 1080p 高清（~5.2 Mbps，-1080p 新文件名绕开旧缓存）。
+round: 385-release-384-web-racknerd（已部署并经公网 1080p 视频与海报实测生效）
+next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。公网正式站 https://sjtu.ow-shanghaiuniversity.com 运行 web 385-8922d46 / server 383-8e4a2a2。
 next_backend: 正式站（RackNerd）当前运行 383-8e4a2a2（SQLite schema 45）。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key，已收口禁止查看或按邮箱搜索用户注册邮箱）；个人 API 密钥与 MCP（/api/mcp，91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。
 updated: 2026-12-16
 blocked_on: 公网真实账号第三方授权未代做
@@ -20,6 +20,8 @@ blocked_on: 公网真实账号第三方授权未代做
 | 其他旧复核遗留 | 设计与规格清单见 docs/rewrite-research/13-ideas-and-followups.md 和 handoff/REVIEW-GUIDE.md；不在本轮文档整理中判定已修复 |
 
 ## 最近轮次
+
+**385 / 384（2026-12-16，已部署）**：将首页首屏 4 段轮播视频与海报从 `1280×720`（~1.4 Mbps）重编码升级至原生 `1920×1080` H.264 High Profile（~5.0–5.6 Mbps、`faststart`，单段 2.5–3.0 MiB）与 `1920×1080` WebP 海报，文件名切换为 `hero-01..04-1080p.{mp4,webp}` 绕开 `/assets/*` 一年 `immutable` 旧缓存；构建 `sjtu-ow-next-web:385-8922d46`（Run `49812264306`）后仅滚升 RackNerd `web` 容器（`server` / `worker` 零中断），公网实测 `hero-02-1080p.webp` 与 `hero-02-1080p.mp4`（`HTTP/2 200`，`3107877` 字节）即时生效。见 [384 报告](rounds/384-hero-video-1080p/report.md)。
 
 **383（2026-12-16，已部署）**：构建并校验 `383-8e4a2a2` `linux/amd64` 生产镜像（Run `49809194057`，同提交 CI Run `49809070868` 全绿），在 RackNerd 建立升级前快照备份（`/root/sjtu-ow-backups/release-383-before-upgrade-20261216-133822Z/`）后滚升上线；`reconcile`、`https://sjtu.ow-shanghaiuniversity.com/healthz`、公网页脚 GitHub 链接及管理密钥邮箱隐私实测（`users_total=3 / non_empty_emails=0 / at_search_total=0 / detail email_len=0`）全部通过。见 [383 报告](rounds/383-release-382-racknerd/report.md)。
 
