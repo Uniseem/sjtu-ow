@@ -306,3 +306,11 @@ M11 那一轮照这张表做，做完一项打一个勾：
 2. **全站标签页图标（Favicon）防缓存穿透**：
    - 针对回访浏览器与边缘节点对历史 `/static/img/favicon.*` 及 `/favicon.ico` 永久重定向（`301`）的残留缓存，启用全新不撞旧缓存的 `/assets/ow/crest-*` 静态路径族：`crest-favicon.svg`（置于 `<head>` 首位并声明 `type="image/svg+xml" sizes="any"` 供现代浏览器优先选用矢量标）、`crest-icon-64.png`、`crest-icon-32.png`、`crest-favicon.ico`（16/32/48 多尺寸）与 `crest-apple-180.png`。
    - 前台 SSR 壳、后台 `index.html`、前后端兜底错误页、维护页及 Caddy `/favicon.ico`、`/apple-touch-icon.png`（改为 `302` 跳转至 `/assets/ow/crest-*`）全量切换至新路径。
+
+## 首屏去阻塞与跨洋加载提速（378）
+
+2026-12-16 用户反馈首次进入站点加载缓慢且出现卡住现象。经节流实测与抓包确认，首页冷访问时浏览器在同一 HTTP/2 连接上并发拉取 4 个未裁剪 `8.1 MB` 中文 `HarmonyOS_SansSC_*.ttf`（合计 `32.2 MB`，压缩后约 `23 MB`），外加 SSR 直出的 `hero-01.mp4` 与启动期批量预拉 10+ 个子页 JS chunk，在跨境/晚高峰链路上直接堵死连接并拖慢水合与 `load` 事件：
+
+1. **移除公网下发 8 MB 中文 TTF，仅保留轻量英文/数字原版 HarmonyOS Sans**：`web/packages/styles/input.css` 与 `web/packages/styles/error.css` 中 7 个 `HarmonyOS Sans SC` `@font-face` 改为仅声明 `local(...)`（本机已装鸿蒙字体时零流量命中，未装时即时回退系统原生黑体 `PingFang SC` / `Microsoft YaHei` / `Noto Sans SC`），英文与数字仍保留未修改的 `HarmonyOS_Sans_*.ttf`（每字重 ~153 KB），首屏字体传输量由 ~23 MB 骤降至 ~300 KB。
+2. **首屏背景视频延后至水合后挂载与错峰预热**：`CHeroVideoCarousel.vue` 在 SSR 阶段仅输出 `85 KB` 的 `hero-01.webp` 封面图；待客户端水合（`onMounted`）完成后再挂载并播放 `hero-01.mp4`，且延迟 `3.5s` 再预热下一段备用视频，避免视频流抢占首屏 JS/CSS 带宽。
+3. **移除启动期批量预拉全站子页 JS**：移除 `entry-client.ts` 启动期 `requestIdleCallback` 一次性预拉五大主栏目路由 chunk 的逻辑，保留既有的悬停/聚焦/触控块预热与按下预取。

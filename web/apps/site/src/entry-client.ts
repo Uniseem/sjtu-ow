@@ -206,13 +206,6 @@ router.isReady().then(() => {
   document.addEventListener("touchstart", warmChunk, { passive: true })
   document.addEventListener("pointerdown", warmDataOnPress, { passive: true })
   document.addEventListener("click", onInternalLinkClick)
-  const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 150))
-  idle(() => {
-    for (const p of ["/", "/tournaments/", "/news/", "/teams/", "/members/"]) {
-      const target = router.resolve(p)
-      if (target.matched.length) void loadRouteLocation(target).catch(() => {})
-    }
-  })
 }).catch(() => {
   document.documentElement.classList.remove("js-booting")
 })

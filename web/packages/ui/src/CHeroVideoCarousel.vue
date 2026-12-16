@@ -10,9 +10,9 @@ const rootEl = ref<HTMLElement | null>(null)
 const videoA = ref<HTMLVideoElement | null>(null)
 const videoB = ref<HTMLVideoElement | null>(null)
 
-// Slot A renders immediately in SSR HTML with opacity: 1 + poster + autoplay so
-// browsers discover & stream the first clip before multi-megabyte font files
-// and never throttle an opacity: 0 video element.
+// 378: SSR outputs only the lightweight 85 KB poster so first paint and JS
+// hydration are never starved by MP4 streams; video slots mount on client
+// after hydration and stagger standby preloading.
 const clientReady = ref(false)
 const activeSlot = ref<"a" | "b">("a")
 const currentIndex = ref(0)
@@ -30,6 +30,7 @@ let pausedByScroll = false
 let reducedMotion = false
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null
 let pausePrevTimer: ReturnType<typeof setTimeout> | null = null
+let standbyTimer: ReturnType<typeof setTimeout> | null = null
 let observer: IntersectionObserver | null = null
 let removeGestureUnlock: (() => void) | null = null
 let advancing = false
@@ -42,6 +43,10 @@ function clearTimers(): void {
   if (pausePrevTimer !== null) {
     clearTimeout(pausePrevTimer)
     pausePrevTimer = null
+  }
+  if (standbyTimer !== null) {
+    clearTimeout(standbyTimer)
+    standbyTimer = null
   }
 }
 
@@ -128,7 +133,13 @@ function revealSlot(slot: "a" | "b", idx: number, prevSlot?: "a" | "b"): void {
   currentIndex.value = idx
   activeSlot.value = slot
   armWatchdog(slot)
-  preloadStandby(slot, idx)
+  if (standbyTimer !== null) clearTimeout(standbyTimer)
+  standbyTimer = setTimeout(() => {
+    standbyTimer = null
+    if (!pausedByVisibility && !pausedByScroll && !reducedMotion && activeSlot.value === slot) {
+      preloadStandby(slot, idx)
+    }
+  }, prevSlot ? 1200 : 3500)
   if (prevSlot && prevSlot !== slot) {
     if (pausePrevTimer !== null) clearTimeout(pausePrevTimer)
     pausePrevTimer = setTimeout(() => {
@@ -294,7 +305,7 @@ onBeforeUnmount(() => {
       decoding="async"
     >
     <video
-      v-if="videos[0]"
+      v-if="clientReady && videos[0]"
       ref="videoA"
       class="c-hero-video__layer"
       :class="{ 'is-active': activeSlot === 'a' }"
@@ -303,7 +314,7 @@ onBeforeUnmount(() => {
       autoplay
       muted
       playsinline
-      preload="auto"
+      preload="metadata"
       tabindex="-1"
       @ended="onEnded('a')"
     ></video>

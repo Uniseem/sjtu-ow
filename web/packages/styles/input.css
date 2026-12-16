@@ -46,7 +46,7 @@
   font-style: normal;
   font-weight: 100;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Thin"), local("HarmonyOS_Sans_SC_Thin"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Thin.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Thin"), local("HarmonyOS_Sans_SC_Thin");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -64,7 +64,7 @@
   font-style: normal;
   font-weight: 300;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Light"), local("HarmonyOS_Sans_SC_Light"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Light.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Light"), local("HarmonyOS_Sans_SC_Light");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -82,7 +82,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Regular.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -100,7 +100,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Medium.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -118,7 +118,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Semibold"), local("HarmonyOS_Sans_SC_Semibold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Semibold.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Semibold"), local("HarmonyOS_Sans_SC_Semibold");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -136,7 +136,7 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Bold.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
@@ -154,7 +154,7 @@
   font-style: normal;
   font-weight: 900;
   font-display: swap;
-  src: local("HarmonyOS Sans SC Black"), local("HarmonyOS_Sans_SC_Black"), url("/assets/fonts/harmonyos/HarmonyOS_SansSC_Black.ttf") format("truetype");
+  src: local("HarmonyOS Sans SC Black"), local("HarmonyOS_Sans_SC_Black");
   unicode-range: U+2E80-2FFF, U+3000-303F, U+3040-30FF, U+3100-312F, U+31A0-31FF, U+3200-33FF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE10-FE1F, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
 }
 
