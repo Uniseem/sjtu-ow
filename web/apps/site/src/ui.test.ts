@@ -167,3 +167,17 @@ test("unknown image accounts and private ranks are never invented by display com
   expect(html).not.toContain('c-rank')
   expect(html).not.toContain('c-play')
 })
+
+test("stage rack-focus animations use pure two-endpoint curves without intermediate stops or mid-pan filter:none teardowns (370)", () => {
+  const css = readFileSync(resolve(import.meta.dirname, "../../../packages/styles/input.css"), "utf8")
+  for (const name of ["c-stage-focus-initial", "c-stage-pan-initial", "c-stage-fade-in", "c-stage-focus-in", "c-stage-pan-in"]) {
+    const m = new RegExp(`@keyframes\\s+${name}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(css)
+    expect(m, `missing @keyframes ${name}`).not.toBeNull()
+    const body = m![1]
+    expect(body).toContain("from")
+    expect(body).toContain("to")
+    // Intermediate percentage stops cause per-segment cubic-bezier braking hitches.
+    expect(/^\s*\d+%\s*\{/m.test(body), `${name} must not have intermediate % stops`).toBe(false)
+    expect(body).not.toContain("filter: none")
+  }
+})

@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 
-// Rack-focus depth-of-field stage carousel (347/352 visual + 366 GPU pipeline):
-// - SSR renders Slide 1 sharp for zero-delay LCP & crawlers.
-// - On hydration, locks focus with a shallow depth-of-field pull + gentle pan,
-//   then pre-decodes each incoming 2400w banner off-thread before racking it
-//   from defocused bokeh (blur + scale) into crisp sharpness (filter: none)
-//   while the outgoing banner softly defocuses out.
-// - Only 2 <img> layers ever exist in DOM; pauses automatically offscreen/hidden.
+// Smooth single-curve rack-focus depth-of-field stage carousel (370):
+// - SSR renders Slide 1 crisp for zero-delay LCP & crawlers.
+// - Decouples fade, optical focus pull (blur -> 0px) and camera pan/scale into
+//   pure 2-endpoint (from -> to) monotonic curves with zero intermediate stops
+//   and zero mid-animation `filter: none` GPU surface teardowns.
+// - Pre-stages & decodes the next 2400w banner directly on the hidden standby
+//   DOM <img> element during idle dwell time, then triggers the transition on a
+//   clean requestAnimationFrame boundary.
 const props = withDefaults(
   defineProps<{ slides: string[]; width?: number; height?: number; intervalMs?: number }>(),
-  { width: 2400, height: 702, intervalMs: 5000 },
+  { width: 2400, height: 702, intervalMs: 5200 },
 )
 
 const rootEl = ref<HTMLElement | null>(null)
+const imgA = ref<HTMLImageElement | null>(null)
+const imgB = ref<HTMLImageElement | null>(null)
 const hydrated = ref(false)
 const activeSlot = ref<"a" | "b">("a")
 const modeA = ref<"idle" | "initial" | "rack-in" | "rack-out">("idle")
@@ -25,20 +28,25 @@ const hasTwo = computed(() => props.slides.length > 1)
 let currentIndex = 0
 let timer: ReturnType<typeof setTimeout> | null = null
 let leaveTimer: ReturnType<typeof setTimeout> | null = null
+let rafId: number | null = null
 let observer: IntersectionObserver | null = null
 let hiddenByTab = false
 let hiddenByScroll = false
+let advancing = false
 let destroyed = false
 
 watch(
   () => props.slides,
   (next) => {
+    clearTimers()
+    advancing = false
     currentIndex = 0
     activeSlot.value = "a"
     modeA.value = hydrated.value ? "initial" : "idle"
     modeB.value = "idle"
     srcA.value = next[0] ?? ""
     srcB.value = next[1] ?? next[0] ?? ""
+    if (hydrated.value) scheduleNext()
   },
 )
 
@@ -51,17 +59,40 @@ function clearTimers(): void {
     clearTimeout(leaveTimer)
     leaveTimer = null
   }
+  if (rafId !== null && typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
 }
 
-function scheduleNext(): void {
-  if (timer !== null) clearTimeout(timer)
-  if (destroyed || !hasTwo.value || hiddenByTab || hiddenByScroll) return
-  timer = setTimeout(() => {
-    void advance()
-  }, props.intervalMs)
+function getSlotImg(slot: "a" | "b"): HTMLImageElement | null {
+  return slot === "a" ? imgA.value : imgB.value
 }
 
-async function preloadImage(url: string): Promise<void> {
+function prestageStandby(activeIdx: number): void {
+  if (destroyed || !hasTwo.value) return
+  const upcomingSrc = props.slides[(activeIdx + 1) % props.slides.length]
+  if (!upcomingSrc) return
+  if (activeSlot.value === "a" && modeB.value === "idle") {
+    srcB.value = upcomingSrc
+  } else if (activeSlot.value === "b" && modeA.value === "idle") {
+    srcA.value = upcomingSrc
+  }
+}
+
+async function ensureDomImageDecoded(slot: "a" | "b", url: string): Promise<void> {
+  if (slot === "a") srcA.value = url
+  else srcB.value = url
+  await nextTick()
+  const el = getSlotImg(slot)
+  if (el && typeof el.decode === "function") {
+    try {
+      await el.decode()
+      return
+    } catch {
+      // Fall back to detached Image load below if element decode rejected before network finished.
+    }
+  }
   if (typeof Image === "undefined" || !url) return
   await new Promise<void>((resolve) => {
     const img = new Image()
@@ -76,38 +107,69 @@ async function preloadImage(url: string): Promise<void> {
     img.onerror = () => resolve()
     img.src = url
   })
+  const afterEl = getSlotImg(slot)
+  if (afterEl && typeof afterEl.decode === "function") {
+    await afterEl.decode().catch(() => {})
+  }
+}
+
+function scheduleNext(): void {
+  if (timer !== null) clearTimeout(timer)
+  if (destroyed || !hasTwo.value || hiddenByTab || hiddenByScroll) return
+  timer = setTimeout(() => {
+    timer = null
+    void advance()
+  }, props.intervalMs)
 }
 
 async function advance(): Promise<void> {
-  if (destroyed || !hasTwo.value || hiddenByTab || hiddenByScroll) return
+  if (destroyed || advancing || !hasTwo.value || hiddenByTab || hiddenByScroll) return
   const nextIndex = (currentIndex + 1) % props.slides.length
   const nextSrc = props.slides[nextIndex]
   if (!nextSrc) return
-  await preloadImage(nextSrc)
-  if (destroyed || hiddenByTab || hiddenByScroll) return
-  currentIndex = nextIndex
-  if (activeSlot.value === "a") {
-    srcB.value = nextSrc
-    activeSlot.value = "b"
-    modeB.value = "rack-in"
-    modeA.value = "rack-out"
-    if (leaveTimer !== null) clearTimeout(leaveTimer)
-    leaveTimer = setTimeout(() => {
-      if (activeSlot.value === "b") modeA.value = "idle"
-      leaveTimer = null
-    }, 1200)
-  } else {
-    srcA.value = nextSrc
-    activeSlot.value = "a"
-    modeA.value = "rack-in"
-    modeB.value = "rack-out"
-    if (leaveTimer !== null) clearTimeout(leaveTimer)
-    leaveTimer = setTimeout(() => {
-      if (activeSlot.value === "a") modeB.value = "idle"
-      leaveTimer = null
-    }, 1200)
+  advancing = true
+  const prevSlot = activeSlot.value
+  const nextSlot: "a" | "b" = prevSlot === "a" ? "b" : "a"
+
+  await ensureDomImageDecoded(nextSlot, nextSrc)
+  if (destroyed || hiddenByTab || hiddenByScroll) {
+    advancing = false
+    return
   }
-  scheduleNext()
+
+  const commitFrame = () => {
+    rafId = null
+    if (destroyed) return
+    currentIndex = nextIndex
+    activeSlot.value = nextSlot
+    if (nextSlot === "b") {
+      modeB.value = "rack-in"
+      modeA.value = "rack-out"
+    } else {
+      modeA.value = "rack-in"
+      modeB.value = "rack-out"
+    }
+    if (leaveTimer !== null) clearTimeout(leaveTimer)
+    // Wait until both the 1.65s focus pull and 1.85s outgoing hold have completely
+    // finished before resetting the outgoing slot & pre-staging the following slide.
+    leaveTimer = setTimeout(() => {
+      leaveTimer = null
+      if (destroyed) return
+      if (activeSlot.value === nextSlot) {
+        if (prevSlot === "a") modeA.value = "idle"
+        else modeB.value = "idle"
+        prestageStandby(currentIndex)
+      }
+      advancing = false
+    }, 2100)
+    scheduleNext()
+  }
+
+  if (typeof requestAnimationFrame === "function") {
+    rafId = requestAnimationFrame(commitFrame)
+  } else {
+    commitFrame()
+  }
 }
 
 function onVisibilityChange(): void {
@@ -117,7 +179,7 @@ function onVisibilityChange(): void {
       clearTimeout(timer)
       timer = null
     }
-  } else {
+  } else if (timer === null && !advancing) {
     scheduleNext()
   }
 }
@@ -130,6 +192,7 @@ onMounted(() => {
   modeA.value = "initial"
 
   if (!hasTwo.value) return
+  prestageStandby(0)
   document.addEventListener("visibilitychange", onVisibilityChange)
 
   if (typeof IntersectionObserver !== "undefined" && rootEl.value) {
@@ -143,7 +206,7 @@ onMounted(() => {
             clearTimeout(timer)
             timer = null
           }
-        } else if (timer === null) {
+        } else if (timer === null && !advancing) {
           scheduleNext()
         }
       },
@@ -168,6 +231,7 @@ onBeforeUnmount(() => {
   <div ref="rootEl" class="c-stage-carousel" aria-hidden="true">
     <img
       v-if="srcA"
+      ref="imgA"
       class="c-stage-carousel__slide"
       :class="{
         'is-active': activeSlot === 'a',
@@ -184,6 +248,7 @@ onBeforeUnmount(() => {
     >
     <img
       v-if="hydrated && hasTwo && srcB"
+      ref="imgB"
       class="c-stage-carousel__slide"
       :class="{
         'is-active': activeSlot === 'b',

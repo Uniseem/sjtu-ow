@@ -9994,7 +9994,9 @@ body {
   object-fit: cover;
   object-position: 70% 28%;
   opacity: 0;
-  filter: none;
+  filter: blur(0px);
+  will-change: transform, opacity, filter;
+  backface-visibility: hidden;
 }
 
 .c-stage-carousel__slide.is-active {
@@ -10002,84 +10004,90 @@ body {
   opacity: 1;
 }
 
+/* Decouple fade, optical focus pull (blur -> 0px) and camera pan into pure
+   2-endpoint (from -> to) monotonic curves so CSS never applies ease-in-out
+   braking at intermediate stops or tears down the filter surface mid-pan (370). */
 .c-stage-carousel__slide.is-initial {
-  animation: c-stage-initial-focus 5.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  animation:
+    c-stage-focus-initial 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    c-stage-pan-initial 5.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 .c-stage-carousel__slide.is-racking {
-  animation: c-stage-rack-in 5.2s cubic-bezier(0.33, 0, 0.2, 1) forwards;
+  animation:
+    c-stage-fade-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    c-stage-focus-in 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    c-stage-pan-in 5.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
 }
 
 .c-stage-carousel__slide.is-leaving {
   z-index: 2;
-  animation: c-stage-rack-out 1.15s cubic-bezier(0.33, 0, 0.2, 1) forwards;
+  opacity: 1;
+  filter: blur(0px);
+  transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
+  animation: c-stage-leave-hold 1.85s linear forwards;
 }
 
-@keyframes c-stage-initial-focus {
-  0% {
-    opacity: 1;
-    transform: scale3d(1.09, 1.09, 1) translate3d(0.5%, 0, 0);
+@keyframes c-stage-focus-initial {
+  from {
     filter: blur(10px);
   }
 
-  22% {
-    opacity: 1;
-    transform: scale3d(1.038, 1.038, 1) translate3d(0.1%, 0, 0);
+  to {
     filter: blur(0px);
-  }
-
-  23% {
-    filter: none;
-  }
-
-  100% {
-    opacity: 1;
-    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
-    filter: none;
   }
 }
 
-@keyframes c-stage-rack-in {
-  0% {
+@keyframes c-stage-pan-initial {
+  from {
+    transform: scale3d(1.09, 1.09, 1) translate3d(0.45%, 0, 0);
+  }
+
+  to {
+    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
+  }
+}
+
+@keyframes c-stage-fade-in {
+  from {
     opacity: 0;
-    transform: scale3d(1.16, 1.16, 1) translate3d(0.8%, 0, 0);
-    filter: blur(16px);
   }
 
-  18% {
+  to {
     opacity: 1;
-    transform: scale3d(1.075, 1.075, 1) translate3d(0.25%, 0, 0);
-    filter: blur(3.5px);
-  }
-
-  34% {
-    opacity: 1;
-    transform: scale3d(1.038, 1.038, 1) translate3d(-0.1%, 0, 0);
-    filter: blur(0px);
-  }
-
-  35% {
-    filter: none;
-  }
-
-  100% {
-    opacity: 1;
-    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
-    filter: none;
   }
 }
 
-@keyframes c-stage-rack-out {
-  0% {
+@keyframes c-stage-focus-in {
+  from {
+    filter: blur(15px);
+  }
+
+  to {
+    filter: blur(0px);
+  }
+}
+
+@keyframes c-stage-pan-in {
+  from {
+    transform: scale3d(1.14, 1.14, 1) translate3d(0.7%, 0, 0);
+  }
+
+  to {
+    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
+  }
+}
+
+@keyframes c-stage-leave-hold {
+  0%,
+  55% {
     opacity: 1;
     transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
-    filter: blur(0px);
   }
 
   100% {
     opacity: 0;
-    transform: scale3d(0.985, 0.985, 1) translate3d(-1.65%, 0, 0);
-    filter: blur(9px);
+    transform: scale3d(0.992, 0.992, 1) translate3d(-1.6%, 0, 0);
   }
 }
 
