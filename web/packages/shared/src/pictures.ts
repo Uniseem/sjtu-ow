@@ -115,6 +115,14 @@ export type HeroVideoSlide = {
   poster: string
 }
 
+// 368: When the active clip reaches ended on a cold-cache link while the standby
+// clip is still queued behind multi-megabyte font transfers (readyState < 3),
+// replay the already-buffered active clip (readyState >= 2) seamlessly instead of
+// pausing on its final frame while waiting for the standby stream.
+export function shouldReplayHeroClip(activeReadyState: number, standbyReadyState: number): boolean {
+  return activeReadyState >= 2 && standbyReadyState < 3
+}
+
 export const HOME_HERO_VIDEOS: readonly HeroVideoSlide[] = [
   { src: "/assets/ow/videos/hero-02.mp4", poster: "/assets/ow/videos/hero-02.webp" },
   { src: "/assets/ow/videos/hero-01.mp4", poster: "/assets/ow/videos/hero-01.webp" },

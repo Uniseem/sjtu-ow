@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
-import type { HeroVideoSlide } from "@sjtu-ow/shared/pictures"
+import { shouldReplayHeroClip, type HeroVideoSlide } from "@sjtu-ow/shared/pictures"
 
 const props = defineProps<{
   videos: readonly HeroVideoSlide[]
@@ -98,6 +98,11 @@ function preloadStandby(active: "a" | "b", activeIdx: number): void {
   const standby: "a" | "b" = active === "a" ? "b" : "a"
   const nextIdx = (activeIdx + 1) % props.videos.length
   assignSlotSource(standby, nextIdx)
+  const standbyEl = getSlotEl(standby)
+  if (standbyEl && standbyEl.preload !== "auto") {
+    standbyEl.preload = "auto"
+    if (standbyEl.readyState < 2) standbyEl.load()
+  }
 }
 
 function installGestureUnlock(): void {
@@ -184,10 +189,24 @@ function advanceFrom(slot: "a" | "b"): void {
     return
   }
   if (advancing) return
-  advancing = true
   const nextSlot: "a" | "b" = slot === "a" ? "b" : "a"
   const curIdx = slot === "a" ? slotIndexA : slotIndexB
   const nextIdx = (curIdx + 1) % props.videos.length
+  assignSlotSource(nextSlot, nextIdx)
+  const curEl = getSlotEl(slot)
+  const nextEl = getSlotEl(nextSlot)
+  if (curEl && nextEl && shouldReplayHeroClip(curEl.readyState, nextEl.readyState)) {
+    if (nextEl.preload !== "auto") {
+      nextEl.preload = "auto"
+      nextEl.load()
+    }
+    try { curEl.currentTime = 0 } catch {}
+    ensureMutedAttributes(curEl)
+    void curEl.play().catch(() => installGestureUnlock())
+    armWatchdog(slot)
+    return
+  }
+  advancing = true
   startSlot(nextSlot, nextIdx, slot)
 }
 

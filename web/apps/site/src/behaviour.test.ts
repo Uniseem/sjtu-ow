@@ -178,3 +178,12 @@ test("copyToClipboard writes via navigator.clipboard and falls back to execComma
     Object.defineProperty(globalThis, "window", { value: origWin, configurable: true })
   }
 })
+
+test("shouldReplayHeroClip loops the buffered active video when standby is still queued behind cold-cache fonts (368)", async () => {
+  const { shouldReplayHeroClip } = await import("@sjtu-ow/shared/pictures")
+  expect(shouldReplayHeroClip(4, 0)).toBe(true)
+  expect(shouldReplayHeroClip(2, 2)).toBe(true)
+  expect(shouldReplayHeroClip(4, 3)).toBe(false)
+  expect(shouldReplayHeroClip(4, 4)).toBe(false)
+  expect(shouldReplayHeroClip(0, 0)).toBe(false)
+})
