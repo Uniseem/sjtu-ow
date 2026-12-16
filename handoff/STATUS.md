@@ -1,10 +1,10 @@
 # 当前状态
 
 ```yaml
-milestone: 380 已完成全站零依赖帧率无关「沉重缓动」滚轮引擎（smooth-scroll.ts + #anchor/回到顶部统一接入）及备用背景视频彻底延迟至 3.5s 后挂载预载，待 381 滚动发版上线 RackNerd。
-round: 380-heavy-damped-wheel-scroll（前端全量单测、双向变异及无头 Chrome 滚轮轨迹实测通过，待 381 部署）
-next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。公网正式站 https://sjtu.ow-shanghaiuniversity.com 运行 377-8619b06。
-next_backend: 正式站（RackNerd）当前运行 377-8619b06（SQLite schema 45）。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。
+milestone: 381 已部署上线 RackNerd（381-0d04933，schema 45），完成首屏 32 MB 中文 TTF 移除与备用视频延迟预载（CF 边缘整页 load 降至 929ms、10Mbps/120ms 弱网水合降至 926ms）以及全站零依赖帧率无关「沉重缓动」滚轮引擎上线。
+round: 381-release-380-racknerd（已部署并经国内 NetLab 与境外 CF 双路实测验收通过）
+next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。公网正式站 https://sjtu.ow-shanghaiuniversity.com 运行 381-0d04933。
+next_backend: 正式站（RackNerd）当前运行 381-0d04933（SQLite schema 45）。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。
 updated: 2026-12-16
 blocked_on: 公网真实账号第三方授权未代做
 ```
@@ -21,11 +21,11 @@ blocked_on: 公网真实账号第三方授权未代做
 
 ## 最近轮次
 
-**380（2026-12-16，已完成待部署）**：参考 Lenis 物理阻尼模型实现零新增依赖、帧率无关的指数衰减滚轮引擎（`web/apps/site/src/smooth-scroll.ts`：`current + (target - current) * (1 - exp(-lambda * dt))`，鼠标滚轮 `WHEEL_LAMBDA = 3.6` 呈现沉重压感滑停、触控板 `7.5` 保持跟手），通过 `window.scrollTo({ behavior: "instant" })` + `.ow-smooth-wheel` 临时关闭 CSS `scroll-behavior: smooth` 完整保留 `position: sticky` 与 `.c-curtain` 视差，自动放行缩放/横向/内嵌可滚容器与外源滚动条/键盘跳转、屏蔽模态框背后滚动并响应 `prefers-reduced-motion: reduce`，同时将站内 `#anchor` 与「回到顶部」按钮接入同套重质缓动；同步将 `CHeroVideoCarousel.vue` 的 `slotBSrc` 初始置空直到 `3.5s` 延迟预热，彻底清除首屏并发抢带宽。前端全量 `pnpm test`、双向变异及真实无头 Chrome 轨迹 E2E（`9px -> 209px -> 317px`、`BackToTop 229 -> 0`）全绿。见 [380 报告](rounds/380-heavy-damped-wheel-scroll/report.md)。
+**381（2026-12-16，已部署）**：构建并校验 `381-0d04933` `linux/amd64` 生产镜像（Run `49800995177`），在 Syntrofic RackNerd 建立升级前快照备份（`/root/sjtu-ow-backups/release-381-before-upgrade-20261216-125441Z/`）后平滑滚动升级容器，`reconcile`、`12:57:17Z` 新 `worker` 租约接管及双域名六路径 `/healthz` 全绿。经国内 NetLab（`38.58.57.247`）与境外 CF for SaaS（`198.18.8.60`）双路无头 Chrome 线上实测通过（CF `DOMContentLoaded 690ms / load 929ms`，鼠标滚轮呈 `9 -> 18 -> 27 ... -> 316px` 重质阻尼曲线，启动前 `3s` 零备用视频 `hero-01.mp4` 抢跑），已同步 `machine-management` 与 `syntrofic/secret`。见 [381 报告](rounds/381-release-380-racknerd/report.md)。
+
+**380（2026-12-16，已随 381 部署）**：参考 Lenis 物理阻尼模型实现零新增依赖、帧率无关的指数衰减滚轮引擎（`web/apps/site/src/smooth-scroll.ts`：`current + (target - current) * (1 - exp(-lambda * dt))`，鼠标滚轮 `WHEEL_LAMBDA = 3.6` 呈现沉重压感滑停、触控板 `7.5` 保持跟手），通过 `window.scrollTo({ behavior: "instant" })` + `.ow-smooth-wheel` 临时关闭 CSS `scroll-behavior: smooth` 完整保留 `position: sticky` 与 `.c-curtain` 视差，自动放行缩放/横向/内嵌可滚容器与外源滚动条/键盘跳转、屏蔽模态框背后滚动并响应 `prefers-reduced-motion: reduce`，同时将站内 `#anchor` 与「回到顶部」按钮接入同套重质缓动；同步将 `CHeroVideoCarousel.vue` 的 `slotBSrc` 初始置空直到 `3.5s` 延迟预热，彻底清除首屏并发抢带宽。前端全量 `pnpm test`、双向变异及真实无头 Chrome 轨迹 E2E（`9px -> 209px -> 317px`、`BackToTop 229 -> 0`）全绿。见 [380 报告](rounds/380-heavy-damped-wheel-scroll/report.md)。
 
 **379（2026-12-16，已部署）**：构建并校验 `379-88b375b` `linux/amd64` 生产镜像（Run `49798466775`），在 Syntrofic RackNerd 建立升级前快照备份（`/root/sjtu-ow-backups/release-379-before-upgrade-20261216-124106Z/`）后平滑滚动升级至 `379-88b375b`（schema `45`），`reconcile`、`12:43:28Z` 新 `worker` 租约接管及双域名六路径 `/healthz` 全绿。线上实测冷缓存首页：`10 Mbps / 120 ms` 弱网节流下水合由 `5498ms` 降至 `926ms`、整页 `load` 从超过 `11.5s` 未完收敛至 `1528ms` 完整就绪；国内 NetLab 直连 `1580ms`、境外 CF for SaaS `1637ms`。见 [379 报告](rounds/379-release-378-racknerd/report.md)。
-
-**378（2026-12-16，已随 379 部署）**：针对首屏跨洋加载慢与卡顿问题，从 `input.css` 与 `error.css` 中移除 7 个 `8.1 MB` 中文 `HarmonyOS_SansSC_*.ttf` 公网下发（改为仅 `local(...)` 命中本机已装鸿蒙字体，未装时瞬时回退系统原生黑体，保留 153 KB 轻量原版英文/数字 HarmonyOS Sans）；`CHeroVideoCarousel.vue` 改为 SSR 仅输出 `85 KB` 首屏静态图、水合后再挂载播放 `HOME_HERO_VIDEOS[0]` 并延迟 `3.5s` 预热第二段；移除 `entry-client.ts` 启动期批量预拉五大栏目子页 JS 的 `requestIdleCallback` 循环。`pnpm test` 与双向变异检查全绿。见 [378 报告](rounds/378-first-load-perf-fix/report.md)。
 
 只保留最近几轮的摘要；新加一轮时把超出的条目移到 `archive/` 的历史记录。过去的执行结果归档，当前未完成项必须仍在上面的任务/验收表。
 
