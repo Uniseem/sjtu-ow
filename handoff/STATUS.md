@@ -1,10 +1,10 @@
 # 当前状态
 
 ```yaml
-milestone: 381 已部署上线 RackNerd（381-0d04933，schema 45），完成首屏 32 MB 中文 TTF 移除与备用视频延迟预载（CF 边缘整页 load 降至 929ms、10Mbps/120ms 弱网水合降至 926ms）以及全站零依赖帧率无关「沉重缓动」滚轮引擎上线。
-round: 381-release-380-racknerd（已部署并经国内 NetLab 与境外 CF 双路实测验收通过）
-next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。公网正式站 https://sjtu.ow-shanghaiuniversity.com 运行 381-0d04933。
-next_backend: 正式站（RackNerd）当前运行 381-0d04933（SQLite schema 45）。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key）；个人 API 密钥与 MCP（/api/mcp，91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。
+milestone: 383 已部署上线 RackNerd（383-8e4a2a2，schema 45），管理密钥全面隐藏其他用户注册邮箱与邮箱搜索、升级 sjtu-ow-mcp Skill 上手引导，并在全站页脚品牌标志下方新增 GitHub 图标与仓库链接。
+round: 383-release-382-racknerd（已部署并经线上隐私接口与公网页脚实测通过）
+next_frontend: 本地预览 http://127.0.0.1:3000/（可直接保存；后台走 http://127.0.0.1:3001/）。公网正式站 https://sjtu.ow-shanghaiuniversity.com 运行 383-8e4a2a2。
+next_backend: 正式站（RackNerd）当前运行 383-8e4a2a2（SQLite schema 45）。没有管理员账号，管理只走部署机数据卷里的管理密钥文件（admin-api-key，已收口禁止查看或按邮箱搜索用户注册邮箱）；个人 API 密钥与 MCP（/api/mcp，91 工具，公开 Skill 见 skills/sjtu-ow-mcp/SKILL.md）见 docs/operations.md「管理密钥与 API 密钥」。
 updated: 2026-12-16
 blocked_on: 公网真实账号第三方授权未代做
 ```
@@ -20,6 +20,10 @@ blocked_on: 公网真实账号第三方授权未代做
 | 其他旧复核遗留 | 设计与规格清单见 docs/rewrite-research/13-ideas-and-followups.md 和 handoff/REVIEW-GUIDE.md；不在本轮文档整理中判定已修复 |
 
 ## 最近轮次
+
+**383（2026-12-16，已部署）**：构建并校验 `383-8e4a2a2` `linux/amd64` 生产镜像（Run `49809194057`，同提交 CI Run `49809070868` 全绿），在 RackNerd 建立升级前快照备份（`/root/sjtu-ow-backups/release-383-before-upgrade-20261216-133822Z/`）后滚升上线；`reconcile`、`https://sjtu.ow-shanghaiuniversity.com/healthz`、公网页脚 GitHub 链接及管理密钥邮箱隐私实测（`users_total=3 / non_empty_emails=0 / at_search_total=0 / detail email_len=0`）全部通过。见 [383 报告](rounds/383-release-382-racknerd/report.md)。
+
+**382（2026-12-16，已随 383 部署）**：后端管理接口（`users/search`、`users/{id}`、`member-groups`、`member-groups/{id}/people`、`admin/log`）隐藏其他用户注册邮箱并移除邮箱搜索条件（活动报名板游戏 ID 等业务信息不受影响）；更新 `skills/sjtu-ow-mcp/SKILL.md` 增加安装配置完成后的主动能力引导与示例；在 `SiteFooter.vue` 品牌标志下方新增 GitHub 图标与仓库链接（`Uniseem/sjtu-ow`）。见 [382 报告](rounds/382-admin-email-privacy-skill-footer/report.md)。
 
 **381（2026-12-16，已部署）**：构建并校验 `381-0d04933` `linux/amd64` 生产镜像（Run `49800995177`），在 Syntrofic RackNerd 建立升级前快照备份（`/root/sjtu-ow-backups/release-381-before-upgrade-20261216-125441Z/`）后平滑滚动升级容器，`reconcile`、`12:57:17Z` 新 `worker` 租约接管及双域名六路径 `/healthz` 全绿。经国内 NetLab（`38.58.57.247`）与境外 CF for SaaS（`198.18.8.60`）双路无头 Chrome 线上实测通过（CF `DOMContentLoaded 690ms / load 929ms`，鼠标滚轮呈 `9 -> 18 -> 27 ... -> 316px` 重质阻尼曲线，启动前 `3s` 零备用视频 `hero-01.mp4` 抢跑），已同步 `machine-management` 与 `syntrofic/secret`。见 [381 报告](rounds/381-release-380-racknerd/report.md)。
 
