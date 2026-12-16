@@ -30,6 +30,58 @@ export function assetsFromManifest(manifest: Record<string, ManifestEntry>): Ass
 
 export type SSRManifest = Record<string, string[]>
 
+// Expands ssr-manifest entries at server startup using the client manifest's
+// static import graph, and folds ?vue&type=script... query keys onto their bare
+// .vue module IDs so every transitive sub-chunk is preloaded in <head> before
+// CSS queues multi-megabyte @font-face downloads.
+export function expandSSRManifest(
+  ssrManifest: SSRManifest,
+  clientManifest?: Record<string, ManifestEntry>,
+): SSRManifest {
+  const byFile = new Map<string, ManifestEntry>()
+  if (clientManifest) {
+    for (const entry of Object.values(clientManifest)) {
+      if (entry?.file) byFile.set("/" + entry.file, entry)
+    }
+  }
+
+  function collectFromChunkFile(href: string, out: Set<string>, seenKeys: Set<string>): void {
+    out.add(href)
+    if (!clientManifest) return
+    const entry = byFile.get(href)
+    if (!entry) return
+    for (const css of entry.css ?? []) out.add("/" + css)
+    for (const impKey of entry.imports ?? []) {
+      if (seenKeys.has(impKey)) continue
+      seenKeys.add(impKey)
+      const child = clientManifest[impKey]
+      if (!child?.file) continue
+      collectFromChunkFile("/" + child.file, out, seenKeys)
+    }
+  }
+
+  const expanded: Record<string, Set<string>> = {}
+  const ensure = (key: string) => (expanded[key] ??= new Set<string>())
+
+  for (const [id, files] of Object.entries(ssrManifest)) {
+    const bucket = ensure(id)
+    const qIdx = id.indexOf("?")
+    const bareBucket = qIdx > 0 ? ensure(id.slice(0, qIdx)) : null
+    for (const href of files ?? []) {
+      const trans = new Set<string>()
+      collectFromChunkFile(href, trans, new Set<string>())
+      for (const item of trans) {
+        bucket.add(item)
+        bareBucket?.add(item)
+      }
+    }
+  }
+
+  const out: SSRManifest = {}
+  for (const [key, set] of Object.entries(expanded)) out[key] = [...set]
+  return out
+}
+
 export function assetsForPage(assets: Assets, modules: Set<string>, manifest?: SSRManifest): Assets {
   if (!assets || !manifest) return assets
   const css = new Set(assets.css)

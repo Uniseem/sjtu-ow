@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { assetsForPage, assetsFromManifest, documentHTML, type Assets } from "../server"
+import { assetsForPage, assetsFromManifest, documentHTML, expandSSRManifest, type Assets } from "../server"
 import { render } from "./entry-server"
 import { sectionOf } from "./sections"
 import { initial } from "./initial"
@@ -189,4 +189,32 @@ test("SSR adds only asset dependencies of rendered modules", () => {
     page: ["/assets/entry.js", "/assets/vue.js", "/assets/page.js", "/assets/page.css", "/assets/icon.svg"],
     other: ["/assets/other.js"],
   })).toEqual({ entry: assets.entry, css: ["/assets/base.css", "/assets/page.css"], preloads: ["/assets/vue.js", "/assets/page.js"] })
+})
+
+test("expandSSRManifest folds ?vue query keys and transitive client imports, and documentHTML preloads scripts before stylesheets (366)", () => {
+  const clientManifest = {
+    "index.html": { file: "assets/entry.js", isEntry: true, css: ["assets/index.css"] },
+    "src/pages/Home.vue": { file: "assets/Home.js", imports: ["index.html", "_CPagehead.js"] },
+    "_CPagehead.js": { file: "assets/CPagehead.js", imports: ["_CHeroVideo.js"], css: ["assets/head.css"] },
+    "_CHeroVideo.js": { file: "assets/CHeroVideo.js" },
+  }
+  const ssrManifest = {
+    "src/pages/Home.vue": ["/assets/Home.js"],
+    "../../packages/ui/src/CPagehead.vue?vue&type=script&setup=true&lang.ts": ["/assets/CPagehead.js"],
+  }
+  const expanded = expandSSRManifest(ssrManifest, clientManifest)
+  expect(expanded["../../packages/ui/src/CPagehead.vue"]).toContain("/assets/CPagehead.js")
+  expect(expanded["../../packages/ui/src/CPagehead.vue"]).toContain("/assets/CHeroVideo.js")
+  const baseAssets = assetsFromManifest(clientManifest)
+  const pageAssets = assetsForPage(baseAssets, new Set(["src/pages/Home.vue", "../../packages/ui/src/CPagehead.vue"]), expanded)
+  expect(pageAssets?.preloads).toEqual(["/assets/Home.js", "/assets/CPagehead.js", "/assets/CHeroVideo.js"])
+  expect(pageAssets?.css).toEqual(["/assets/index.css", "/assets/head.css"])
+
+  const doc = documentHTML({ head: "", html: "<main></main>", state: { data: null }, assets: pageAssets })
+  const entryPreloadAt = doc.indexOf('<link rel="modulepreload" href="/assets/entry.js">')
+  const childPreloadAt = doc.indexOf('<link rel="modulepreload" href="/assets/CHeroVideo.js">')
+  const cssAt = doc.indexOf('<link rel="stylesheet" href="/assets/index.css">')
+  expect(entryPreloadAt).toBeGreaterThan(0)
+  expect(childPreloadAt).toBeGreaterThan(entryPreloadAt)
+  expect(cssAt).toBeGreaterThan(childPreloadAt)
 })

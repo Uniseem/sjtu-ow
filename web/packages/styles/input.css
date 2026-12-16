@@ -8764,11 +8764,12 @@
   text-align: center;
   visibility: hidden;
 }
-html.js-ready .c-nojs {
+html.js-ready .c-nojs,
+html.js-booting .c-nojs {
   display: none;
 }
-html:not(.js-ready) .c-nojs {
-  animation: c-nojs-show 0s linear 8s forwards;
+html:not(.js-ready):not(.js-booting) .c-nojs {
+  animation: c-nojs-show 0s linear 12s forwards;
 }
 
 /* ---- Teams: the arena stage, squad frames and player cards (344) ----------- */
@@ -9993,16 +9994,93 @@ body {
   object-fit: cover;
   object-position: 70% 28%;
   opacity: 0;
-  transform: scale3d(1.035, 1.035, 1);
-  transition:
-    opacity 1100ms cubic-bezier(0.33, 0, 0.2, 1),
-    transform 5800ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  filter: none;
 }
 
 .c-stage-carousel__slide.is-active {
-  z-index: 2;
+  z-index: 3;
   opacity: 1;
-  transform: scale3d(1, 1, 1);
+}
+
+.c-stage-carousel__slide.is-initial {
+  animation: c-stage-initial-focus 5.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.c-stage-carousel__slide.is-racking {
+  animation: c-stage-rack-in 5.2s cubic-bezier(0.33, 0, 0.2, 1) forwards;
+}
+
+.c-stage-carousel__slide.is-leaving {
+  z-index: 2;
+  animation: c-stage-rack-out 1.15s cubic-bezier(0.33, 0, 0.2, 1) forwards;
+}
+
+@keyframes c-stage-initial-focus {
+  0% {
+    opacity: 1;
+    transform: scale3d(1.09, 1.09, 1) translate3d(0.5%, 0, 0);
+    filter: blur(10px);
+  }
+
+  22% {
+    opacity: 1;
+    transform: scale3d(1.038, 1.038, 1) translate3d(0.1%, 0, 0);
+    filter: blur(0px);
+  }
+
+  23% {
+    filter: none;
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
+    filter: none;
+  }
+}
+
+@keyframes c-stage-rack-in {
+  0% {
+    opacity: 0;
+    transform: scale3d(1.16, 1.16, 1) translate3d(0.8%, 0, 0);
+    filter: blur(16px);
+  }
+
+  18% {
+    opacity: 1;
+    transform: scale3d(1.075, 1.075, 1) translate3d(0.25%, 0, 0);
+    filter: blur(3.5px);
+  }
+
+  34% {
+    opacity: 1;
+    transform: scale3d(1.038, 1.038, 1) translate3d(-0.1%, 0, 0);
+    filter: blur(0px);
+  }
+
+  35% {
+    filter: none;
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
+    filter: none;
+  }
+}
+
+@keyframes c-stage-rack-out {
+  0% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1) translate3d(-1.35%, 0, 0);
+    filter: blur(0px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale3d(0.985, 0.985, 1) translate3d(-1.65%, 0, 0);
+    filter: blur(9px);
+  }
 }
 
 /* ---- Route-aware diagonal seams, parallax stage heads & tactical grounds (352)
@@ -10315,20 +10393,26 @@ body {
   height: calc(100% + 3.5rem);
 }
 
-/* Compact navy heads (about, terms, privacy, account centre, signup) share
-   the dark tactical geometry without continuous main-thread background repaints. */
+/* Compact navy heads (about, terms, privacy, account centre, signup) run the
+   dark tactical HUD drift via a GPU-composited tile layer (zero main-thread repaint). */
+.ow-front .c-pagehead:not(.c-pagehead--stage) {
+  overflow: clip;
+  background-image:
+    radial-gradient(48% 90% at 22% 35%, rgb(68 112 220 / 0.24), transparent 72%),
+    radial-gradient(40% 85% at 80% 65%, rgb(186 58 48 / 0.2), transparent 70%);
+}
+
 .ow-front .c-pagehead:not(.c-pagehead--stage)::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -360px;
   z-index: 0;
   pointer-events: none;
-  background-image:
-    var(--tactical-pattern-dark),
-    radial-gradient(48% 90% at 22% 35%, rgb(68 112 220 / 0.24), transparent 72%),
-    radial-gradient(40% 85% at 80% 65%, rgb(186 58 48 / 0.2), transparent 70%);
-  background-repeat: repeat, no-repeat, no-repeat;
-  background-size: 360px 360px, 100% 100%, 100% 100%;
+  background-image: var(--tactical-pattern-dark);
+  background-repeat: repeat;
+  background-size: 360px 360px;
+  will-change: transform;
+  animation: c-gpu-ground-dark 24s linear infinite;
 }
 
 .ow-front .c-pagehead:not(.c-pagehead--stage) > .l-container {
@@ -10381,6 +10465,7 @@ body {
   position: relative;
   z-index: 2;
   isolation: isolate;
+  overflow: clip;
   flex: 1 0 auto;
   width: 100%;
   margin-top: calc(-1 * var(--seam-max) + min(0px, var(--curtain-offset, 0px)));
@@ -10429,30 +10514,36 @@ body {
   }
 }
 
-/* Full-bleed light tactical ground: atmospheric angled light wash +
-   architectural drafting grid + seamless 360x360 SJTU-OW tactical geometry.
-   Static paint cache (no background-position animation) keeps 60/120fps scroll
-   across Chrome, Edge, Firefox and Safari. */
+/* Full-bleed light tactical dynamic ground: atmospheric angled light wash on the
+   stage surface + pure GPU transform: translate3d(360px, -360px, 0) tile layer
+   drifting both the 360x360 SJTU-OW tactical marks and the 180px-period drafting
+   grid smoothly on the compositor thread (zero main-thread background repaints). */
+.ow-front .c-curtain:not(.c-curtain--arena):not(.c-curtain--night-top),
+.ow-front .l-stage:not(.is-night) {
+  background-image: linear-gradient(
+    118deg,
+    rgb(66 102 182 / 0.13) 0%,
+    rgb(237 240 245 / 0) 30%,
+    rgb(234 132 28 / 0.105) 52%,
+    rgb(237 240 245 / 0) 74%,
+    rgb(162 53 47 / 0.115) 100%
+  );
+}
+
 .ow-front .c-curtain:not(.c-curtain--arena)::before,
 .ow-front .l-stage:not(.is-night)::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -360px;
   z-index: -1;
   pointer-events: none;
   background-image:
     var(--tactical-pattern-light),
-    repeating-linear-gradient(110deg, rgb(63 88 138 / 0.055) 0 1px, transparent 1px 108px),
-    linear-gradient(
-      118deg,
-      rgb(66 102 182 / 0.13) 0%,
-      rgb(237 240 245 / 0) 30%,
-      rgb(234 132 28 / 0.105) 52%,
-      rgb(237 240 245 / 0) 74%,
-      rgb(162 53 47 / 0.115) 100%
-    );
-  background-size: 360px 360px, 216px 216px, 100% 100%;
-  background-position: 0 0, 0 0, 0% 0%;
+    repeating-linear-gradient(135deg, rgb(63 88 138 / 0.058) 0 1px, transparent 1px 127.2792px);
+  background-repeat: repeat, repeat;
+  background-size: 360px 360px, auto;
+  will-change: transform;
+  animation: c-gpu-ground-light 22s linear infinite;
 }
 
 /* Home page sections sit above the sticky .c-hero so scrolling sweeps the
@@ -10498,17 +10589,16 @@ body {
     color-mix(in oklab, var(--seam-color) 82%, rgb(255 255 255 / 0.54)) 62%,
     color-mix(in oklab, var(--seam-color) 74%, rgb(255 255 255 / 0.48)) 100%
   );
-  background-size: 100% 100%;
+  background-size: 260% 100%;
+  animation: c-seam-glint 7.5s linear infinite;
 }
 
 /* ---- Dark tactical stages (Teams arena, Home night bands, Auth stage) ----- */
 
 .c-tm-arena {
-  background-image:
-    var(--tactical-pattern-dark),
-    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.022) 0 1.5px, transparent 1.5px 24px);
-  background-repeat: repeat, repeat;
-  background-size: 360px 360px, auto;
+  isolation: isolate;
+  background-image: repeating-linear-gradient(115deg, rgb(255 255 255 / 0.022) 0 1.5px, transparent 1.5px 24px);
+  background-repeat: repeat;
 }
 
 .c-tm-arena::before {
@@ -10516,38 +10606,57 @@ body {
     radial-gradient(40% 36% at 26% 38%, rgb(68 114 224 / 0.34), transparent 72%),
     radial-gradient(36% 34% at 74% 62%, rgb(192 62 50 / 0.24), transparent 70%),
     radial-gradient(28% 28% at 54% 24%, rgb(245 146 35 / 0.14), transparent 68%);
+  will-change: transform;
+  animation: c-arena-drift 20s ease-in-out infinite alternate;
+}
+
+.c-tm-arena::after {
+  content: "";
+  position: absolute;
+  inset: -360px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--tactical-pattern-dark);
+  background-repeat: repeat;
+  background-size: 360px 360px;
+  will-change: transform;
+  animation: c-gpu-ground-dark 24s linear infinite;
 }
 
 .ow-front .l-stage.is-night:not(.c-wings) {
   isolation: isolate;
   overflow: clip;
+  background-image:
+    radial-gradient(40% 38% at 24% 40%, rgb(68 114 224 / 0.28), transparent 72%),
+    radial-gradient(36% 34% at 76% 62%, rgb(186 58 48 / 0.22), transparent 70%);
 }
 
 .ow-front .l-stage.is-night:not(.c-wings)::before {
   content: "";
   position: absolute;
-  inset: -12% -6%;
+  inset: -360px;
   z-index: -1;
   pointer-events: none;
-  background-image:
-    var(--tactical-pattern-dark),
-    radial-gradient(40% 38% at 24% 40%, rgb(68 114 224 / 0.28), transparent 72%),
-    radial-gradient(36% 34% at 76% 62%, rgb(186 58 48 / 0.22), transparent 70%);
-  background-repeat: repeat, no-repeat, no-repeat;
-  background-size: 360px 360px, 100% 100%, 100% 100%;
+  background-image: var(--tactical-pattern-dark);
+  background-repeat: repeat;
+  background-size: 360px 360px;
+  will-change: transform;
+  animation: c-gpu-ground-dark 26s linear infinite;
 }
 
 /* Account pages sit over the full heroes key-art illustration with twin
-   aurora light pools over the art without drawing geometric marks across faces. */
+   aurora light pools breathing gently over the art via GPU transform. */
 .ow-front #main:has(.c-auth)::before {
   content: "";
   position: absolute;
-  inset: -12% -6%;
+  inset: -20% -10%;
   z-index: -1;
   pointer-events: none;
   background-image:
     radial-gradient(42% 38% at 24% 38%, rgb(68 114 224 / 0.3), transparent 72%),
     radial-gradient(38% 36% at 76% 64%, rgb(186 58 48 / 0.24), transparent 70%);
+  will-change: transform;
+  animation: c-arena-drift 22s ease-in-out infinite alternate;
 }
 
 /* Home winged Events band: keep 329's ::before wing rim & ::after wing clip
@@ -10568,20 +10677,22 @@ body {
   .ow-front .l-stage.c-wings {
     isolation: isolate;
     overflow: clip;
+    background-image:
+      radial-gradient(42% 40% at 25% 38%, rgb(68 114 224 / 0.26), transparent 72%),
+      radial-gradient(38% 36% at 75% 64%, rgb(186 58 48 / 0.2), transparent 70%);
   }
 
   .ow-front .l-stage.c-wings::before {
     content: "";
     position: absolute;
-    inset: -12% -6%;
+    inset: -360px;
     z-index: -1;
     pointer-events: none;
-    background-image:
-      var(--tactical-pattern-dark),
-      radial-gradient(42% 40% at 25% 38%, rgb(68 114 224 / 0.26), transparent 72%),
-      radial-gradient(38% 36% at 75% 64%, rgb(186 58 48 / 0.2), transparent 70%);
-    background-repeat: repeat, no-repeat, no-repeat;
-    background-size: 360px 360px, 100% 100%, 100% 100%;
+    background-image: var(--tactical-pattern-dark);
+    background-repeat: repeat;
+    background-size: 360px 360px;
+    will-change: transform;
+    animation: c-gpu-ground-dark 26s linear infinite;
   }
 }
 
@@ -10618,7 +10729,38 @@ body {
     color-mix(in oklab, var(--seam-color) 68%, rgb(255 255 255 / 0.36)) 62%,
     color-mix(in oklab, var(--seam-color) 60%, rgb(255 255 255 / 0.3)) 100%
   );
-  background-size: 100% 100%;
+  background-size: 260% 100%;
+  animation: c-seam-glint 9s linear infinite reverse;
+}
+
+@keyframes c-gpu-ground-light {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(360px, -360px, 0);
+  }
+}
+
+@keyframes c-gpu-ground-dark {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-360px, 360px, 0);
+  }
+}
+
+@keyframes c-seam-glint {
+  from {
+    background-position: 160% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
 }
 
 @keyframes c-autosave-pulse {
@@ -10781,11 +10923,27 @@ body:has([data-cookie-banner]) .c-backtop {
   .c-hero-video__layer,
   .c-backtop,
   .c-backtop svg {
+    animation: none;
     transition: none;
     transform: none;
+    filter: none;
   }
 
   .ow-front .c-route-stage {
     transition: none;
+  }
+
+  .ow-front .c-curtain:not(.c-curtain--arena)::before,
+  .ow-front .l-stage:not(.is-night)::before,
+  .ow-front .c-curtain::after,
+  .ow-front .c-pagehead:not(.c-pagehead--stage)::before,
+  .ow-front .l-stage.is-night:not(.c-wings)::before,
+  .ow-front .l-stage.c-wings::before,
+  .ow-front #main:has(.c-auth)::before,
+  .ow-front .c-footer::before,
+  .c-tm-arena::before,
+  .c-tm-arena::after {
+    animation: none;
+    will-change: auto;
   }
 }

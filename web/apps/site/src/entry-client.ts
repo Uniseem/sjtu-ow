@@ -12,6 +12,8 @@ import { installDropdowns } from "./dropdowns"
 import { PageRedirect, safeNext } from "@sjtu-ow/shared/navigation"
 import { permitProgrammaticLeave } from "@sjtu-ow/shared/leave"
 
+document.documentElement.classList.add("js-booting")
+
 const raw = document.getElementById("ow-state")?.textContent ?? "null"
 const state = JSON.parse(raw) as { data: PageData | null; viewer?: Viewer }
 const page = reactive<PageData>(state.data ?? { title: "" })
@@ -197,6 +199,7 @@ function onInternalLinkClick(event: MouseEvent): void {
 router.isReady().then(() => {
   // createSSRApp: this hydrates the server's DOM (main.ts).
   app.mount("#app")
+  document.documentElement.classList.remove("js-booting")
   document.documentElement.classList.add("js-ready")
   document.addEventListener("pointerover", warmChunk, { passive: true })
   document.addEventListener("focusin", warmChunk, { passive: true })
@@ -210,6 +213,8 @@ router.isReady().then(() => {
       if (target.matched.length) void loadRouteLocation(target).catch(() => {})
     }
   })
+}).catch(() => {
+  document.documentElement.classList.remove("js-booting")
 })
 
 // A whole-page load for what only the server paints: the login redirect and

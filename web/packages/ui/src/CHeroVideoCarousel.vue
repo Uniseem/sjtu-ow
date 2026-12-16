@@ -10,24 +10,38 @@ const rootEl = ref<HTMLElement | null>(null)
 const videoA = ref<HTMLVideoElement | null>(null)
 const videoB = ref<HTMLVideoElement | null>(null)
 
+// Slot A renders immediately in SSR HTML with opacity: 1 + poster + autoplay so
+// browsers discover & stream the first clip before multi-megabyte font files
+// and never throttle an opacity: 0 video element.
 const clientReady = ref(false)
-const activeSlot = ref<"a" | "b" | null>(null)
+const activeSlot = ref<"a" | "b">("a")
 const currentIndex = ref(0)
 
 const firstPoster = computed(() => props.videos[0]?.poster ?? "")
+const slotASrc = ref(props.videos[0]?.src ?? "")
+const slotAPoster = ref(props.videos[0]?.poster ?? "")
+const slotBSrc = ref(props.videos[1]?.src ?? props.videos[0]?.src ?? "")
+const slotBPoster = ref(props.videos[1]?.poster ?? props.videos[0]?.poster ?? "")
 
 let slotIndexA = 0
-let slotIndexB = 1
+let slotIndexB = props.videos.length > 1 ? 1 : 0
 let pausedByVisibility = false
 let pausedByScroll = false
+let reducedMotion = false
 let watchdogTimer: ReturnType<typeof setTimeout> | null = null
+let pausePrevTimer: ReturnType<typeof setTimeout> | null = null
 let observer: IntersectionObserver | null = null
+let removeGestureUnlock: (() => void) | null = null
 let advancing = false
 
-function clearWatchdog(): void {
+function clearTimers(): void {
   if (watchdogTimer !== null) {
     clearTimeout(watchdogTimer)
     watchdogTimer = null
+  }
+  if (pausePrevTimer !== null) {
+    clearTimeout(pausePrevTimer)
+    pausePrevTimer = null
   }
 }
 
@@ -35,83 +49,146 @@ function getSlotEl(slot: "a" | "b"): HTMLVideoElement | null {
   return slot === "a" ? videoA.value : videoB.value
 }
 
-function armWatchdog(slot: "a" | "b"): void {
-  clearWatchdog()
-  watchdogTimer = setTimeout(() => {
-    if (activeSlot.value === slot && !pausedByVisibility && !pausedByScroll) {
-      advanceFrom(slot)
-    }
-  }, 8500)
+function ensureMutedAttributes(el: HTMLVideoElement): void {
+  el.defaultMuted = true
+  el.muted = true
+  el.playsInline = true
 }
 
-function preloadStandby(standby: "a" | "b", idx: number): void {
-  const el = getSlotEl(standby)
+function armWatchdog(slot: "a" | "b", delayMs = 8200): void {
+  if (watchdogTimer !== null) clearTimeout(watchdogTimer)
+  watchdogTimer = setTimeout(() => {
+    if (!pausedByVisibility && !pausedByScroll && !reducedMotion) {
+      advanceFrom(slot)
+    }
+  }, delayMs)
+}
+
+function assignSlotSource(slot: "a" | "b", idx: number): void {
   const item = props.videos[idx]
-  if (!el || !item) return
-  if (standby === "a") slotIndexA = idx
-  else slotIndexB = idx
-  if (el.getAttribute("src") !== item.src) {
-    el.setAttribute("src", item.src)
-    el.setAttribute("poster", item.poster)
-    el.load()
+  const el = getSlotEl(slot)
+  if (!item) return
+  if (slot === "a") {
+    slotIndexA = idx
+    if (slotASrc.value !== item.src) {
+      slotASrc.value = item.src
+      slotAPoster.value = item.poster
+      if (el) {
+        el.src = item.src
+        el.poster = item.poster
+        el.load()
+      }
+    }
+  } else {
+    slotIndexB = idx
+    if (slotBSrc.value !== item.src) {
+      slotBSrc.value = item.src
+      slotBPoster.value = item.poster
+      if (el) {
+        el.src = item.src
+        el.poster = item.poster
+        el.load()
+      }
+    }
   }
 }
 
-function playSlot(slot: "a" | "b", idx: number): void {
-  const el = getSlotEl(slot)
-  const item = props.videos[idx]
-  if (!el || !item) return
+function preloadStandby(active: "a" | "b", activeIdx: number): void {
+  if (props.videos.length < 2) return
+  const standby: "a" | "b" = active === "a" ? "b" : "a"
+  const nextIdx = (activeIdx + 1) % props.videos.length
+  assignSlotSource(standby, nextIdx)
+}
+
+function installGestureUnlock(): void {
+  if (removeGestureUnlock || typeof window === "undefined") return
+  const events = ["pointerdown", "touchstart", "keydown"] as const
+  const unlock = () => {
+    removeGestureUnlock?.()
+    removeGestureUnlock = null
+    if (pausedByVisibility || pausedByScroll || reducedMotion) return
+    const cur = getSlotEl(activeSlot.value)
+    if (cur && cur.paused) {
+      ensureMutedAttributes(cur)
+      void cur.play().catch(() => {})
+    }
+  }
+  for (const ev of events) window.addEventListener(ev, unlock, { passive: true, once: true })
+  removeGestureUnlock = () => {
+    for (const ev of events) window.removeEventListener(ev, unlock)
+  }
+}
+
+function revealSlot(slot: "a" | "b", idx: number, prevSlot?: "a" | "b"): void {
   currentIndex.value = idx
-  if (el.getAttribute("src") !== item.src) {
-    el.setAttribute("src", item.src)
-    el.setAttribute("poster", item.poster)
-    el.load()
+  activeSlot.value = slot
+  armWatchdog(slot)
+  preloadStandby(slot, idx)
+  if (prevSlot && prevSlot !== slot) {
+    if (pausePrevTimer !== null) clearTimeout(pausePrevTimer)
+    pausePrevTimer = setTimeout(() => {
+      const prevEl = getSlotEl(prevSlot)
+      if (prevEl && activeSlot.value === slot) prevEl.pause()
+      advancing = false
+      pausePrevTimer = null
+    }, 940)
   } else {
+    advancing = false
+  }
+}
+
+function startSlot(slot: "a" | "b", idx: number, prevSlot?: "a" | "b"): void {
+  assignSlotSource(slot, idx)
+  const el = getSlotEl(slot)
+  if (!el) {
+    advancing = false
+    return
+  }
+  ensureMutedAttributes(el)
+  if (prevSlot) {
     try {
       el.currentTime = 0
     } catch {
-      // Ignore seek before metadata ready.
+      // Metadata not yet ready; browser starts at 0 once loaded.
     }
   }
-  el.muted = true
+  if (!el.paused && el.readyState >= 2 && !prevSlot) {
+    revealSlot(slot, idx)
+    return
+  }
   const p = el.play()
   if (p && typeof p.then === "function") {
     p.then(() => {
-      activeSlot.value = slot
-      armWatchdog(slot)
-      if (props.videos.length > 1) {
-        const standby: "a" | "b" = slot === "a" ? "b" : "a"
-        const nextIdx = (idx + 1) % props.videos.length
-        preloadStandby(standby, nextIdx)
-      }
+      revealSlot(slot, idx, prevSlot)
     }).catch(() => {
-      // Autoplay blocked (e.g. strict power-saver): fall back cleanly to poster rotation.
-      armWatchdog(slot)
+      // OS Battery Saver / autoplay policy blocked ungestured video: still swap
+      // posters smoothly on schedule and unlock video on first user gesture.
+      installGestureUnlock()
+      revealSlot(slot, idx, prevSlot)
     })
+  } else {
+    revealSlot(slot, idx, prevSlot)
   }
 }
 
 function advanceFrom(slot: "a" | "b"): void {
-  if (advancing || props.videos.length < 2) {
+  if (reducedMotion || pausedByVisibility || pausedByScroll) return
+  if (props.videos.length < 2) {
     const single = getSlotEl(slot)
-    if (single && !pausedByVisibility && !pausedByScroll) {
-      single.currentTime = 0
-      void single.play().catch(() => {})
+    if (single) {
+      try { single.currentTime = 0 } catch {}
+      ensureMutedAttributes(single)
+      void single.play().catch(() => installGestureUnlock())
       armWatchdog(slot)
     }
     return
   }
+  if (advancing) return
   advancing = true
   const nextSlot: "a" | "b" = slot === "a" ? "b" : "a"
-  const nextIdx = slot === "a" ? slotIndexB : slotIndexA
-  const prevEl = getSlotEl(slot)
-  playSlot(nextSlot, nextIdx)
-  setTimeout(() => {
-    if (prevEl && activeSlot.value === nextSlot) {
-      prevEl.pause()
-    }
-    advancing = false
-  }, 950)
+  const curIdx = slot === "a" ? slotIndexA : slotIndexB
+  const nextIdx = (curIdx + 1) % props.videos.length
+  startSlot(nextSlot, nextIdx, slot)
 }
 
 function onEnded(slot: "a" | "b"): void {
@@ -120,15 +197,21 @@ function onEnded(slot: "a" | "b"): void {
 }
 
 function syncPlaybackPause(): void {
+  if (reducedMotion) return
   const shouldPause = pausedByVisibility || pausedByScroll
-  const cur = activeSlot.value ? getSlotEl(activeSlot.value) : null
+  const cur = getSlotEl(activeSlot.value)
   if (!cur) return
   if (shouldPause) {
-    clearWatchdog()
+    clearTimers()
+    advancing = false
     cur.pause()
-  } else if (activeSlot.value) {
+  } else {
+    ensureMutedAttributes(cur)
     const slot = activeSlot.value
-    void cur.play().then(() => armWatchdog(slot)).catch(() => {})
+    void cur.play().then(() => armWatchdog(slot)).catch(() => {
+      installGestureUnlock()
+      armWatchdog(slot)
+    })
   }
 }
 
@@ -139,14 +222,16 @@ function onVisibilityChange(): void {
 
 onMounted(() => {
   if (!props.videos.length) return
-  const reduced = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-  if (reduced) return
+  reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+  if (reducedMotion) {
+    videoA.value?.pause()
+    return
+  }
 
   clientReady.value = true
   requestAnimationFrame(() => {
-    slotIndexA = 0
-    slotIndexB = props.videos.length > 1 ? 1 : 0
-    playSlot("a", 0)
+    if (videoB.value) ensureMutedAttributes(videoB.value)
+    startSlot("a", 0)
   })
 
   document.addEventListener("visibilitychange", onVisibilityChange)
@@ -166,7 +251,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  clearWatchdog()
+  clearTimers()
+  removeGestureUnlock?.()
+  removeGestureUnlock = null
   document.removeEventListener("visibilitychange", onVisibilityChange)
   observer?.disconnect()
   observer = null
@@ -187,27 +274,32 @@ onBeforeUnmount(() => {
       fetchpriority="high"
       decoding="async"
     >
-    <template v-if="clientReady">
-      <video
-        ref="videoA"
-        class="c-hero-video__layer"
-        :class="{ 'is-active': activeSlot === 'a' }"
-        muted
-        playsinline
-        preload="auto"
-        tabindex="-1"
-        @ended="onEnded('a')"
-      />
-      <video
-        ref="videoB"
-        class="c-hero-video__layer"
-        :class="{ 'is-active': activeSlot === 'b' }"
-        muted
-        playsinline
-        preload="metadata"
-        tabindex="-1"
-        @ended="onEnded('b')"
-      />
-    </template>
+    <video
+      v-if="videos[0]"
+      ref="videoA"
+      class="c-hero-video__layer"
+      :class="{ 'is-active': activeSlot === 'a' }"
+      :src="slotASrc"
+      :poster="slotAPoster"
+      autoplay
+      muted
+      playsinline
+      preload="auto"
+      tabindex="-1"
+      @ended="onEnded('a')"
+    ></video>
+    <video
+      v-if="clientReady && videos.length > 1"
+      ref="videoB"
+      class="c-hero-video__layer"
+      :class="{ 'is-active': activeSlot === 'b' }"
+      :src="slotBSrc"
+      :poster="slotBPoster"
+      muted
+      playsinline
+      preload="metadata"
+      tabindex="-1"
+      @ended="onEnded('b')"
+    ></video>
   </div>
 </template>

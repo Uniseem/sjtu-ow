@@ -71,7 +71,7 @@ for (const [i, fixture] of fixtures.entries()) {
     if (fixture.component === "CPagehead" && !fixture.props.imageId) {
       const section = fixture.props.section as keyof typeof SECTION_BANNERS | "home"
       expected = section === "home"
-        ? `<div class="c-hero-video" aria-hidden="true" data-hero-video><img class="c-hero-video__poster" src="${HOME_HERO_VIDEOS[0].poster}" alt="" width="1600" height="900" fetchpriority="high" decoding="async"></div>`
+        ? `<div class="c-hero-video" aria-hidden="true" data-hero-video><img class="c-hero-video__poster" src="${HOME_HERO_VIDEOS[0].poster}" alt="" width="1600" height="900" fetchpriority="high" decoding="async"><video class="c-hero-video__layer is-active" src="${HOME_HERO_VIDEOS[0].src}" poster="${HOME_HERO_VIDEOS[0].poster}" autoplay muted playsinline preload="auto" tabindex="-1"></video></div>`
         // 347/361: a section head without an uploaded banner renders the active
         // slide of its 10-banner 2400w carousel (lazy-preloading subsequent slides on client).
         : `<div class="c-stage-carousel" aria-hidden="true"><img class="c-stage-carousel__slide is-active" src="${sectionCarousel(section)[0]}" alt="" width="2400" height="702" fetchpriority="high" decoding="async"></div>`

@@ -3,11 +3,11 @@ import { createReadStream, existsSync, readFileSync, statSync } from "node:fs"
 import { extname, join, resolve, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { render, type Rendered, type RenderOpts } from "./src/entry-server"
-import { assetsForPage, assetsFromManifest, type Assets, type ManifestEntry, type SSRManifest } from "./assets"
+import { assetsForPage, assetsFromManifest, expandSSRManifest, type Assets, type ManifestEntry, type SSRManifest } from "./assets"
 import { ERROR_CSS, errorDocument, type ErrorStatus } from "./src/error-page"
 import { forwardApi } from "./forward-api"
 
-export { assetsForPage, assetsFromManifest, type Assets } from "./assets"
+export { assetsForPage, assetsFromManifest, expandSSRManifest, type Assets } from "./assets"
 
 const LOGIN = "/accounts/login/?next="
 // verbatim. Caddy sends this on every page; the
@@ -82,11 +82,11 @@ export function escapeState(value: unknown): string {
 }
 
 export function documentHTML(parts: { head: string; html: string; state: unknown | null; assets: Assets }): string {
+  const preloads = parts.assets && parts.state !== null
+    ? [parts.assets.entry, ...parts.assets.preloads].map((href) => `<link rel="modulepreload" href="${href}">`).join("")
+    : ""
   const links = parts.assets
-    ? [
-        ...parts.assets.css.map((href) => `<link rel="stylesheet" href="${href}">`),
-        ...parts.assets.preloads.map((href) => `<link rel="modulepreload" href="${href}">`),
-      ].join("")
+    ? preloads + parts.assets.css.map((href) => `<link rel="stylesheet" href="${href}">`).join("")
     : ""
   // state null marks the script-less pages (errors): no data block, no
   // entry script, no noscript banner — nothing to activate.
@@ -243,13 +243,13 @@ if (isMain) {
   const apiBase = process.env.API_BASE ?? "http://127.0.0.1:8080"
   const dist = join(process.cwd(), "dist/client")
   const manifestPath = join(dist, ".vite/manifest.json")
-  const assets =
-    process.env.NODE_ENV === "production" && existsSync(manifestPath)
-      ? assetsFromManifest(JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, ManifestEntry>)
-      : null
+  const clientManifest = process.env.NODE_ENV === "production" && existsSync(manifestPath)
+    ? (JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, ManifestEntry>)
+    : undefined
+  const assets = clientManifest ? assetsFromManifest(clientManifest) : null
   const ssrManifestPath = join(dist, ".vite/ssr-manifest.json")
   const ssrManifest = assets && existsSync(ssrManifestPath)
-    ? JSON.parse(readFileSync(ssrManifestPath, "utf8")) as SSRManifest
+    ? expandSSRManifest(JSON.parse(readFileSync(ssrManifestPath, "utf8")) as SSRManifest, clientManifest)
     : undefined
   const strict = process.env.STRICT_CSP === "1"
   console.log(`site ssr on :${port} (api ${apiBase}, ${assets ? "built assets" : "dev entry"})`)
