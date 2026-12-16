@@ -2323,9 +2323,7 @@ func (s *Service) GetUserDetail(ctx *app.Ctx, in api.IDIn) (*UserDetailResult, e
 		rulesStr[string(f)] = allowed
 	}
 	isDeleted := strings.HasSuffix(u.Email, "@deleted.invalid")
-	if ctx.Viewer != nil && !ctx.Viewer.Superuser {
-		u.Email, u.EmailNorm = "", ""
-	}
+	u.Email, u.EmailNorm = "", ""
 	return &UserDetailResult{LastLoginAt: db.NullTime(loginRaw), IsDeleted: isDeleted, OwnAccount: ctx.Viewer != nil && ctx.Viewer.ID == u.ID, User: u, Roles: roles, Rules: rulesStr, GameAccounts: mapGameResults(gas), Contacts: contactResults}, err
 }
 func (s *Service) UpdateUserRoles(ctx *app.Ctx, in UpdateUserRolesInput) (*UpdateUserRolesResult, error) {
@@ -2672,7 +2670,7 @@ func getMemberGroup(ctx context.Context, q db.DBTX, id int64) (*MemberGroup, err
 	g, err := scanMemberGroup(q.QueryRowContext(ctx, `SELECT `+memberGroupCols+` FROM member_groups WHERE id=?`, id))
 	return &g, api.Found(err, "分组不存在")
 }
-func groupDetail(ctx context.Context, q db.DBTX, id int64, withEmail bool) (*GroupDetail, error) {
+func groupDetail(ctx context.Context, q db.DBTX, id int64, _ bool) (*GroupDetail, error) {
 	g, pool, err := (*MemberGroup)(nil), []media.PoolImage(nil), error(nil)
 	db.Assign(&err, &g, func() (*MemberGroup, error) { return getMemberGroup(ctx, q, id) })
 	db.Assign(&err, &pool, func() ([]media.PoolImage, error) { return media.LoadPool(ctx, q, "default_avatar") })
@@ -2681,11 +2679,11 @@ func groupDetail(ctx context.Context, q db.DBTX, id int64, withEmail bool) (*Gro
 	}
 	members, err := db.QueryAll(ctx, q, func(r db.Scanner) (m GroupMember, err error) {
 		joined, active, main, flex := 0, 0, "", ""
-		err = r.Scan(&m.ID, &m.UserID, &m.Nickname, &m.Email, &m.Title, &m.SortOrder, &joined, &m.AvatarImageID, &main, &flex, &active)
-		m.Joined, m.IsActive, m.Email = joined == 1, active == 1, api.If(withEmail, m.Email, "")
+		err = r.Scan(&m.ID, &m.UserID, &m.Nickname, &m.Title, &m.SortOrder, &joined, &m.AvatarImageID, &main, &flex, &active)
+		m.Joined, m.IsActive = joined == 1, active == 1
 		m.DefaultAvatarImageID = media.PickAvatar(pool, m.UserID, AvatarRole(main, flex))
 		return
-	}, `SELECT m.id, m.user_id, u.nickname, u.email, m.title, m.sort_order, CASE WHEN `+memberJoinedWhere+` THEN 1 ELSE 0 END, u.avatar_image_id, u.main_role, u.flex_roles, u.is_active FROM member_group_memberships m JOIN users u ON u.id=m.user_id WHERE m.group_id=? ORDER BY m.sort_order, m.id`, id)
+	}, `SELECT m.id, m.user_id, u.nickname, m.title, m.sort_order, CASE WHEN `+memberJoinedWhere+` THEN 1 ELSE 0 END, u.avatar_image_id, u.main_role, u.flex_roles, u.is_active FROM member_group_memberships m JOIN users u ON u.id=m.user_id WHERE m.group_id=? ORDER BY m.sort_order, m.id`, id)
 	return &GroupDetail{Group: *g, Members: members}, err
 }
 func (s *Service) ListMemberGroups(ctx *app.Ctx) ([]GroupSummary, error) {
@@ -2797,20 +2795,14 @@ func (s *Service) DeleteMemberGroup(ctx *app.Ctx, id int64) error {
 	})
 }
 func (s *Service) SearchGroupPeople(ctx *app.Ctx, groupID int64, query string) ([]MemberPerson, error) {
-	v, err := api.RequireCap(ctx, CapMemberGroups)
-	if err != nil || strings.TrimSpace(query) == "" {
+	if _, err := api.RequireCap(ctx, CapMemberGroups); err != nil || strings.TrimSpace(query) == "" {
 		return []MemberPerson{}, err
 	}
 	like := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.TrimSpace(query)) + "%"
-	cond, args := `u.nickname LIKE ? ESCAPE '\'`, []any{like}
-	if v.Superuser {
-		cond, args = `(u.nickname LIKE ? ESCAPE '\' OR u.email LIKE ? ESCAPE '\')`, append(args, like)
-	}
 	return db.QueryAll(ctx.Context, s.d.ReadPool(), func(r db.Scanner) (p MemberPerson, err error) {
-		err = r.Scan(&p.UserID, &p.Nickname, &p.Email)
-		p.Email = api.If(v.Superuser, p.Email, "")
+		err = r.Scan(&p.UserID, &p.Nickname)
 		return
-	}, `SELECT u.id, u.nickname, u.email FROM users u WHERE `+memberJoinedWhere+` AND `+cond+` AND u.id NOT IN (SELECT user_id FROM member_group_memberships WHERE group_id=?) ORDER BY u.nickname, u.id LIMIT ?`, append(args, groupID, MemberSearchLimit)...)
+	}, `SELECT u.id, u.nickname FROM users u WHERE `+memberJoinedWhere+` AND u.nickname LIKE ? ESCAPE '\' AND u.id NOT IN (SELECT user_id FROM member_group_memberships WHERE group_id=?) ORDER BY u.nickname, u.id LIMIT ?`, like, groupID, MemberSearchLimit)
 }
 func (s *Service) AddGroupMember(ctx *app.Ctx, groupID, userID int64) (*GroupDetail, error) {
 	v, err := api.RequireCap(ctx, CapMemberGroups)

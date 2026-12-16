@@ -70,8 +70,11 @@ func TestBackofficeManagementAndGates(t *testing.T) {
 	sjtuTrue := true
 	_, _ = svc.patchUser(ctx, PatchUserIn{ID: 2, BaseVersion: 2, Changes: UserChanges{IsSJTU: &sjtuTrue}})
 	exec(`UPDATE users SET nickname='百分%成员' WHERE id=2`)
-	if found, err := svc.searchUsers(ctx, UserSearchIn{Query: "%", Role: accounts.RoleTournamentAdmin, Active: "yes", SJTU: "yes"}); err != nil || found.Total != 1 {
+	if found, err := svc.searchUsers(ctx, UserSearchIn{Query: "%", Role: accounts.RoleTournamentAdmin, Active: "yes", SJTU: "yes"}); err != nil || found.Total != 1 || found.Users[0].Email != "" {
 		t.Fatalf("search=%+v err=%v", found, err)
+	}
+	if found, err := svc.searchUsers(ctx, UserSearchIn{Query: "@example.test"}); err != nil || found.Total != 0 {
+		t.Fatalf("email search should not match: %+v err=%v", found, err)
 	}
 	if home, err := svc.Home(ctx); err != nil || home.Setup == nil || len(home.Todo) == 0 {
 		t.Fatalf("home=%+v err=%v", home, err)

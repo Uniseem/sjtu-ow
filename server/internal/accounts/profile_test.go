@@ -243,8 +243,14 @@ func TestMembersShowcaseDetailAndAdminGroups(t *testing.T) {
 	if moved, err := e.svc.MoveGroupMember(ed, gd2.Members[1].ID, -1); err != nil || moved.Members[0].UserID != b {
 		t.Fatalf("move=%+v err=%v", moved, err)
 	}
-	if found, _ := e.svc.SearchGroupPeople(super, g.ID, "@sjtu"); len(found) == 0 || found[0].Email == "" {
-		t.Fatalf("superuser email search failed: %+v", found)
+	if gd2, err := e.svc.GetMemberGroup(super, g.ID); err != nil || len(gd2.Members) == 0 || gd2.Members[0].Email != "" {
+		t.Fatalf("member group leaked email: %+v err=%v", gd2, err)
+	}
+	if found, _ := e.svc.SearchGroupPeople(super, g.ID, "@sjtu"); len(found) != 0 {
+		t.Fatalf("email search should not match: %+v", found)
+	}
+	if found, err := e.svc.SearchGroupPeople(super, g.ID, "编辑"); err != nil || len(found) != 1 || found[0].Email != "" {
+		t.Fatalf("nickname search failed or leaked email: %+v err=%v", found, err)
 	}
 	if wall, err := e.svc.ShowcaseMembers(context.Background(), ShowcaseInput{Role: "flex"}, t0); err != nil || wall.Total != 3 || len(wall.Members) != 1 || len(wall.Sections) != 1 {
 		t.Fatalf("showcase=%+v err=%v", wall, err)

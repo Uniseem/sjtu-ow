@@ -714,7 +714,7 @@ func (s *Service) searchUsers(ctx *app.Ctx, in UserSearchIn) (UserSearchOut, err
 	clauses, args := []string{"1=1"}, []any{}
 	if kw := strings.TrimSpace(in.Query); kw != "" {
 		esc := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(kw) + "%"
-		clauses, args = append(clauses, `(u.nickname LIKE ? ESCAPE '\' OR u.email LIKE ? ESCAPE '\')`), append(args, esc, esc)
+		clauses, args = append(clauses, `u.nickname LIKE ? ESCAPE '\'`), append(args, esc)
 	}
 	for _, f := range []struct{ k, col, v string }{{"active", "u.is_active", in.Active}, {"sjtu", "u.is_sjtu", in.SJTU}} {
 		if f.v != "" && f.v != "yes" && f.v != "no" {
@@ -742,10 +742,10 @@ func (s *Service) searchUsers(ctx *app.Ctx, in UserSearchIn) (UserSearchOut, err
 	var ids []int64
 	out.Users, err = db.QueryAll(ctx.Context, q, func(r db.Scanner) (UserRow, error) {
 		row := UserRow{Roles: []string{}}
-		err := r.Scan(&row.ID, &row.Email, &row.Nickname, &row.IsSJTU, &row.IsActive, &row.IsSuperuser, &row.EmailVerified, &row.CreatedAt)
+		err := r.Scan(&row.ID, &row.Nickname, &row.IsSJTU, &row.IsActive, &row.IsSuperuser, &row.EmailVerified, &row.CreatedAt)
 		ids = append(ids, row.ID)
 		return row, err
-	}, `SELECT u.id, u.email, u.nickname, u.is_sjtu, u.is_active, u.is_superuser, u.email_verified_at IS NOT NULL, u.created_at FROM users u WHERE `+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`, append(append([]any{}, args...), out.PageSize, (out.Page-1)*out.PageSize)...)
+	}, `SELECT u.id, u.nickname, u.is_sjtu, u.is_active, u.is_superuser, u.email_verified_at IS NOT NULL, u.created_at FROM users u WHERE `+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`, append(append([]any{}, args...), out.PageSize, (out.Page-1)*out.PageSize)...)
 	if err != nil || len(ids) == 0 {
 		return out, err
 	}

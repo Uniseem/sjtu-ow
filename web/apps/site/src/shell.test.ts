@@ -65,6 +65,7 @@ test("a visitor gets the masthead, the nav and the footer", async () => {
   expect(html).not.toContain("我的报名")
   expect(html).not.toContain('href="/accounts/logout/"')
   expect(html).toContain('class="c-footer"')
+  expect(html).toContain('href="https://github.com/Uniseem/sjtu-ow"')
   // 372: bottom disclaimer/copyright strip removed; HarmonyOS Sans notice moved to /about/.
   expect(html).not.toContain("c-footer__legal")
   expect(html).not.toContain("不是上海交通大学官方网站")

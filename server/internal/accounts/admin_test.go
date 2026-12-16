@@ -93,10 +93,10 @@ func TestAdminUserManagementRolesRulesAndPrivacy(t *testing.T) {
 		t.Fatalf("a former superuser is a contributor like everyone: %+v err=%v", rv, err)
 	}
 
-	// User detail JSON never leaks PasswordHash
+	// User detail JSON never leaks PasswordHash or registration email
 	det := e.call("GET", "/api/admin/users/2", nil, superCookie)
-	if det.Code != http.StatusOK || strings.Contains(det.Body.String(), "PasswordHash") || strings.Contains(det.Body.String(), "argon2") {
-		t.Fatalf("user detail leaked password hash: %d %s", det.Code, det.Body.String())
+	if det.Code != http.StatusOK || strings.Contains(det.Body.String(), "PasswordHash") || strings.Contains(det.Body.String(), "argon2") || strings.Contains(det.Body.String(), "mem@sjtu.edu.cn") {
+		t.Fatalf("user detail leaked password hash or email: %d %s", det.Code, det.Body.String())
 	}
 
 	// Deactivate revokes sessions; reactivate restores access
