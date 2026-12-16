@@ -1,0 +1,3 @@
+# 377 轮状态摘要归档
+
+**377（2026-12-16，已部署）**：构建并校验 `377-8619b06` `linux/amd64` 生产镜像（Run `49788237484`），在 Syntrofic RackNerd 建立升级前快照备份（`/root/sjtu-ow-backups/release-377-before-upgrade-20261216-114345Z/`）后平滑滚动升级容器、同步更新宿主机 `maintenance.html` 与 `/opt/syntrofic/sjtu-ow/deploy/Caddyfile`（`/favicon.ico` 与 `/apple-touch-icon.png` `302` 跳转至 `/assets/ow/crest-*`）并重启网关容器，同时通过管理密钥将线上 `/about/` 发布至 `version=7`（「关于站点」：前后端架构 + Excalidraw 架构图、网络配备 + Excalidraw 网络分流图、陈述性站点功能与 HarmonyOS Sans 字体说明）。双域名六路径 `/healthz`、`reconcile`、`11:45:56Z` 新 `worker` 租约接管及国内 NetLab（`38.58.57.247`）无头 Chrome 线上实测全部通过，已同步 `machine-management` 与 `syntrofic/secret`。见 [377 报告](../rounds/377-release-376-racknerd/report.md)。
