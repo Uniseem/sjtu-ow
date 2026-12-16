@@ -234,10 +234,10 @@ export function shouldReplayHeroClip(activeReadyState: number, standbyReadyState
 }
 
 export const HOME_HERO_VIDEOS: readonly HeroVideoSlide[] = [
-  { src: "/assets/ow/videos/hero-02.mp4", poster: "/assets/ow/videos/hero-02.webp" },
-  { src: "/assets/ow/videos/hero-01.mp4", poster: "/assets/ow/videos/hero-01.webp" },
-  { src: "/assets/ow/videos/hero-03.mp4", poster: "/assets/ow/videos/hero-03.webp" },
-  { src: "/assets/ow/videos/hero-04.mp4", poster: "/assets/ow/videos/hero-04.webp" },
+  { src: "/assets/ow/videos/hero-02-1080p.mp4", poster: "/assets/ow/videos/hero-02-1080p.webp" },
+  { src: "/assets/ow/videos/hero-01-1080p.mp4", poster: "/assets/ow/videos/hero-01-1080p.webp" },
+  { src: "/assets/ow/videos/hero-03-1080p.mp4", poster: "/assets/ow/videos/hero-03-1080p.webp" },
+  { src: "/assets/ow/videos/hero-04-1080p.mp4", poster: "/assets/ow/videos/hero-04-1080p.webp" },
 ] as const
 
 export const DEFAULT_OG_IMAGE = "/assets/ow/key-art/og-share-1200x630.webp"
